@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ERP: el sistema que lleva la empresa</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Qué es un ERP y cómo funciona por dentro: los datos maestros, los procesos de la venta al cobro, de la compra al pago, el inventario, la manufactura y la nómina, la contabilidad que nace sola de cada operación, la arquitectura de módulos, ORM y permisos, las integraciones, cómo se construye un módulo y cómo se elige, se implanta y se migra un ERP sin que fracase.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="index">
+<header class="topbar"><a class="brand" href="index.html"><b>ERP</b>: el sistema que lleva la empresa</a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+
+<header class="hero">
+  <span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span>
+  <h1>Una venta toca cinco departamentos: el ERP hace que todos vean el mismo dato</h1>
+  <p class="lede">Cuando ventas lleva su hoja, el almacén la suya y contabilidad copia todo a mano a fin de mes, cada número existe tres veces y ninguna coincide. Un ERP pone la empresa en una sola base de datos: el pedido descuenta el inventario, la factura genera su asiento y la compra que falta se pide sola. Este curso recorre los procesos de punta a punta, abre el sistema por dentro para ver sus módulos, su ORM y sus permisos, construye un módulo propio y termina con lo más difícil: elegirlo, implantarlo y migrar sin detener la empresa.</p>
+</header>
+
+<section>
+  <h2>Cómo usar este curso</h2>
+  <div class="prose">
+    <p><b>Estado.</b> El curso está en preparación. La <a href="temario.html">tabla de contenido</a> ya tiene los 16 capítulos con sus secciones y sus laboratorios, y está en revisión.</p>
+    <p><b>Para quién es.</b> Cualquier persona que usa, implanta o programa un ERP: gente de operaciones, compras, finanzas o sistemas, consultores funcionales y desarrolladores. Cada proceso entra por una analogía y un diagrama antes de llegar a las tablas y al código, y la parte técnica usa Python básico («Programación en Python»). No se enseña contabilidad: el curso muestra el asiento que nace de cada operación, y la partida doble, la facturación electrónica a fondo, la tesorería, la conciliación y el cierre están en «Finanzas». Las tablas y el SQL a fondo están en «Bases de datos»; las APIs, en «Backend y APIs»; los prospectos, las oportunidades y el servicio al cliente, en «CRM».</p>
+    <p><b>Cómo está hecho.</b> Muebles del Roble, un fabricante ficticio de muebles con tienda, almacén, taller y un equipo que instala cocinas a domicilio, recorre el curso: empieza con hojas de cálculo que no cuadran, monta su ERP, vende, compra, fabrica con listas de materiales, instala por proyecto, paga la nómina, abre una segunda empresa en otro país y al final migra todo su historial a un sistema nuevo. Los laboratorios corren en la página: confirmas un pedido y ves moverse el inventario y la contabilidad, explotas una lista de materiales con el MRP, cambias el método de costeo y ves el margen, ajustas un permiso y ves qué registros desaparecen. Las prácticas usan Odoo Community y ERPNext en local con Docker, y Python contra sus APIs. SAP S/4HANA, Oracle, Microsoft Dynamics 365 y NetSuite aparecen solo como ejemplos del mercado.</p>
+  </div>
+</section>
+
+<details class="stage" id="temario" open><summary><h2><span class="pn">Empieza aquí</span> Tabla de contenido</h2></summary>
+  <div class="mods">
+    <a class="mod" href="temario.html"><span class="n">≡</span><b>Tabla de contenido</b><p>Cada capítulo con sus secciones y sus laboratorios.</p></a>
+  </div>
+</details>
+
+<details class="stage" id="parte-1" open><summary><h2><span class="pn">Parte 1</span> La idea del ERP</h2><span class="cuenta" data-etapa-cuenta="1"></span></summary>
+  <div class="mods">
+    <div class="mod soon" data-id="de-las-hojas-al-sistema-unico"><span class="n">01</span><b>De las hojas sueltas al sistema único: qué es un ERP</b><p>Cada departamento con su hoja y su verdad, y cómo un ERP pone la empresa entera en una sola base de datos.</p></div>
+    <div class="mod soon" data-id="datos-maestros"><span class="n">02</span><b>Los datos maestros: productos, clientes, proveedores y plan de cuentas</b><p>Los registros que casi no cambian y que todos los procesos usan, y por qué un dato maestro sucio contamina la empresa entera.</p></div>
+  </div>
+</details>
+
+<details class="stage" id="parte-2" open><summary><h2><span class="pn">Parte 2</span> Los procesos de punta a punta</h2><span class="cuenta" data-etapa-cuenta="2"></span></summary>
+  <div class="mods">
+    <div class="mod soon" data-id="de-la-venta-al-cobro"><span class="n">03</span><b>De la venta al cobro: cotización, pedido, entrega y factura</b><p>El flujo *order-to-cash* documento por documento, desde el pedido ganado hasta el pago aplicado.</p></div>
+    <div class="mod soon" data-id="de-la-compra-al-pago"><span class="n">04</span><b>De la compra al pago: solicitud, orden, recepción y factura del proveedor</b><p>El flujo *procure-to-pay*: pedir lo que falta, recibirlo, controlar la factura y dejar el pago listo.</p></div>
+    <div class="mod soon" data-id="inventario-y-almacenes"><span class="n">05</span><b>Inventario y almacenes: movimientos, ubicaciones, lotes y costeo</b><p>Cada unidad que entra, se mueve o sale como un movimiento entre ubicaciones, y cuánto vale lo que hay en el estante.</p></div>
+    <div class="mod soon" data-id="manufactura-y-planificacion"><span class="n">06</span><b>Manufactura y planificación: listas de materiales, órdenes de producción y MRP</b><p>La receta de cada producto, la orden que lo fabrica y el cálculo que dice qué comprar y qué producir, y cuándo.</p></div>
+    <div class="mod soon" data-id="proyectos-y-servicios"><span class="n">07</span><b>Proyectos y servicios: tareas, horas y facturación por avance</b><p>Cuando lo que se vende es trabajo: proyectos, partes de horas, servicio técnico y la factura que sale del avance.</p></div>
+    <div class="mod soon" data-id="recursos-humanos-y-nomina"><span class="n">08</span><b>Recursos humanos y nómina como módulo</b><p>El empleado como dato maestro, la asistencia, las ausencias y la nómina que calcula, paga y contabiliza.</p></div>
+  </div>
+</details>
+
+<details class="stage" id="parte-3" open><summary><h2><span class="pn">Parte 3</span> Lo que el ERP genera solo</h2><span class="cuenta" data-etapa-cuenta="3"></span></summary>
+  <div class="mods">
+    <div class="mod soon" data-id="contabilidad-e-impuestos"><span class="n">09</span><b>La contabilidad que se genera sola, los impuestos y la factura electrónica</b><p>Cada operación deja su asiento por una plantilla contable, los impuestos se calculan por reglas y la factura viaja al fisco por una integración.</p></div>
+    <div class="mod soon" data-id="reportes-y-analitica"><span class="n">10</span><b>Reportes y analítica: del documento al indicador</b><p>Los informes que trae el ERP, las dimensiones analíticas y cuándo los datos tienen que salir a un almacén.</p></div>
+  </div>
+</details>
+
+<details class="stage" id="parte-4" open><summary><h2><span class="pn">Parte 4</span> El ERP por dentro</h2><span class="cuenta" data-etapa-cuenta="4"></span></summary>
+  <div class="mods">
+    <div class="mod soon" data-id="arquitectura-de-un-erp"><span class="n">11</span><b>La arquitectura de un ERP: módulos, ORM, flujos y permisos</b><p>Cómo está hecho por dentro: modelos que se heredan, un ORM sobre la base de datos, flujos de estados, permisos por registro, varias empresas y varias monedas.</p></div>
+    <div class="mod soon" data-id="construir-un-modulo"><span class="n">12</span><b>Construir un módulo paso a paso</b><p>Un módulo nuevo para Muebles del Roble, del manifiesto a las pruebas: modelos, vistas, permisos, lógica y datos iniciales.</p></div>
+    <div class="mod soon" data-id="personalizar-sin-romper"><span class="n">13</span><b>Personalizar sin romper las actualizaciones</b><p>Configurar, extender o modificar: el costo de cada personalización el día que llega una versión nueva.</p></div>
+    <div class="mod soon" data-id="integraciones"><span class="n">14</span><b>Integraciones: APIs, EDI y conectores</b><p>El ERP no vive solo: cómo intercambia pedidos, facturas y existencias con la tienda en línea, los bancos, los proveedores y el CRM.</p></div>
+  </div>
+</details>
+
+<details class="stage" id="parte-5" open><summary><h2><span class="pn">Parte 5</span> Elegir, implantar y migrar</h2><span class="cuenta" data-etapa-cuenta="5"></span></summary>
+  <div class="mods">
+    <div class="mod soon" data-id="elegir-un-erp"><span class="n">15</span><b>Cómo se elige un ERP</b><p>De la lista de requisitos a la decisión: procesos, ajuste, costo total y el riesgo de quedar atado a un proveedor.</p></div>
+    <div class="mod soon" data-id="implantar-y-migrar"><span class="n">16</span><b>Implantar y migrar: fases, datos, pruebas, salida en vivo y por qué fracasan</b><p>El proyecto de punta a punta: diseño, configuración, migración de datos, pruebas, capacitación, el día de la salida en vivo y lo que viene después.</p></div>
+  </div>
+</details>
+
+
+
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+</body>
+</html>
