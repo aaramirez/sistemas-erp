@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Contabilidad e impuestos · ERP: el sistema que lleva la empresa · ERP: el sistema que lleva la empresa</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Qué es un ERP y cómo funciona por dentro: los datos maestros, los procesos de la venta al cobro, de la compra al pago, el inventario, la manufactura y la nómina, la contabilidad que nace sola de cada operación, la arquitectura de módulos, ORM y permisos, las integraciones, cómo se construye un módulo y cómo se elige, se implanta y se migra un ERP sin que fracase.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="contabilidad-e-impuestos">
+<header class="topbar"><a class="brand" href="index.html"><b>ERP</b>: el sistema que lleva la empresa</a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 09 DE 16</span><h1>Contabilidad e impuestos: el asiento que nace de cada operación</h1><p class="lede">Nadie en Muebles del Roble escribe un asiento contable: cada entrega, factura, cobro y pago deja el suyo solo. Este capítulo muestra de dónde lo saca el ERP (diarios, cuentas por defecto, impuestos como reglas), cómo viaja la factura electrónica al fisco y por qué un asiento confirmado no se edita.</p></header>
+<section><div class="prose"><p>Cuando Benjamín Escalante compró diez sillas y recibió las primeras siete, ningún contador abrió un libro para anotar nada. Pero al final del día la contabilidad de Muebles del Roble sabía que había salido inventario por 389,90, que un cliente debía 684,25 y que 89,25 de eso era <b>IVA</b> (impuesto al valor agregado, <i>value-added tax</i>, VAT). Este capítulo no enseña contabilidad (eso es del curso de <a href="https://aaramirez.github.io/finanzas/temario.html" target="_blank" rel="noopener">Finanzas</a>): muestra <b>el asiento que nace de cada operación</b> y de dónde lo saca el <b>ERP</b> (<i>enterprise resource planning</i>, el sistema que lleva la empresa). Los datos son los de la base del curso. Las cuentas, tasas y reglas fiscales de <code>erp-ejemplo</code> son <b>inventadas</b> para el curso.</p></div></section>
+<section><h2>El asiento contable como efecto secundario de cada operación</h2><div class="analogia"><b>Imagínalo así</b><p>Piensa en la caja registradora de una tienda: no tienes que anotar la venta aparte, porque pasar el producto por el lector ya deja el registro del dinero y la salida del inventario. Un sistema que lleva la empresa hace lo mismo con cada documento: al confirmarlo, la contabilidad se escribe sola, con las cuentas que el documento y su producto indican.</p></div><div class="prose"><p>Un <b>asiento contable</b> (<i>journal entry</i>) es un registro con líneas que cargan cuentas al <b>debe</b> (<i>debit</i>) y al <b>haber</b> (<i>credit</i>), y la regla de oro es que ambos lados suman lo mismo. En <code>erp-ejemplo</code> hay una sola puerta para crearlo, <code>Asiento.registrar</code>, y todos los documentos pasan por ella. Mira lo que dejó la venta de Benjamín:</p></div><figure class="fig fig-flujo" id="09-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 460" style="min-width:760px" role="img" aria-label="Cada documento deja su huella contable. Primera fila, la venta de las 10 sillas de Benjamín Escalante: el pedido PV/2026/0477 no deja asiento; la entrega ENT/2026/0476 de 7 sillas deja 389,90 al debe de 5105 Costo de ventas y al haber de 1410 Inventario de productos terminados; la factura FAC/2026/0478 deja al debe 1205 Clientes 684,25 y al haber 4135 Ventas de muebles 595,00 y 2408 IVA por pagar 89,25; el cobro deja al debe 1105 Caja y bancos y al haber 1205 Clientes por 684,25. Segunda fila, la compra a Herrajes Andinos: la orden OC/2026/0048 no deja asiento; la recepción deja 1.815,00 al debe de 1405 Inventario de materias primas y al haber de 2210 Recepciones por facturar; la factura del proveedor FP/2026/0050 deja al debe 2210 1.815,00 y 1355 IVA crédito fiscal 272,25, y al haber 2365 Retención por pagar 36,30 y 2205 Proveedores 2.050,95; el pago deja al debe 2205 y al haber 1105 por 2.050,95.">
+  <defs><marker id="g91-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g91-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker><marker id="g91-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker><marker id="g91-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker></defs>
+  <text x="14" y="24" class="t t-xs t-b t-m">VENTA: LAS 10 SILLAS DE BENJAMÍN</text>
+  <rect x="14" y="36" width="200" height="178" rx="10" class="caja"/>
+  <text x="26" y="60" class="t t-b">Pedido</text>
+  <text x="26" y="78" class="t t-s t-mono t-m">PV/2026/0477</text>
+  <line x1="26" y1="90" x2="202" y2="90" class="ln"/>
+  <text x="26" y="112" class="t t-s t-m">sin asiento:</text>
+  <text x="26" y="132" class="t t-s t-m">prometer no es</text>
+  <text x="26" y="152" class="t t-s t-m">entregar</text>
+  <line x1="216" y1="124" x2="236" y2="124" class="ln" style="stroke-width:2" marker-end="url(#g91-m)"/>
+  <rect x="238" y="36" width="200" height="178" rx="10" class="c-red"/>
+  <text x="250" y="60" class="t t-b">Entrega de 7</text>
+  <text x="250" y="78" class="t t-s t-mono t-m">ENT/2026/0476</text>
+  <line x1="250" y1="90" x2="426" y2="90" class="ln"/>
+  <text x="250" y="112" class="t t-s t-mono">D 5105 costo   389,90</text>
+  <text x="250" y="132" class="t t-s t-mono">H 1410 inventario 389,90</text>
+  <line x1="440" y1="124" x2="460" y2="124" class="ln" style="stroke-width:2" marker-end="url(#g91-m)"/>
+  <rect x="462" y="36" width="200" height="178" rx="10" class="c-red"/>
+  <text x="474" y="60" class="t t-b">Factura</text>
+  <text x="474" y="78" class="t t-s t-mono t-m">FAC/2026/0478</text>
+  <line x1="474" y1="90" x2="650" y2="90" class="ln"/>
+  <text x="474" y="112" class="t t-s t-mono">D 1205 clientes  684,25</text>
+  <text x="474" y="132" class="t t-s t-mono">H 4135 ventas   595,00</text>
+  <text x="474" y="152" class="t t-s t-mono">H 2408 IVA      89,25</text>
+  <line x1="664" y1="124" x2="684" y2="124" class="ln" style="stroke-width:2" marker-end="url(#g91-m)"/>
+  <rect x="686" y="36" width="200" height="178" rx="10" class="c-red"/>
+  <text x="698" y="60" class="t t-b">Cobro</text>
+  <text x="698" y="78" class="t t-s t-mono t-m">PAG/2026/0536</text>
+  <line x1="698" y1="90" x2="874" y2="90" class="ln"/>
+  <text x="698" y="112" class="t t-s t-mono">D 1105 caja y bancos</text>
+  <text x="698" y="132" class="t t-s t-mono">H 1205 clientes</text>
+  <text x="698" y="152" class="t t-s t-mono">por 684,25</text>
+  <text x="14" y="244" class="t t-xs t-b t-m">COMPRA: BISAGRAS Y CORREDERAS</text>
+  <rect x="14" y="256" width="200" height="178" rx="10" class="caja"/>
+  <text x="26" y="280" class="t t-b">Orden de compra</text>
+  <text x="26" y="298" class="t t-s t-mono t-m">OC/2026/0048</text>
+  <line x1="26" y1="310" x2="202" y2="310" class="ln"/>
+  <text x="26" y="332" class="t t-s t-m">sin asiento:</text>
+  <text x="26" y="352" class="t t-s t-m">es un compromiso,</text>
+  <text x="26" y="372" class="t t-s t-m">no un hecho</text>
+  <line x1="216" y1="344" x2="236" y2="344" class="ln" style="stroke-width:2" marker-end="url(#g91-m)"/>
+  <rect x="238" y="256" width="200" height="178" rx="10" class="c-tra"/>
+  <text x="250" y="280" class="t t-b">Recepción</text>
+  <text x="250" y="298" class="t t-s t-mono t-m">REC/2026/0050</text>
+  <line x1="250" y1="310" x2="426" y2="310" class="ln"/>
+  <text x="250" y="332" class="t t-s t-mono">D 1405 inventario 1.815,00</text>
+  <text x="250" y="352" class="t t-s t-mono">H 2210 recepciones</text>
+  <text x="250" y="372" class="t t-s t-mono">  por facturar     1.815,00</text>
+  <line x1="440" y1="344" x2="460" y2="344" class="ln" style="stroke-width:2" marker-end="url(#g91-m)"/>
+  <rect x="462" y="256" width="200" height="178" rx="10" class="c-tra"/>
+  <text x="474" y="280" class="t t-b">Factura proveedor</text>
+  <text x="474" y="298" class="t t-s t-mono t-m">FP/2026/0050</text>
+  <line x1="474" y1="310" x2="650" y2="310" class="ln"/>
+  <text x="474" y="332" class="t t-s t-mono">D 2210 recepciones 1.815,00</text>
+  <text x="474" y="352" class="t t-s t-mono">D 1355 IVA crédito   272,25</text>
+  <text x="474" y="372" class="t t-s t-mono">H 2365 retención      36,30</text>
+  <text x="474" y="392" class="t t-s t-mono">H 2205 proveedores 2.050,95</text>
+  <line x1="664" y1="344" x2="684" y2="344" class="ln" style="stroke-width:2" marker-end="url(#g91-m)"/>
+  <rect x="686" y="256" width="200" height="178" rx="10" class="c-tra"/>
+  <text x="698" y="280" class="t t-b">Pago</text>
+  <text x="698" y="298" class="t t-s t-mono t-m">PAG/2026/0409</text>
+  <line x1="698" y1="310" x2="874" y2="310" class="ln"/>
+  <text x="698" y="332" class="t t-s t-mono">D 2205 proveedores</text>
+  <text x="698" y="352" class="t t-s t-mono">H 1105 caja y bancos</text>
+  <text x="698" y="372" class="t t-s t-mono">por 2.050,95</text>
+  <text x="14" y="452" class="t t-s t-m">D = debe, H = haber. La partida doble se explica en «Finanzas»; aquí solo importa de dónde sale cada línea.</text>
+</svg></div><figcaption><b>La huella contable de una venta y de una compra.</b> Arriba, la venta de las sillas: el pedido no deja asiento; la entrega deja <code>ASI/2026/1812</code> (5105 costo de ventas al debe y 1410 inventario al haber, 389,90); la factura deja <code>ASI/2026/1813</code> (1205 clientes 684,25 al debe; 4135 ventas 595,00 y 2408 IVA por pagar 89,25 al haber); el cobro deja <code>ASI/2026/1814</code> (1105 bancos contra 1205). Abajo, la compra a Herrajes Andinos: la orden no deja asiento; la recepción deja <code>ASI/2026/0777</code> (1405 contra 2210, 1.815,00); la factura, <code>ASI/2026/0810</code>; el pago, <code>ASI/2026/1336</code>.</figcaption></figure><div class="lab" id="09-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Rayos X de una operación</h3></div><p class="hint">Recorre, documento por documento, la venta de Benjamín y la compra a Herrajes Andinos. En cada uno mira si deja asiento, qué cuentas toca, qué regla eligió cada cuenta y cómo cambia el saldo de esas cuentas.</p><style>
+[id="09-lab-1"] .e91-doc{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+[id="09-lab-1"] .e91-cab{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--paper)}
+[id="09-lab-1"] .e91-tipo{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="09-lab-1"] .e91-num{font:700 1.05rem var(--f-mono);color:var(--ink)}
+[id="09-lab-1"] .e91-est{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+[id="09-lab-1"] .e91-est span{font:600 .72rem var(--f-display);padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+[id="09-lab-1"] .e91-est span.on{background:var(--accent);border-color:var(--accent);color:var(--card)}
+[id="09-lab-1"] .e91-est span.pas{border-color:var(--good);color:var(--good)}
+[id="09-lab-1"] .e91-cuerpo{display:grid;gap:10px;padding:10px 12px}
+[id="09-lab-1"] .e91-datos{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px 14px}
+[id="09-lab-1"] .e91-datos div{display:grid;gap:1px;min-width:0}
+[id="09-lab-1"] .e91-datos small{color:var(--muted);font:600 .68rem var(--f-display);letter-spacing:.06em;text-transform:uppercase}
+[id="09-lab-1"] .e91-datos b{font:600 .86rem var(--f-display);overflow-wrap:anywhere}
+[id="09-lab-1"] .e91-tw{overflow-x:auto}
+[id="09-lab-1"] table.e91-t{width:100%;border-collapse:collapse;font:500 .8rem var(--f-display)}
+[id="09-lab-1"] .e91-t th{text-align:left;color:var(--muted);font:700 .68rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid var(--line);padding:3px 6px}
+[id="09-lab-1"] .e91-t td{padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+[id="09-lab-1"] .e91-t td.n,[id="09-lab-1"] .e91-t th.n{text-align:right;font-family:var(--f-mono);white-space:nowrap}
+[id="09-lab-1"] .e91-asi{border:1px dashed var(--accent);border-radius:10px;background:var(--accent-soft);padding:8px 10px;display:grid;gap:4px}
+[id="09-lab-1"] .e91-asi h4,[id="09-lab-1"] h4.e91-h{margin:0;font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="09-lab-1"] .e91-asi .reg{color:var(--muted);font-size:.74rem}
+[id="09-lab-1"] .e91-vacio{color:var(--muted);font:italic .82rem var(--f-display)}
+[id="09-lab-1"] .e91-err{color:var(--warm);font-weight:700}
+[id="09-lab-1"] .e91-ok{color:var(--good);font-weight:700}
+[id="09-lab-1"] button[aria-pressed="true"]{outline:2px solid var(--accent)}
+
+[id="09-lab-1"] .e91-par{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px}
+@media (max-width:700px){[id="09-lab-1"] .e91-par{grid-template-columns:minmax(0,1fr)}}
+[id="09-lab-1"] .e91-cad{display:flex;flex-wrap:wrap;gap:6px}
+[id="09-lab-1"] .e91-cad button{font-size:.78rem;padding:4px 9px;min-height:34px}
+[id="09-lab-1"] .e91-cad button.ya{border-color:var(--good)}
+[id="09-lab-1"] .e91-t td.reg{color:var(--muted);font-size:.72rem}
+[id="09-lab-1"] .e91-saldo td.pos{color:var(--ink)}
+[id="09-lab-1"] .e91-saldo tr.mov td{background:var(--accent-soft)}
+</style>
+<div class="opciones" role="group" aria-label="Operación">
+  <button type="button" data-e="venta" aria-pressed="true">Una venta: las 10 sillas de Benjamín</button>
+  <button type="button" data-e="compra" aria-pressed="false">Una compra: herrajes de Herrajes Andinos</button>
+</div>
+<div class="btns">
+  <button class="primary" id="e91-paso" type="button">Documento siguiente</button>
+  <button id="e91-reset" type="button">Reiniciar</button>
+</div>
+<div class="e91-cad" id="e91-cad" role="group" aria-label="Documentos de la operación"></div>
+<div class="e91-par">
+  <div class="e91-doc">
+    <div class="e91-cab"><span class="e91-tipo" id="e91-tipo"></span><span class="e91-num" id="e91-num"></span><div class="e91-est" id="e91-est"></div></div>
+    <div class="e91-cuerpo">
+      <div class="e91-datos" id="e91-datos"></div>
+      <div class="e91-tw"><table class="e91-t" id="e91-lin"></table></div>
+      <div class="e91-asi" id="e91-asi"></div>
+    </div>
+  </div>
+  <div style="display:grid;gap:8px;align-content:start">
+    <h4 class="e91-h">Saldo de las cuentas que se movieron (debe − haber)</h4>
+    <div class="e91-tw"><table class="e91-t e91-saldo" id="e91-sal"></table></div>
+  </div>
+</div>
+<div class="readout texto" aria-live="polite" id="e91-out"></div>
+<p class="hint">Todos los números son los de la base del curso: el pedido <b>PV/2026/0477</b> de Benjamín Escalante (10 sillas, entrega parcial de 7 y 3) y la orden de compra <b>OC/2026/0048</b> a Herrajes Andinos (recibida el 18-08-2026). Cada asiento lleva al lado la regla que eligió su cuenta. En la tabla de saldos, un número positivo es saldo deudor y uno negativo, acreedor. Los cobros del segundo pedido (FAC/2026/0496) se omiten para no repetir lo mismo.</p></div><div class="prose"><p>Dos cosas se ven en el laboratorio. Primero, <b>no todo documento deja asiento</b>: el pedido y la orden de compra son promesas, y el paso interno de la mercancía de la entrada a las existencias (<i>stock</i>) no cambia el valor del inventario. Segundo, el asiento de la <b>entrega</b> (costo contra inventario) y el de la <b>factura</b> (venta contra cliente) son independientes: el primero sale cuando la mercancía se mueve; el segundo, cuando se cobra el derecho.</p><p><i>En otra empresa pasa lo mismo:</i> en una clínica, un procedimiento terminado deja el ingreso; en un operador de internet, el cierre del ciclo de facturación; en una constructora, el avance de obra. El patrón es siempre el mismo: el evento operativo deja la huella contable.</p></div></section>
+<section><h2>Diarios, plan de cuentas, cuentas por defecto y posiciones fiscales</h2><div class="prose"><p>Todo asiento pertenece a un <b>diario</b> (<i>journal</i>), que agrupa por tipo de operación y fija una numeración: cada empresa de la base tiene seis (Ventas <code>VEN</code>, Compras <code>COM</code>, Banco <code>BAN</code>, Inventario <code>INV</code>, Nómina <code>NOM</code> y Varios <code>VAR</code>). El <b>plan de cuentas</b> (<i>chart of accounts</i>) es la lista de cuentas de la empresa; el de <code>erp-ejemplo</code> lo trae el módulo <code>l10n_ejemplo</code>, que es una <b>localización</b> (se explica abajo).</p><p><i>Esta sección tiene código; si no programas, lee el siguiente párrafo y salta a contabilidad perpetua.</i> La pregunta clave es: ¿cómo sabe el ERP que las sillas van a la cuenta 4135 y no a la 4140? No hay una tabla de «producto → cuenta». La respuesta es una <b>cascada</b>: la cuenta sale de la <b>categoría del producto</b> (la de «Muebles terminados» tiene inventario 1410, ingreso 4135, costo 5105), y si la categoría no la define, de la configuración de la empresa. La del cliente (1205) y la del proveedor (2205) salen del tercero; las de banco, del diario; las de impuestos, del propio impuesto.</p></div><figure class="fig fig-esquema" id="09-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 430" style="min-width:760px" role="img" aria-label="De dónde elige el ERP cada cuenta del asiento de una factura de venta. A la izquierda, cuatro fuentes de datos: el producto, que apunta a su categoría; el cliente, con su posición fiscal; la empresa, con su localización; y el tipo de documento. En el centro, las reglas: la categoría Muebles terminados dice cuenta de inventario 1410, de ingresos 4135, de costo 5105 y costeo estándar; el impuesto IVA 15 por ciento de ventas dice cuenta 2408, y la posición fiscal puede cambiarlo o dejarlo exento; el cliente usa la cuenta de control 1205; el diario Ventas se elige por el tipo de documento. A la derecha, el asiento resultante de la factura FAC/2026/0478.">
+  <defs><marker id="g92-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g92-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker><marker id="g92-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker><marker id="g92-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker></defs>
+  <rect x="14" y="20" width="190" height="70" rx="10" class="caja"/>
+  <text x="26" y="42" class="t t-b">Producto</text>
+  <text x="26" y="62" class="t t-s">Silla Roble (MUE-001)</text>
+  <rect x="14" y="118" width="190" height="70" rx="10" class="caja"/>
+  <text x="26" y="140" class="t t-b">Cliente</text>
+  <text x="26" y="160" class="t t-s">Benjamín Escalante</text>
+  <text x="26" y="176" class="t t-s">posición fiscal: ninguna</text>
+  <rect x="14" y="216" width="190" height="70" rx="10" class="caja"/>
+  <text x="26" y="238" class="t t-b">Empresa</text>
+  <text x="26" y="258" class="t t-s">Muebles del Roble S.A.</text>
+  <text x="26" y="274" class="t t-s">localización l10n_ejemplo</text>
+  <rect x="14" y="314" width="190" height="70" rx="10" class="caja"/>
+  <text x="26" y="336" class="t t-b">Tipo de documento</text>
+  <text x="26" y="356" class="t t-s">factura de cliente</text>
+  <rect x="300" y="20" width="280" height="100" rx="10" class="c-red"/>
+  <text x="312" y="42" class="t t-b">Categoría «Muebles terminados»</text>
+  <text x="312" y="63" class="t t-s">inventario 1410 · ingresos 4135</text>
+  <text x="312" y="80" class="t t-s">costo de ventas 5105</text>
+  <text x="312" y="97" class="t t-s">costeo: estándar</text>
+  <rect x="300" y="134" width="280" height="84" rx="10" class="c-fis"/>
+  <text x="312" y="156" class="t t-b">Impuesto «IVA 15 % ventas»</text>
+  <text x="312" y="177" class="t t-s">tasa 15 %, no incluido en el precio</text>
+  <text x="312" y="194" class="t t-s">cuenta 2408 IVA por pagar</text>
+  <rect x="300" y="232" width="280" height="70" rx="10" class="c-enl"/>
+  <text x="312" y="254" class="t t-b">Cuenta de control del tercero</text>
+  <text x="312" y="275" class="t t-s">clientes 1205 (proveedores 2205)</text>
+  <rect x="300" y="316" width="280" height="70" rx="10" class="c-tra"/>
+  <text x="312" y="338" class="t t-b">Diario según el tipo</text>
+  <text x="312" y="359" class="t t-s">Ventas (VEN); también COM, BAN,</text>
+  <text x="312" y="376" class="t t-s">INV, NOM y VAR</text>
+  <line x1="206" y1="55" x2="298" y2="60" class="ln" style="stroke-width:1.8" marker-end="url(#g92-m)"/>
+  <line x1="206" y1="153" x2="298" y2="175" class="ln" style="stroke-width:1.8" marker-end="url(#g92-m)"/>
+  <line x1="206" y1="251" x2="298" y2="267" class="ln" style="stroke-width:1.8" marker-end="url(#g92-m)"/>
+  <line x1="206" y1="349" x2="298" y2="351" class="ln" style="stroke-width:1.8" marker-end="url(#g92-m)"/>
+  <rect x="640" y="40" width="246" height="330" rx="10" class="d-sis"/>
+  <text x="655" y="66" class="t t-b">Asiento de FAC/2026/0478</text>
+  <text x="655" y="86" class="t t-s t-m">diario Ventas, analítica Tienda</text>
+  <rect x="652" y="108" width="222" height="48" rx="8" class="caja"/>
+  <text x="662" y="128" class="t t-s t-b">1205 Clientes</text>
+  <text x="662" y="146" class="t t-s t-mono">debe  684,25</text>
+  <rect x="652" y="166" width="222" height="48" rx="8" class="caja"/>
+  <text x="662" y="186" class="t t-s t-b">4135 Ventas de muebles</text>
+  <text x="662" y="204" class="t t-s t-mono">haber  595,00</text>
+  <rect x="652" y="224" width="222" height="48" rx="8" class="caja"/>
+  <text x="662" y="244" class="t t-s t-b">2408 IVA por pagar</text>
+  <text x="662" y="262" class="t t-s t-mono">haber  89,25</text>
+  <text x="655" y="300" class="t t-s t-m">nadie escribió este asiento:</text>
+  <text x="655" y="316" class="t t-s t-m">salió de las reglas de la izquierda</text>
+  <line x1="582" y1="80" x2="638" y2="130" class="ln" style="stroke-width:2;stroke:var(--accent)" marker-end="url(#g92-a)"/>
+  <line x1="582" y1="176" x2="638" y2="194" class="ln" style="stroke-width:2;stroke:var(--accent)" marker-end="url(#g92-a)"/>
+  <line x1="582" y1="267" x2="638" y2="142" class="ln" style="stroke-width:2;stroke:var(--accent)" marker-end="url(#g92-a)"/>
+</svg></div><figcaption><b>Dónde elige el ERP cada cuenta.</b> Una línea de factura en el centro y cinco flechas hacia las fuentes: la categoría del producto (ingreso, costo e inventario), el impuesto (cuenta del IVA), el tercero (cuenta de control del cliente o proveedor), el diario (cuenta del banco) y la posición fiscal (que puede cambiar o quitar el impuesto).</figcaption></figure><div class="prose"><p>Para eso, un <b>producto</b> nunca guarda cuentas: guarda una categoría. Cambiar la cuenta de ingresos de todos los muebles es editar una categoría, no mil productos. Y una <b>posición fiscal</b> (<i>fiscal position</i>) es una regla que, según quién es el cliente (por ejemplo, exento o extranjero), <b>cambia o quita</b> impuestos al armar la factura. La base del curso no trae ninguna en uso: la práctica de este capítulo crea una.</p></div></section>
+<section><h2>Contabilidad perpetua e inventario valorizado</h2><div class="prose"><p>Con <b>contabilidad perpetua</b> (<i>perpetual inventory</i>) el inventario vale en los libros lo mismo que en el almacén, a todo momento, porque cada movimiento deja su asiento. Es lo que ocurrió con las sillas. La alternativa, el inventario periódico, cuenta el almacén cada tanto y ajusta.</p></div><figure class="fig fig-esquema" id="09-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 430" style="min-width:760px" role="img" aria-label="La contabilidad perpetua: cada movimiento de inventario valorado deja su asiento. Una tabla de cuatro movimientos: la recepción del proveedor al almacén deja 1405 inventario contra 2210 recepciones por facturar; la entrega al cliente deja 5105 costo de ventas contra 1410 inventario de productos terminados; el consumo en un proyecto deja 5410 costo de proyectos contra 1405 inventario de materias primas; una pérdida o un ajuste de inventario deja 5305 contra la cuenta de inventario. Abajo, dos barras iguales: el valor del inventario sumando movimientos, 46.119,15, y el saldo de las cuentas 1405, 1410 y 1420, también 46.119,15.">
+  <defs><marker id="g93-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g93-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker><marker id="g93-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker><marker id="g93-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker></defs>
+  <text x="14" y="22" class="t t-xs t-b t-m">UN MOVIMIENTO ENTRE UBICACIONES, VALORADO, Y EL ASIENTO QUE DEJA</text>
+  <text x="14" y="50" class="t t-xs t-b t-m">movimiento</text>
+  <text x="300" y="50" class="t t-xs t-b t-m">valor</text>
+  <text x="560" y="50" class="t t-xs t-b t-m">asiento (debe contra haber)</text>
+  <rect x="14" y="60" width="270" height="52" rx="10" class="c-tra"/>
+  <text x="26" y="91" class="t t-s t-b">Recepción: proveedor al almacén</text>
+  <line x1="286" y1="86" x2="306" y2="86" class="ln" style="stroke-width:1.8" marker-end="url(#g93-m)"/>
+  <rect x="308" y="60" width="240" height="52" rx="10" class="caja"/>
+  <text x="320" y="91" class="t t-s">400 bisagras x 1,80 (y más líneas)</text>
+  <line x1="550" y1="86" x2="570" y2="86" class="ln" style="stroke-width:1.8" marker-end="url(#g93-m)"/>
+  <rect x="572" y="60" width="314" height="52" rx="10" class="caja"/>
+  <text x="584" y="91" class="t t-s t-mono">1405 inventario / 2210 recep. por facturar</text>
+  <rect x="14" y="122" width="270" height="52" rx="10" class="c-red"/>
+  <text x="26" y="153" class="t t-s t-b">Entrega: almacén al cliente</text>
+  <line x1="286" y1="148" x2="306" y2="148" class="ln" style="stroke-width:1.8" marker-end="url(#g93-m)"/>
+  <rect x="308" y="122" width="240" height="52" rx="10" class="caja"/>
+  <text x="320" y="153" class="t t-s">7 sillas x 55,70 = 389,90</text>
+  <line x1="550" y1="148" x2="570" y2="148" class="ln" style="stroke-width:1.8" marker-end="url(#g93-m)"/>
+  <rect x="572" y="122" width="314" height="52" rx="10" class="caja"/>
+  <text x="584" y="153" class="t t-s t-mono">5105 costo de ventas / 1410 inv. terminado</text>
+  <rect x="14" y="184" width="270" height="52" rx="10" class="c-enl"/>
+  <text x="26" y="215" class="t t-s t-b">Consumo en un proyecto</text>
+  <line x1="286" y1="210" x2="306" y2="210" class="ln" style="stroke-width:1.8" marker-end="url(#g93-m)"/>
+  <rect x="308" y="184" width="240" height="52" rx="10" class="caja"/>
+  <text x="320" y="215" class="t t-s">3 tableros MDF x 21,00 = 63,00</text>
+  <line x1="550" y1="210" x2="570" y2="210" class="ln" style="stroke-width:1.8" marker-end="url(#g93-m)"/>
+  <rect x="572" y="184" width="314" height="52" rx="10" class="caja"/>
+  <text x="584" y="215" class="t t-s t-mono">5410 costo de proyectos / 1405 inventario</text>
+  <rect x="14" y="246" width="270" height="52" rx="10" class="c-fis"/>
+  <text x="26" y="277" class="t t-s t-b">Pérdida o ajuste del conteo</text>
+  <line x1="286" y1="272" x2="306" y2="272" class="ln" style="stroke-width:1.8" marker-end="url(#g93-m)"/>
+  <rect x="308" y="246" width="240" height="52" rx="10" class="caja"/>
+  <text x="320" y="277" class="t t-s">lo faltante x su costo</text>
+  <line x1="550" y1="272" x2="570" y2="272" class="ln" style="stroke-width:1.8" marker-end="url(#g93-m)"/>
+  <rect x="572" y="246" width="314" height="52" rx="10" class="caja"/>
+  <text x="584" y="277" class="t t-s t-mono">5305 pérdidas y ajustes / inventario</text>
+  <text x="14" y="332" class="t t-xs t-b t-m">EL INVENTARIO, CONTADO DE DOS MANERAS (USD, AL CORTE DEL 30-11-2026)</text>
+  <rect x="14" y="346" width="560" height="22" rx="4" class="c-enl"/>
+  <text x="584" y="362" class="t t-s">46.119,15 sumando los movimientos</text>
+  <rect x="14" y="376" width="560" height="22" rx="4" class="c-red"/>
+  <text x="584" y="392" class="t t-s">46.119,15 en 1405 + 1410 + 1420</text>
+  <text x="14" y="420" class="t t-s t-m">Son iguales porque nadie escribe el asiento a mano: lo deja el mismo movimiento que mueve las unidades.</text>
+</svg></div><figcaption><b>El inventario del almacén y el de los libros.</b> A la izquierda, el valor del almacén calculado desde los movimientos de stock. A la derecha, el saldo de las cuentas 1405, 1410 y 1420. Ambos dan 46.119,15 en la base del curso. Entre los dos, la regla: cada movimiento valorado deja un asiento, así que no se concilian a mano.</figcaption></figure><div class="prose"><p>Que ambos lados coincidan no es casualidad: es una <b>prueba</b> que el proyecto corre. Si alguien dejara de pasar por <code>Asiento.registrar</code>, la diferencia aparecería de inmediato. El método de costeo (estándar para muebles, <b>PEPS</b> para herrajes: <i>first in, first out</i>, FIFO, lo primero que entra es lo primero que sale) lo explica el <a href="https://aaramirez.github.io/sistemas-erp/05-inventario-y-almacenes.html" target="_blank" rel="noopener">capítulo 5</a>.</p></div></section>
+<section><h2>Impuestos como reglas: IVA, retenciones y la factura que se arma sola</h2><div class="prose"><p>Un <b>impuesto</b> (<i>tax</i>) en el ERP no es un número escondido en una fórmula: es un registro con nombre, tasa, tipo (ventas o compras), cuenta contable y modo (agregado o incluido). El IVA de ventas de Muebles del Roble es 15 %; el de Sur, 19 %; y hay una retención de 2 % en compras. Al armar una línea, el método <code>Impuesto.calcular</code> hace una cuenta corta (así es en <code>modulos/contabilidad/modelos.py</code>):</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">def calcular(self, importe):</span>
+<span class="ln">    """(base, impuesto) para un importe. Si el impuesto va incluido, el importe ya lo trae; si no, se suma."""</span>
+<span class="ln">    if self.incluido:</span>
+<span class="ln">        base = importe / (1 + self.tasa / 100)</span>
+<span class="ln">        return round(base, 2), round(importe - round(base, 2), 2)</span>
+<span class="ln">    return round(importe, 2), round(importe * self.tasa / 100, 2)</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Los redondeos importan: 7 sillas a 85,00 dan base 595,00 e IVA 89,25 exactos, pero un precio con tres decimales, o un precio con impuesto incluido, produce céntimos que el fisco revisa. Como el impuesto es un registro, un cambio de tasa no toca el código: se edita el registro (o se crea uno nuevo desde una fecha).</p></div><figure class="fig fig-esquema" id="09-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 380" style="min-width:760px" role="img" aria-label="El impuesto como regla, en cuatro casos con la silla de 85,00. Primero, el IVA de 15 por ciento se suma al precio: base 85,00 más impuesto 12,75, total 97,75. Segundo, el IVA va incluido en el precio de 97,75: el ERP separa la base de 85,00 y el impuesto de 12,75. Tercero, la posición fiscal del cliente exime el IVA: base 85,00, impuesto 0,00, total 85,00. Cuarto, la retención de 2 por ciento en una compra: sobre una base de 720,00 de bisagras, el IVA es 108,00 y la retención 14,40, y al proveedor se le pagan 813,60.">
+  <defs><marker id="g94-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g94-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker><marker id="g94-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker><marker id="g94-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker></defs>
+  <text x="14" y="30" class="t t-s t-b">1. IVA que se suma al precio</text>
+  <rect x="14" y="40" width="204.0" height="28" rx="4" class="c-red"/>
+  <text x="22" y="59" class="t t-s">base 85,00</text>
+  <rect x="220.0" y="40" width="30.599999999999998" height="28" rx="4" class="c-fis"/>
+  <text x="220.0" y="82" class="t t-s t-b">IVA 15 %: 12,75</text>
+  <text x="264.6" y="59" class="t t-s t-m">total 97,75</text>
+  <text x="14" y="100" class="t t-s t-b">2. IVA incluido en el precio de 97,75</text>
+  <rect x="14" y="110" width="204.0" height="28" rx="4" class="c-red"/>
+  <text x="22" y="129" class="t t-s">base 85,00</text>
+  <rect x="220.0" y="110" width="30.599999999999998" height="28" rx="4" class="c-fis"/>
+  <text x="220.0" y="152" class="t t-s t-b">IVA: 12,75</text>
+  <text x="264.6" y="129" class="t t-s t-m">el ERP separa la base: 97,75 / 1,15 = 85,00</text>
+  <text x="14" y="170" class="t t-s t-b">3. Cliente exento (posición fiscal)</text>
+  <rect x="14" y="180" width="204.0" height="28" rx="4" class="c-red"/>
+  <text x="22" y="199" class="t t-s">base 85,00</text>
+  <text x="232.0" y="199" class="t t-s t-m">IVA 0,00; total 85,00; el asiento no tiene línea de IVA</text>
+  <text x="14" y="248" class="t t-s t-b">4. Retención de 2 % en una compra (primera línea de FP/2026/0050)</text>
+  <rect x="14" y="258" width="340.0" height="28" rx="4" class="c-red"/>
+  <text x="22" y="277" class="t t-s">base 720,00</text>
+  <rect x="356.0" y="258" width="51.0" height="28" rx="4" class="c-fis"/>
+  <text x="356.0" y="300" class="t t-s t-b">IVA 15 %: 108,00</text>
+  <text x="419.0" y="277" class="t t-s t-m">retención 2 % de la base: 14,40 (se descuenta del pago)</text>
+  <text x="14" y="312" class="t t-s t-m">Se paga al proveedor: 720,00 + 108,00 - 14,40 = 813,60. La retención no es un gasto: se le debe al fisco (cuenta 2365).</text>
+</svg></div><figcaption><b>El impuesto como regla.</b> A la izquierda, un registro de impuesto con sus campos: nombre, tasa, tipo, cuenta, incluido. En el centro, la línea de la factura (cantidad, precio, descuento). A la derecha, el cálculo: subtotal, base, impuesto y la línea del asiento que va a la cuenta del impuesto.</figcaption></figure><div class="lab" id="09-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Calculadora de impuestos</h3></div><p class="hint">Cambia precio, cantidad, descuento, tasa y si el impuesto va incluido. Mira la base, el IVA, el total y el asiento. Prueba los dos casos reales: la factura de las 7 sillas y la primera línea de la compra de herrajes, con su retención.</p><style>
+[id="09-lab-2"] .e92-doc{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+[id="09-lab-2"] .e92-cab{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--paper)}
+[id="09-lab-2"] .e92-tipo{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="09-lab-2"] .e92-num{font:700 1.05rem var(--f-mono);color:var(--ink)}
+[id="09-lab-2"] .e92-est{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+[id="09-lab-2"] .e92-est span{font:600 .72rem var(--f-display);padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+[id="09-lab-2"] .e92-est span.on{background:var(--accent);border-color:var(--accent);color:var(--card)}
+[id="09-lab-2"] .e92-est span.pas{border-color:var(--good);color:var(--good)}
+[id="09-lab-2"] .e92-cuerpo{display:grid;gap:10px;padding:10px 12px}
+[id="09-lab-2"] .e92-datos{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px 14px}
+[id="09-lab-2"] .e92-datos div{display:grid;gap:1px;min-width:0}
+[id="09-lab-2"] .e92-datos small{color:var(--muted);font:600 .68rem var(--f-display);letter-spacing:.06em;text-transform:uppercase}
+[id="09-lab-2"] .e92-datos b{font:600 .86rem var(--f-display);overflow-wrap:anywhere}
+[id="09-lab-2"] .e92-tw{overflow-x:auto}
+[id="09-lab-2"] table.e92-t{width:100%;border-collapse:collapse;font:500 .8rem var(--f-display)}
+[id="09-lab-2"] .e92-t th{text-align:left;color:var(--muted);font:700 .68rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid var(--line);padding:3px 6px}
+[id="09-lab-2"] .e92-t td{padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+[id="09-lab-2"] .e92-t td.n,[id="09-lab-2"] .e92-t th.n{text-align:right;font-family:var(--f-mono);white-space:nowrap}
+[id="09-lab-2"] .e92-asi{border:1px dashed var(--accent);border-radius:10px;background:var(--accent-soft);padding:8px 10px;display:grid;gap:4px}
+[id="09-lab-2"] .e92-asi h4,[id="09-lab-2"] h4.e92-h{margin:0;font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="09-lab-2"] .e92-asi .reg{color:var(--muted);font-size:.74rem}
+[id="09-lab-2"] .e92-vacio{color:var(--muted);font:italic .82rem var(--f-display)}
+[id="09-lab-2"] .e92-err{color:var(--warm);font-weight:700}
+[id="09-lab-2"] .e92-ok{color:var(--good);font-weight:700}
+[id="09-lab-2"] button[aria-pressed="true"]{outline:2px solid var(--accent)}
+
+[id="09-lab-2"] .e92-par{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px}
+@media (max-width:700px){[id="09-lab-2"] .e92-par{grid-template-columns:minmax(0,1fr)}}
+[id="09-lab-2"] .e92-chk{display:flex;gap:6px;align-items:center;font:500 .86rem var(--f-display)}
+</style>
+<div class="opciones" role="group" aria-label="Documento">
+  <button type="button" data-t="cliente" aria-pressed="true">Factura de cliente</button>
+  <button type="button" data-t="proveedor" aria-pressed="false">Factura de proveedor</button>
+</div>
+<div class="btns">
+  <button type="button" data-p="venta">Caso real: FAC/2026/0478 (7 sillas)</button>
+  <button type="button" data-p="compra">Caso real: primera línea de FP/2026/0050</button>
+  <button type="button" data-p="incl">Precio de tienda con IVA incluido</button>
+</div>
+<div class="ctls">
+  <label class="ctl">Precio unitario <output id="e92-op"></output><input id="e92-pre" type="range" min="1" max="200" step="0.05" value="85"></label>
+  <label class="ctl">Cantidad <output id="e92-oc"></output><input id="e92-can" type="range" min="1" max="500" step="1" value="7"></label>
+  <label class="ctl">Descuento (%) <output id="e92-od"></output><input id="e92-des" type="range" min="0" max="30" step="1" value="0"></label>
+  <label class="ctl">Impuesto
+    <select id="e92-imp"><option value="15">IVA 15 % (Muebles del Roble S.A.)</option><option value="19">IVA 19 % (Muebles del Roble Sur)</option><option value="0">Exento (posición fiscal del tercero)</option></select></label>
+</div>
+<div class="btns">
+  <label class="e92-chk"><input type="checkbox" id="e92-inc"> El precio ya incluye el impuesto</label>
+  <label class="e92-chk"><input type="checkbox" id="e92-ret"> Aplicar retención de 2 % (solo compras)</label>
+</div>
+<div class="e92-par">
+  <div class="e92-doc">
+    <div class="e92-cab"><span class="e92-tipo" id="e92-tipo"></span><span class="e92-num">Borrador → Confirmada</span><div class="e92-est"><span class="on">Confirmada</span></div></div>
+    <div class="e92-cuerpo"><div class="e92-tw"><table class="e92-t" id="e92-tab"></table></div></div>
+  </div>
+  <div class="e92-asi" id="e92-asi"></div>
+</div>
+<div class="readout texto" aria-live="polite" id="e92-out"></div>
+<p class="hint">Replica <b>Impuesto.calcular</b> de erp-ejemplo: si el impuesto no va incluido, la base es el subtotal y el impuesto es subtotal x tasa; si va incluido, la base es subtotal / (1 + tasa) y el impuesto es lo que sobra. Los redondeos son a centavos, como en el código. Las tasas (15 %, 19 %) y la retención (2 %) son inventadas para el curso. La retención se calcula sobre la base y solo existe en la factura de proveedor, como en la base del curso.</p></div><div class="prose"><p>La <b>retención</b> (<i>withholding</i>) es un impuesto que el comprador descuenta al pagar y entrega al fisco por cuenta del proveedor. En la factura de Herrajes Andinos, la retención de 2 % sobre 1.815,00 son 36,30, y por eso al proveedor se le debe 2.050,95 y no 2.087,25.</p></div></section>
+<section><h2>La factura electrónica: firma, envío al fisco, autorización y rechazo</h2><div class="prose"><p>Muchos países exigen <b>factura electrónica</b> (<i>e-invoicing</i>): el documento no vale hasta que el fisco lo autoriza. En <code>erp-ejemplo</code>, el módulo <code>conector_fe</code> hace el viaje contra un <b>fisco simulado</b> (<code>servicios.fisco</code>, reglas inventadas): arma la factura en <b>JSON</b> (<i>JavaScript Object Notation</i>, formato de texto para intercambiar datos) con una <b>clave de acceso</b> de 49 dígitos, la firma con <b>HMAC-SHA256</b> (<i>Hash-based Message Authentication Code</i> con la función SHA-256: un código, calculado con un secreto que solo conocen los dos extremos, que prueba que el cuerpo no cambió) en el encabezado <code>X-Firma</code>, y la envía. El fisco valida y responde con una autorización (<code>AUT3946859357</code> para <code>FAC/2026/0486</code>) o con un rechazo y su código.</p></div><figure class="fig fig-flujo" id="09-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 640" style="min-width:760px" role="img" aria-label="Secuencia del viaje de una factura electrónica entre el ERP, el conector y el fisco simulado. Uno: se confirma la factura y deja su asiento. Dos: el conector arma el documento JSON, con una clave de acceso de 49 dígitos que siempre es la misma para esa factura. Tres: lo firma con HMAC-SHA256 con un secreto compartido. Cuatro: lo envía al fisco con la firma en la cabecera X-Firma. Cinco: el fisco valida la firma, la identificación del comprador, el impuesto de cada línea y los totales. Hay tres respuestas posibles: aceptada con un número de autorización, que el ERP guarda; rechazada con un código, por ejemplo E201 identificación del comprador inválida, y la factura queda rechazada hasta que se corrija el dato y se reenvíe; o sin respuesta, error de red, y la factura entra a la cola de reintentos. Reenviar una factura ya aceptada devuelve la misma autorización.">
+  <defs><marker id="g95-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g95-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker><marker id="g95-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker><marker id="g95-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker></defs>
+  <rect x="45.0" y="14" width="190" height="48" rx="10" class="d-sis"/>
+  <text x="140" y="35" text-anchor="middle" class="t t-b">ERP</text>
+  <text x="140" y="52" text-anchor="middle" class="t t-s">contabilidad.factura</text>
+  <line x1="140" y1="62" x2="140" y2="624" class="vida"/>
+  <rect x="355.0" y="14" width="190" height="48" rx="10" class="c-red"/>
+  <text x="450" y="35" text-anchor="middle" class="t t-b">Conector</text>
+  <text x="450" y="52" text-anchor="middle" class="t t-s">integraciones/conector_fe</text>
+  <line x1="450" y1="62" x2="450" y2="624" class="vida"/>
+  <rect x="665.0" y="14" width="190" height="48" rx="10" class="c-fis"/>
+  <text x="760" y="35" text-anchor="middle" class="t t-b">Fisco</text>
+  <text x="760" y="52" text-anchor="middle" class="t t-s">simulado (8401)</text>
+  <line x1="760" y1="62" x2="760" y2="624" class="vida"/>
+  <text x="150" y="98" class="t t-s t-m">confirmar: nace el asiento y el número</text>
+  <circle cx="112" cy="94" r="10" class="caja"/>
+  <text x="112" y="98" text-anchor="middle" class="t t-s t-b">1</text>
+  <line x1="143" y1="144" x2="447" y2="144" class="ln" style="stroke-width:2.2" marker-end="url(#g95-m)"/>
+  <text x="295.0" y="136" text-anchor="middle" class="t t-s">factura confirmada</text>
+  <circle cx="156" cy="160" r="10" class="caja"/>
+  <text x="156" y="164" text-anchor="middle" class="t t-s t-b">2</text>
+  <text x="462" y="168" class="t t-s t-m">arma el JSON con la clave de acceso (49 dígitos)</text>
+  <text x="462" y="200" class="t t-s t-m">firma el cuerpo con HMAC-SHA256 y un secreto</text>
+  <circle cx="422" cy="196" r="10" class="caja"/>
+  <text x="422" y="200" text-anchor="middle" class="t t-s t-b">3</text>
+  <line x1="453" y1="244" x2="757" y2="244" class="ln" style="stroke-width:2.2" marker-end="url(#g95-m)"/>
+  <text x="605.0" y="236" text-anchor="middle" class="t t-s">POST /facturas, cabecera X-Firma</text>
+  <circle cx="466" cy="260" r="10" class="caja"/>
+  <text x="466" y="264" text-anchor="middle" class="t t-s t-b">4</text>
+  <rect x="642" y="278" width="236" height="62" rx="10" class="caja"/>
+  <text x="760" y="296" text-anchor="middle" class="t t-s">valida: firma, identificación del</text>
+  <text x="760" y="311" text-anchor="middle" class="t t-s">comprador, impuesto de cada</text>
+  <text x="760" y="326" text-anchor="middle" class="t t-s">línea y totales</text>
+  <circle cx="630" cy="308" r="10" class="caja"/>
+  <text x="630" y="312" text-anchor="middle" class="t t-s t-b">5</text>
+  <text x="14" y="374" class="t t-xs t-b t-m">TRES RESPUESTAS POSIBLES</text>
+  <line x1="757" y1="408" x2="453" y2="408" class="ln" style="stroke-width:2.2;stroke:var(--good)" marker-end="url(#g95-g)"/>
+  <text x="605.0" y="400" text-anchor="middle" class="t t-s">aceptada + autorización</text>
+  <line x1="447" y1="410" x2="143" y2="410" class="ln" style="stroke-width:2.2;stroke:var(--good)" marker-end="url(#g95-g)"/>
+  <text x="295.0" y="400" text-anchor="middle" class="t t-s">fe_estado = aceptada</text>
+  <line x1="757" y1="464" x2="453" y2="464" class="ln" style="stroke-width:2.2;stroke:var(--warm)" marker-end="url(#g95-w)"/>
+  <text x="605.0" y="456" text-anchor="middle" class="t t-s">rechazada: E201</text>
+  <line x1="447" y1="466" x2="143" y2="466" class="ln" style="stroke-width:2.2;stroke:var(--warm)" marker-end="url(#g95-w)"/>
+  <text x="295.0" y="456" text-anchor="middle" class="t t-s">fe_estado = rechazada</text>
+  <text x="150" y="484" class="t t-s t-m">se corrige el dato y se reenvía a mano</text>
+  <line x1="453" y1="530" x2="757" y2="530" class="ln ln-d" style="stroke-width:1.8" marker-end="url(#g95-m)"/>
+  <text x="605.0" y="522" text-anchor="middle" class="t t-s">sin respuesta (503)</text>
+  <line x1="447" y1="532" x2="143" y2="532" class="ln" style="stroke-width:2.2" marker-end="url(#g95-m)"/>
+  <text x="295.0" y="522" text-anchor="middle" class="t t-s">fe_estado = error_red</text>
+  <text x="150" y="550" class="t t-s t-m">entra a la cola de reintentos</text>
+  <text x="14" y="586" class="t t-s t-m">Reenviar una factura ya aceptada devuelve la MISMA autorización: la clave de acceso no cambia.</text>
+</svg></div><figcaption><b>El viaje de la factura electrónica.</b> Tres participantes: ERP, conector y fisco. El ERP confirma la factura; el conector arma el JSON y la clave de acceso, firma con HMAC-SHA256 y envía; el fisco valida firma, identificación, impuesto y totales. Tres desenlaces: aceptada (autorización guardada), rechazada (código E201, E301, E302 o E401, la factura espera una corrección) o sin respuesta (error de red, entra a la cola de reintentos).</figcaption></figure><div class="prose"><p>Los estados de la factura (<code>fe_estado</code>) son <code>sin_enviar</code>, <code>pendiente</code>, <code>aceptada</code>, <code>rechazada</code> y <code>error_red</code>. En la base hay 719 aceptadas (32 tras un reintento o reenvío) y <b>2 rechazadas</b>: <code>FAC/2026/0637</code> y <code>FAC/2026/0691</code>. Cuatro códigos de rechazo, todos de las reglas inventadas del fisco simulado: E201 (identificación del comprador inválida), E301 (los totales no cuadran con las líneas), E302 (el impuesto de una línea no corresponde a su tasa) y E401 (la firma no corresponde al cuerpo).</p><p>Hay dos garantías que importan. Una factura <b>sin respuesta</b> no se pierde ni se duplica: queda en <code>error_red</code> y una <b>cola de reintentos</b> la vuelve a enviar. Y reenviar una factura ya aceptada devuelve <b>la misma autorización</b>: es <b>idempotente</b> (repetir la operación da el mismo resultado que hacerla una vez), igual que los pagos del <a href="https://aaramirez.github.io/backend/16-idempotencia.html" target="_blank" rel="noopener">curso de backend</a>. Una <b>rechazada</b>, en cambio, no entra en la cola: alguien debe corregir el dato y reenviarla.</p></div><div class="lab" id="09-lab-3"><div class="lab-title"><span class="tag">Laboratorio</span><h3>El viaje de una factura rechazada</h3></div><p class="hint">Reenvía la factura FAC/2026/0637 con su identificación mala, mira el rechazo, corrígela y vuelve a enviarla. Después apaga el fisco para ver el error de red y córrele la cola de reintentos.</p><style>
+[id="09-lab-3"] .e93-doc{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+[id="09-lab-3"] .e93-cab{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--paper)}
+[id="09-lab-3"] .e93-tipo{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="09-lab-3"] .e93-num{font:700 1.05rem var(--f-mono);color:var(--ink)}
+[id="09-lab-3"] .e93-est{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+[id="09-lab-3"] .e93-est span{font:600 .72rem var(--f-display);padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+[id="09-lab-3"] .e93-est span.on{background:var(--accent);border-color:var(--accent);color:var(--card)}
+[id="09-lab-3"] .e93-est span.pas{border-color:var(--good);color:var(--good)}
+[id="09-lab-3"] .e93-cuerpo{display:grid;gap:10px;padding:10px 12px}
+[id="09-lab-3"] .e93-datos{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px 14px}
+[id="09-lab-3"] .e93-datos div{display:grid;gap:1px;min-width:0}
+[id="09-lab-3"] .e93-datos small{color:var(--muted);font:600 .68rem var(--f-display);letter-spacing:.06em;text-transform:uppercase}
+[id="09-lab-3"] .e93-datos b{font:600 .86rem var(--f-display);overflow-wrap:anywhere}
+[id="09-lab-3"] .e93-tw{overflow-x:auto}
+[id="09-lab-3"] table.e93-t{width:100%;border-collapse:collapse;font:500 .8rem var(--f-display)}
+[id="09-lab-3"] .e93-t th{text-align:left;color:var(--muted);font:700 .68rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid var(--line);padding:3px 6px}
+[id="09-lab-3"] .e93-t td{padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+[id="09-lab-3"] .e93-t td.n,[id="09-lab-3"] .e93-t th.n{text-align:right;font-family:var(--f-mono);white-space:nowrap}
+[id="09-lab-3"] .e93-asi{border:1px dashed var(--accent);border-radius:10px;background:var(--accent-soft);padding:8px 10px;display:grid;gap:4px}
+[id="09-lab-3"] .e93-asi h4,[id="09-lab-3"] h4.e93-h{margin:0;font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="09-lab-3"] .e93-asi .reg{color:var(--muted);font-size:.74rem}
+[id="09-lab-3"] .e93-vacio{color:var(--muted);font:italic .82rem var(--f-display)}
+[id="09-lab-3"] .e93-err{color:var(--warm);font-weight:700}
+[id="09-lab-3"] .e93-ok{color:var(--good);font-weight:700}
+[id="09-lab-3"] button[aria-pressed="true"]{outline:2px solid var(--accent)}
+
+[id="09-lab-3"] .e93-par{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px}
+@media (max-width:700px){[id="09-lab-3"] .e93-par{grid-template-columns:minmax(0,1fr)}}
+[id="09-lab-3"] .e93-sw{overflow-x:auto}
+[id="09-lab-3"] svg{width:100%;height:auto;display:block;background:var(--card);border-radius:8px;font-family:var(--f-display);min-width:440px}
+[id="09-lab-3"] svg .cab{fill:var(--card);stroke:var(--line);stroke-width:1.2}
+[id="09-lab-3"] svg .tn{fill:var(--ink);font-size:12px;font-weight:700}
+[id="09-lab-3"] svg .tx{fill:var(--muted);font-size:10.5px}
+[id="09-lab-3"] svg .tm{fill:var(--ink);font:600 10.5px var(--f-mono)}
+[id="09-lab-3"] svg .vida{stroke:var(--line);stroke-width:1.2;stroke-dasharray:3 5}
+[id="09-lab-3"] svg .fl{stroke:var(--muted);stroke-width:1.8;fill:none}
+[id="09-lab-3"] svg .fl.ahora{stroke:var(--accent);stroke-width:2.8}
+[id="09-lab-3"] svg .fl.mal{stroke:var(--warm)}
+[id="09-lab-3"] svg .fl.bien{stroke:var(--good)}
+[id="09-lab-3"] svg .pta{fill:var(--muted)}
+[id="09-lab-3"] svg .pta.ahora{fill:var(--accent)}
+[id="09-lab-3"] .e93-chip{display:inline-block;border-radius:999px;padding:1px 9px;font-weight:700;background:var(--accent-soft);color:var(--accent)}
+[id="09-lab-3"] .e93-chip.ok{background:var(--good-soft);color:var(--good)}
+[id="09-lab-3"] .e93-chip.mal{background:var(--warm-soft);color:var(--warm)}
+[id="09-lab-3"] .e93-chk{display:flex;gap:6px;align-items:center;font:500 .86rem var(--f-display)}
+</style>
+<div class="btns">
+  <button class="primary" id="e93-env" type="button">Enviar al fisco</button>
+  <button id="e93-fix" type="button">Corregir la identificación del comprador</button>
+  <button id="e93-cola" type="button">Correr la cola de reintentos</button>
+  <button id="e93-reset" type="button">Reiniciar</button>
+</div>
+<div class="btns">
+  <label class="e93-chk"><input type="checkbox" id="e93-caido"> El fisco no responde (caído)</label>
+</div>
+<div class="e93-par">
+  <div class="e93-sw"><svg id="e93-svg" viewBox="0 0 520 330" role="img" aria-label="Secuencia del último intento de envío de la factura entre el ERP, el conector y el fisco simulado"></svg></div>
+  <div class="e93-doc">
+    <div class="e93-cab"><span class="e93-tipo">Factura de cliente</span><span class="e93-num">FAC/2026/0637</span></div>
+    <div class="e93-cuerpo"><div class="e93-datos" id="e93-datos"></div><div class="e93-asi" id="e93-log" aria-live="polite"></div></div>
+  </div>
+</div>
+<div class="readout texto" aria-live="polite" id="e93-out"></div>
+<p class="hint">Es la factura <b>FAC/2026/0637</b> del 12-11-2026 (12,00 más 1,80 de IVA; comprador con la identificación <code>9999X00123456</code>), una de las dos que el fisco rechazó con <b>E201</b> y que quedaron así al corte. La identificación «corregida» (<code>9999000012345</code>) y la autorización que ves son las que da el simulador en la práctica del capítulo; las reglas del fisco son inventadas (13 dígitos que empiezan por 9999). La cola de reintentos solo recoge lo que no tuvo respuesta; una factura rechazada espera a que alguien corrija el dato y la reenvíe.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Reenvía una factura rechazada y apaga el fisco</h3></div><p>Vas a correr el viaje del laboratorio contra el fisco simulado local. Abre <b>dos</b> terminales en la carpeta <code>erp-ejemplo</code>, con el entorno virtual activado. En la primera, deja corriendo el fisco simulado (se detiene con Ctrl+C). En la segunda, crea una <b>base aparte</b> (<code>practica09.db</code>, con la variable <code>ERP_DB</code>) y corre el script. La práctica <b>escribe en esa base</b>, así que tu <code>erp.db</code> y las cifras de los demás capítulos no cambian. La identificación corregida (<code>9999000012345</code>) es inventada por el script.</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>python -m servicios.fisco</code><button type="button" class="copiar">Copiar</button></div></div></div><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>$env:ERP_DB = "practica09.db"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.iniciar</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m cap09.enviar_a_fisco</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>Remove-Item Env:ERP_DB</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>ERP_DB=practica09.db python -m erp.iniciar</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>ERP_DB=practica09.db python -m cap09.enviar_a_fisco</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Lee el primer paso: el fisco rechaza <code>FAC/2026/0637</code> con E201.</span></li><li><span>Lee el segundo: se corrige la identificación y se reenvía; queda aceptada con una autorización.</span></li><li><span>Lee el tercero: se envía de nuevo y la autorización es la misma.</span></li><li><span>Lee el cuarto: con el fisco apagado, una factura nueva queda en <code>error_red</code>; al encenderlo y correr la cola, queda aceptada.</span></li></ol><p><b>Qué observar:</b> la diferencia entre un rechazo y un error de red. El rechazo es una respuesta: dice qué dato está mal y no se repara solo. El error de red es ausencia de respuesta, y la cola lo reintenta sin ayuda. Observa también que reenviar una aceptada no genera una segunda autorización.</p></div></section>
+<section><h2>Localizaciones: lo que cambia en cada país y cómo se aísla en un módulo</h2><div class="prose"><p>Cada país tiene su plan de cuentas, sus impuestos, su factura electrónica y sus informes. Un ERP no los mezcla con el núcleo: los empaqueta en <b>localizaciones</b> (<i>localizations</i>), módulos que se instalan según el país. En <code>erp-ejemplo</code> hay dos: <code>l10n_ejemplo</code>, para Muebles del Roble S.A. (IVA 15 %, retención 2 %, dólares), y <code>l10n_co_simple</code>, para Muebles del Roble Sur, que está en Colombia (IVA 19 %, pesos colombianos). Una venta de 10 sillas a US$85 por 850,00 da IVA de 127,50 en Roble y de 161,50 en Sur, donde el asiento se guarda en pesos al tipo de cambio del día (<code>FAC-SUR/2026/0001</code> con tasa 4050).</p></div><figure class="fig fig-arquitectura" id="09-diagrama-6"><div class="lienzo"><svg viewBox="0 0 900 380" style="min-width:760px" role="img" aria-label="Las localizaciones. Abajo, el módulo contabilidad, que es el motor y no sabe de ningún país: asientos, diarios, impuestos como modelo. Encima, dos módulos de datos sin código. l10n_ejemplo, para Muebles del Roble S.A.: plan de cuentas de cuatro dígitos, IVA de 15 por ciento en ventas y compras, retención de 2 por ciento y diarios. l10n_co_simple, para Muebles del Roble Sur: el mismo plan de cuatro dígitos, IVA de 19 por ciento, sin retenciones y moneda COP. A la derecha, un tercer módulo punteado: el de tu país, que es un paquete más de datos.">
+  <defs><marker id="g96-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g96-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker><marker id="g96-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker><marker id="g96-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker></defs>
+  <rect x="14" y="270" width="872" height="90" rx="10" class="d-sis"/>
+  <text x="26" y="292" class="t t-b">contabilidad (el motor, sin país)</text>
+  <text x="26" y="314" class="t t-s">asientos, diarios, cuentas, impuestos como modelo, posiciones fiscales, facturas, pagos y auditoría</text>
+  <rect x="14" y="30" width="290" height="200" rx="10" class="c-red"/>
+  <text x="26" y="52" class="t t-b">l10n_ejemplo</text>
+  <text x="26" y="78" class="t t-s">empresa: Muebles del Roble S.A.</text>
+  <text x="26" y="100" class="t t-s">moneda: USD</text>
+  <text x="26" y="122" class="t t-s">plan de cuentas de 4 dígitos</text>
+  <text x="26" y="144" class="t t-s">IVA 15 % de ventas y de compras</text>
+  <text x="26" y="166" class="t t-s">retención de 2 % en compras</text>
+  <text x="26" y="188" class="t t-s">diarios VEN, COM, BAN, INV, NOM, VAR</text>
+  <rect x="320" y="30" width="290" height="200" rx="10" class="c-enl"/>
+  <text x="332" y="52" class="t t-b">l10n_co_simple</text>
+  <text x="332" y="78" class="t t-s">empresa: Muebles del Roble Sur</text>
+  <text x="332" y="100" class="t t-s">moneda: COP</text>
+  <text x="332" y="122" class="t t-s">mismo plan de 4 dígitos</text>
+  <text x="332" y="144" class="t t-s">IVA 19 % de ventas y de compras</text>
+  <text x="332" y="166" class="t t-s">sin retenciones</text>
+  <text x="332" y="188" class="t t-s">simplificada: es un ejemplo</text>
+  <rect x="626" y="30" width="260" height="200" rx="10" class="caja" style="stroke-dasharray:5 4"/>
+  <text x="756" y="62" text-anchor="middle" class="t t-b">el módulo de tu país</text>
+  <text x="756" y="90" text-anchor="middle" class="t t-s t-m">también es un paquete de datos:</text>
+  <text x="756" y="108" text-anchor="middle" class="t t-s t-m">cuentas, diarios, impuestos</text>
+  <text x="756" y="126" text-anchor="middle" class="t t-s t-m">y, en un ERP real, los formatos</text>
+  <text x="756" y="144" text-anchor="middle" class="t t-s t-m">legales del fisco</text>
+  <line x1="159" y1="268" x2="159" y2="232" class="ln" style="stroke-width:2" marker-end="url(#g96-m)"/>
+  <line x1="465" y1="268" x2="465" y2="232" class="ln" style="stroke-width:2" marker-end="url(#g96-m)"/>
+  <line x1="756" y1="268" x2="756" y2="232" class="ln" style="stroke-width:2" marker-end="url(#g96-m)"/>
+  <text x="14" y="24" class="t t-xs t-b t-m">UN PAQUETE POR PAÍS, ENCIMA DEL MOTOR</text>
+</svg></div><figcaption><b>El núcleo y sus localizaciones.</b> Al centro, el núcleo contable (asientos, diarios, impuestos como registros). A los lados, dos localizaciones: <code>l10n_ejemplo</code> con su plan de cuentas, IVA de 15 % y retención de 2 %; <code>l10n_co_simple</code> con su plan, IVA de 19 % y moneda en pesos. Una tercera, discontinua, es «otro país»: se agrega sin tocar el núcleo.</figcaption></figure><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>La misma venta en dos países y con un cliente exento</h3></div><p>Confirmarás tres facturas de 10 sillas a US$85: en Roble, en Sur y para un cliente con una posición fiscal que exime el IVA (que el script crea porque la base no trae ninguna). <b>Escribe en la base</b>, así que usa una aparte (<code>practica09b.db</code>, con la variable <code>ERP_DB</code>) y tu <code>erp.db</code> queda intacta.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>$env:ERP_DB = "practica09b.db"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.iniciar</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m cap09.localizacion</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>Remove-Item Env:ERP_DB</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>ERP_DB=practica09b.db python -m erp.iniciar</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>ERP_DB=practica09b.db python -m cap09.localizacion</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Compara el IVA de las dos primeras (127,50 contra 161,50).</span></li><li><span>Mira el asiento de Sur: está en pesos, al tipo de cambio del día (4180).</span></li><li><span>Mira el de la tercera: no tiene línea de IVA.</span></li></ol><p><b>Qué observar:</b> el código de la venta es el mismo en los tres casos; lo que cambia es el contexto: la empresa elige la localización, y el tercero, la posición fiscal. Observa que el asiento de la tercera tiene una línea menos, y que sigue cuadrando.</p></div></section>
+<section><h2>El asiento confirmado no se edita: reversión, auditoría y cierre de período</h2><div class="prose"><p>Un asiento confirmado es <b>inmutable</b>: no se borra ni se modifica. Si hubo un error, se hace un <b>asiento de reversión</b> (<code>revertir</code>), que repite las líneas con debe y haber invertidos, y luego el correcto. Así el rastro queda completo, y es lo que los auditores esperan. Los estados bloqueados están declarados en el modelo (<code>_estados_bloqueados</code>), y el <b>ORM</b> (<i>object-relational mapping</i>, la capa que traduce los modelos de Python a filas de la base) rechaza cualquier escritura sobre ellos.</p><p>Además, cada creación o cambio queda en la tabla <code>base_auditoria</code>: en la base del curso hay 6.889 filas de «crear» y 11.388 de «escribir», con quién, cuándo y qué cambió. Es el mismo principio del registro de cambios que respalda las transacciones de una base de datos (el <a href="https://aaramirez.github.io/bases-de-datos/11-transacciones-y-recuperacion.html" target="_blank" rel="noopener">capítulo 11 del curso de bases de datos</a> lo explica). El <b>cierre de período</b> (<i>period close</i>) lleva la idea más lejos: pasada una fecha, nadie puede registrar asientos en ese mes. <code>erp-ejemplo</code> no lo implementa; los ERP del mercado sí, y es uno de los candidatos del <a href="https://aaramirez.github.io/sistemas-erp/13-personalizar-sin-romper.html" target="_blank" rel="noopener">capítulo 13</a>.</p></div><div class="caso"><b>Un caso real</b><p>Un fabricante de la región descubrió en una auditoría que una factura de cliente se había corregido «a mano» editando importes en la base, sin dejar rastro. Dos meses de balances quedaron en duda. Cambió dos cosas: prohibió editar asientos confirmados (todo cambio, por reversión) y empezó a registrar quién cambia qué. El costo fue ligeramente mayor trabajo por corrección; el beneficio, que cualquier número puede reconstruirse.</p></div><div class="ml"><b>En la práctica</b><p>Los grandes ERP traen localizaciones por país: Odoo tiene <a href="https://www.odoo.com/documentation/19.0/applications/finance/fiscal_localizations.html" target="_blank" rel="noopener">localizaciones fiscales</a>, con plan de cuentas, <a href="https://www.odoo.com/documentation/19.0/applications/finance/accounting/taxes.html" target="_blank" rel="noopener">impuestos</a> y <a href="https://www.odoo.com/documentation/19.0/applications/finance/accounting/taxes/fiscal_positions.html" target="_blank" rel="noopener">posiciones fiscales</a>; ERPNext, sobre Frappe, maneja <a href="https://docs.frappe.io/erpnext/user/manual/en/taxes" target="_blank" rel="noopener">impuestos</a> y <a href="https://docs.frappe.io/erpnext/user/manual/en/accounting" target="_blank" rel="noopener">contabilidad</a>; <b>SAP</b> (<i>Systems, Applications and Products</i>), Oracle y Dynamics hacen lo propio con sus socios. <b>En otra empresa:</b> un operador de internet tiene miles de facturas al mes y una factura electrónica integrada a su sistema de facturación; una consultora casi no tiene inventario y usa la contabilidad perpetua solo para gastos.</p></div><div class="prose"><p>Lo que te llevas: <b>en un ERP nadie escribe asientos: se configuran reglas, y cada documento deja su huella contable al confirmarse.</b></p></div><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué el pedido de venta no deja asiento y la entrega sí?</summary><p>El pedido es una promesa; la entrega mueve inventario valorado, y como el inventario es perpetuo, ese movimiento deja su asiento de costo contra inventario.</p></details><details><summary>¿De dónde saca el ERP que las sillas van a la cuenta 4135?</summary><p>De la categoría del producto («Muebles terminados»), que define ingreso, costo e inventario; el producto solo guarda la categoría.</p></details><details><summary>En la compra de herrajes se le debe 2.050,95 al proveedor y no 2.087,25. ¿Por qué?</summary><p>Porque se retiene 2 % de la base (36,30) que se le debe al fisco: 1.815,00 + 272,25 de IVA − 36,30.</p></details><details><summary>¿Qué diferencia hay entre una factura rechazada y una en error de red?</summary><p>La rechazada recibió respuesta (un código que dice qué dato corregir) y no entra a la cola de reintentos; la de error de red no tuvo respuesta y la cola la reenvía.</p></details><details><summary>¿Qué pasa si se reenvía al fisco una factura ya aceptada?</summary><p>Devuelve la misma autorización: el envío es idempotente y no autoriza dos veces el documento.</p></details><details><summary>¿Cómo se corrige un asiento ya confirmado?</summary><p>No se edita: se revierte con otro asiento de líneas invertidas y se registra el correcto, y la auditoría guarda quién lo hizo.</p></details></div><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es la partida doble y por qué el debe y el haber siempre suman lo mismo?<small>Pista: busca «partida doble Luca Pacioli».</small></li><li>¿Qué es la facturación electrónica en tu país y qué entidad autoriza los documentos?<small>Pista: busca el nombre del organismo tributario de tu país más «factura electrónica».</small></li><li>Si el ERP y el fisco comparten una clave secreta, ¿cómo se entera el fisco de que alguien cambió el mensaje por el camino, y por qué esa clave nunca viaja con él?<small>Pista: busca «message authentication code shared secret».</small></li><li>¿Por qué la numeración de las facturas de venta no puede tener saltos, y qué se hace con una que se emitió mal?<small>Pista: busca «numeración consecutiva de facturas anulación nota de crédito».</small></li></ol></div><div class="vids"><span>Para saber más</span><a class="vid" href="https://www.odoo.com/documentation/19.0/applications/finance/fiscal_localizations.html" target="_blank" rel="noopener">Localizaciones fiscales, documentación de Odoo 19 (inglés) <small>referencia</small></a><a class="vid" href="https://docs.frappe.io/erpnext/user/manual/en/accounting" target="_blank" rel="noopener">Contabilidad, manual de ERPNext (inglés) <small>referencia</small></a><a class="vid" href="https://aaramirez.github.io/finanzas/temario.html" target="_blank" rel="noopener">«Finanzas»: la partida doble y el plan de cuentas <small>curso</small></a><a class="vid" href="https://aaramirez.github.io/proteccion-de-datos/" target="_blank" rel="noopener">«Protección de datos» <small>curso</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const R=document.querySelector('[id="09-lab-1"]');const q=s=>R.querySelector(s);
+  const NF=new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});const f2=x=>NF.format(x);
+  const FLUJOS={
+    venta:{cuentas:['1410','5105','1205','4135','2408','1105'],docs:[
+      {t:'Pedido de venta',n:'PV/2026/0477',est:['Borrador','Confirmado','Cerrado'],on:1,d:[['Cliente','Benjamín Escalante'],['Fecha','14-10-2026'],['Política de facturación','por lo entregado'],['Total','977,50']],
+       lin:[['Silla Roble (MUE-001)','10','85,00','850,00']],asi:null,txt:'Confirmar el pedido crea la entrega, pero <b>no deja ningún asiento</b>: prometer no es entregar ni facturar. Hoy hay 7 sillas en el almacén.'},
+      {t:'Entrega',n:'ENT/2026/0476',est:['Borrador','Listo','Hecho'],on:2,d:[['Cliente','Benjamín Escalante'],['Fecha','14-10-2026'],['Origen → destino','WH/Stock → Clientes'],['Sillas entregadas','7 de 10']],
+       lin:[['Silla Roble (MUE-001)','7','','']],asi:{n:'ASI/2026/1812',diario:'Inventario',l:[['5105','Costo de ventas',389.90,0,'categoría «Muebles terminados»: cuenta de costo'],['1410','Inventario de productos terminados',0,389.90,'categoría: cuenta de inventario; 7 x 55,70 por costeo estándar']]},
+       txt:'La entrega mueve las sillas del almacén al cliente. Como el inventario es perpetuo, el mismo movimiento deja su asiento: el costo de lo vendido (7 x 55,70 = 389,90) sale del inventario.'},
+      {t:'Factura de cliente',n:'FAC/2026/0478',est:['Borrador','Confirmada','Pagada'],on:1,d:[['Cliente','Benjamín Escalante'],['Fecha','14-10-2026'],['Referencia','PV/2026/0477'],['Analítica','Tienda']],
+       lin:[['Silla Roble (MUE-001)','7','85,00','595,00']],asi:{n:'ASI/2026/1813',diario:'Ventas',l:[['1205','Clientes',684.25,0,'cuenta de control del cliente: total con IVA'],['4135','Ventas de muebles',0,595.00,'categoría: cuenta de ingresos'],['2408','IVA por pagar',0,89.25,'impuesto «IVA 15 % ventas»: su cuenta']]},
+       txt:'La política dice «por lo entregado»: se factura lo que salió, 7 sillas. Base 595,00, IVA de 15 % 89,25, total 684,25. La factura deja el asiento de la venta y, aparte, viaja al fisco (más adelante en el capítulo).'},
+      {t:'Cobro',n:'PAG/2026/0536',est:['Borrador','Confirmado'],on:1,d:[['Cliente','Benjamín Escalante'],['Fecha','14-10-2026'],['Factura','FAC/2026/0478'],['Monto','684,25']],
+       lin:[['Cobro de la factura','1','684,25','684,25']],asi:{n:'ASI/2026/1814',diario:'Banco',l:[['1105','Caja y bancos',684.25,0,'cuenta del banco del diario Banco'],['1205','Clientes',0,684.25,'se cancela lo que el cliente debía']]},
+       txt:'El cobro se aplica a la factura: entra dinero al banco y baja lo que el cliente debía. La factura pasa a «pagada».'},
+      {t:'Entrega del resto',n:'ENT/2026/0477',est:['Borrador','Listo','Hecho'],on:2,d:[['Cliente','Benjamín Escalante'],['Fecha','19-10-2026'],['Pendiente de','ENT/2026/0476'],['Sillas entregadas','3 de 3']],
+       lin:[['Silla Roble (MUE-001)','3','','']],asi:{n:'ASI/2026/1884',diario:'Inventario',l:[['5105','Costo de ventas',167.10,0,'3 x 55,70'],['1410','Inventario de productos terminados',0,167.10,'misma regla de la categoría']]},
+       txt:'Cinco días después llegan las 3 sillas que faltaban. La entrega vuelve a dejar su asiento de costo: la regla es la misma, solo cambia la cantidad.'},
+      {t:'Factura de cliente',n:'FAC/2026/0496',est:['Borrador','Confirmada','Pagada'],on:2,d:[['Cliente','Benjamín Escalante'],['Fecha','19-10-2026'],['Referencia','PV/2026/0477'],['Analítica','Tienda']],
+       lin:[['Silla Roble (MUE-001)','3','85,00','255,00']],asi:{n:'ASI/2026/1885',diario:'Ventas',l:[['1205','Clientes',293.25,0,'total con IVA'],['4135','Ventas de muebles',0,255.00,'cuenta de ingresos de la categoría'],['2408','IVA por pagar',0,38.25,'15 % de 255,00']]},
+       txt:'La segunda factura cierra el pedido: 7 + 3 sillas, 595,00 + 255,00 = 850,00. En las cuentas, ventas 4135 suma 850,00 y el IVA 127,50: lo mismo que decía el pedido.'}]},
+    compra:{cuentas:['1405','2210','1355','2365','2205','1105'],docs:[
+      {t:'Orden de compra',n:'OC/2026/0048',est:['Borrador','Confirmada','Cerrada'],on:1,d:[['Proveedor','Herrajes Andinos'],['Fecha','11-08-2026'],['Confirmada por','Yolanda Peralta'],['Total','2.087,25']],
+       lin:[['Bisagra cazoleta 35 mm','400','1,80','720,00'],['Corredera telescópica 45 cm','150','6,50','975,00'],['Tornillo 4x40 mm','3.000','0,04','120,00']],asi:null,txt:'La orden de compra es un compromiso con el proveedor, no un hecho contable: <b>no deja asiento</b>.'},
+      {t:'Recepción',n:'REC/2026/0050',est:['Borrador','Listo','Hecho'],on:2,d:[['Proveedor','Herrajes Andinos'],['Fecha','18-08-2026'],['Origen → destino','Proveedores → WH/Entrada'],['Lote','HA-2026-0818 (bisagras)']],
+       lin:[['Bisagra cazoleta 35 mm','400','1,80','720,00'],['Corredera telescópica 45 cm','150','6,50','975,00'],['Tornillo 4x40 mm','3.000','0,04','120,00']],asi:{n:'ASI/2026/0777',diario:'Inventario',l:[['1405','Inventario de materias primas',1815.00,0,'categoría de los productos: cuenta de inventario'],['2210','Recepciones por facturar',0,1815.00,'se recibió pero el proveedor aún no facturó']]},
+       txt:'Llega la mercancía y entra al inventario por su valor sin IVA, 1.815,00. La contrapartida no es «Proveedores» porque todavía no hay factura: es una cuenta puente, «Recepciones por facturar». El paso interno de la entrada al stock no deja asiento: el inventario sigue siendo el mismo.'},
+      {t:'Factura de proveedor',n:'FP/2026/0050',est:['Borrador','Confirmada','Pagada'],on:2,d:[['Proveedor','Herrajes Andinos'],['Fecha','20-08-2026'],['Referencia','HER-4047'],['A pagar','2.050,95']],
+       lin:[['Bisagra cazoleta 35 mm','400','1,80','720,00'],['Corredera telescópica 45 cm','150','6,50','975,00'],['Tornillo 4x40 mm','3.000','0,04','120,00']],asi:{n:'ASI/2026/0810',diario:'Compras',l:[['2210','Recepciones por facturar',1815.00,0,'se cierra la cuenta puente'],['1355','IVA crédito fiscal',272.25,0,'impuesto «IVA 15 % compras»'],['2365','Retención por pagar',0,36.30,'impuesto «Retención 2 % compras»: 2 % de 1.815,00'],['2205','Proveedores',0,2050.95,'cuenta de control: 1.815,00 + 272,25 − 36,30']]},
+       txt:'Llega la factura: se cierra la cuenta puente, se registra el IVA que se podrá descontar y se retiene el 2 %. Lo que se le debe al proveedor es 2.050,95, no 2.087,25: la retención se le debe al fisco.'},
+      {t:'Pago a proveedor',n:'PAG/2026/0409',est:['Borrador','Confirmado'],on:1,d:[['Proveedor','Herrajes Andinos'],['Fecha','19-09-2026'],['Factura','FP/2026/0050'],['Monto','2.050,95']],
+       lin:[['Pago de la factura','1','2.050,95','2.050,95']],asi:{n:'ASI/2026/1336',diario:'Banco',l:[['2205','Proveedores',2050.95,0,'se cancela la deuda'],['1105','Caja y bancos',0,2050.95,'sale del banco']]},
+       txt:'Se paga a los 30 días de la factura (19-09). Sale dinero del banco y se cancela la deuda. Quedan en la cuenta 2365 los 36,30 de retención, que son del fisco.'}]}};
+  let flujo='venta',k=0;
+  function saldos(f,n){const s={};f.cuentas.forEach(c=>s[c]=0);const NOM={'1410':'Inventario de productos terminados','5105':'Costo de ventas','1205':'Clientes','4135':'Ventas de muebles','2408':'IVA por pagar','1105':'Caja y bancos','1405':'Inventario de materias primas','2210':'Recepciones por facturar','1355':'IVA crédito fiscal','2365':'Retención por pagar','2205':'Proveedores'};
+    for(let i=0;i<n;i++){const a=f.docs[i].asi;if(a)a.l.forEach(l=>{s[l[0]]=(s[l[0]]||0)+l[2]-l[3];});}return [s,NOM];}
+  function pintar(){
+    const f=FLUJOS[flujo];k=Math.max(0,Math.min(k,f.docs.length-1));const d=f.docs[k];
+    q('#e91-cad').innerHTML=f.docs.map((x,i)=>'<button type="button" data-k="'+i+'" class="'+(i<k?'ya':'')+'" aria-pressed="'+(i===k)+'">'+(i+1)+' · '+x.t+'</button>').join('');
+    q('#e91-tipo').textContent=d.t;q('#e91-num').textContent=d.n;
+    q('#e91-est').innerHTML=d.est.map((e,i)=>'<span class="'+(i===d.on?'on':(i<d.on?'pas':''))+'">'+e+'</span>').join('');
+    q('#e91-datos').innerHTML=d.d.map(a=>'<div><small>'+a[0]+'</small><b>'+a[1]+'</b></div>').join('');
+    q('#e91-lin').innerHTML='<tr><th>Línea</th><th class="n">Cant.</th><th class="n">Precio</th><th class="n">Subtotal</th></tr>'+d.lin.map(l=>'<tr><td>'+l[0]+'</td><td class="n">'+l[1]+'</td><td class="n">'+l[2]+'</td><td class="n">'+l[3]+'</td></tr>').join('');
+    if(d.asi){const a=d.asi;let dd=0,hh=0;a.l.forEach(l=>{dd+=l[2];hh+=l[3];});
+      q('#e91-asi').innerHTML='<h4>Asiento '+a.n+' · diario '+a.diario+'</h4><div class="e91-tw"><table class="e91-t"><tr><th>Cuenta</th><th class="n">Debe</th><th class="n">Haber</th></tr>'+a.l.map(l=>'<tr><td>'+l[0]+' '+l[1]+'<div class="reg">por qué: '+l[4]+'</div></td><td class="n">'+(l[2]?f2(l[2]):'')+'</td><td class="n">'+(l[3]?f2(l[3]):'')+'</td></tr>').join('')+'<tr><td><b>Totales</b></td><td class="n"><b>'+f2(dd)+'</b></td><td class="n"><b>'+f2(hh)+'</b></td></tr></table></div>';}
+    else q('#e91-asi').innerHTML='<h4>Asiento</h4><div class="e91-vacio">Este documento no deja asiento.</div>';
+    const [s,NOM]=saldos(f,k+1);const tocadas=d.asi?d.asi.l.map(l=>l[0]):[];
+    q('#e91-sal').innerHTML='<tr><th>Cuenta</th><th class="n">Saldo</th></tr>'+f.cuentas.map(c=>'<tr class="'+(tocadas.includes(c)?'mov':'')+'"><td>'+c+' '+NOM[c]+'</td><td class="n">'+f2(s[c])+'</td></tr>').join('');
+    q('#e91-out').innerHTML='<span><b>'+(k+1)+' de '+f.docs.length+' · '+d.t+' '+d.n+'.</b> '+d.txt+'</span>';
+    q('#e91-paso').disabled=k>=f.docs.length-1;
+  }
+  R.querySelectorAll('[data-e]').forEach(b=>b.addEventListener('click',()=>{flujo=b.dataset.e;k=0;R.querySelectorAll('[data-e]').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));pintar();}));
+  q('#e91-cad').addEventListener('click',e=>{const b=e.target.closest('button');if(b){k=+b.dataset.k;pintar();}});
+  q('#e91-paso').addEventListener('click',()=>{k++;pintar();});
+  q('#e91-reset').addEventListener('click',()=>{k=0;pintar();});
+  pintar();
+})();
+</script>
+<script>
+(function(){
+  const R=document.querySelector('[id="09-lab-2"]');const q=s=>R.querySelector(s);
+  const NF=new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});const f2=x=>NF.format(x);
+  function r2(x){const neg=x<0;const s=Math.abs(x).toFixed(60);const [e,fr]=s.split('.');let n=parseInt(e+fr.slice(0,2),10);const t=fr.slice(2).replace(/0+$/,'');
+    if(t.length&&(t[0]>'5'||(t[0]==='5'&&t.length>1)))n++;else if(t==='5'&&n%2===1)n++;return (neg?-1:1)*n/100;}
+  let tipo='cliente';
+  const set=(id,v)=>{q(id).value=v;};
+  const PRE={venta:()=>{tipo='cliente';set('#e92-pre',85);set('#e92-can',7);set('#e92-des',0);set('#e92-imp',15);q('#e92-inc').checked=false;q('#e92-ret').checked=false;},
+    compra:()=>{tipo='proveedor';set('#e92-pre',1.8);set('#e92-can',400);set('#e92-des',0);set('#e92-imp',15);q('#e92-inc').checked=false;q('#e92-ret').checked=true;},
+    incl:()=>{tipo='cliente';set('#e92-pre',97.75);set('#e92-can',1);set('#e92-des',0);set('#e92-imp',15);q('#e92-inc').checked=true;q('#e92-ret').checked=false;}};
+  function pintar(){
+    const pre=+q('#e92-pre').value,can=+q('#e92-can').value,des=+q('#e92-des').value,tasa=+q('#e92-imp').value,inc=q('#e92-inc').checked;
+    q('#e92-op').textContent=f2(pre);q('#e92-oc').textContent=can;q('#e92-od').textContent=des+' %';
+    R.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tipo?'true':'false'));
+    const rc=q('#e92-ret');rc.disabled=tipo!=='proveedor';if(rc.disabled)rc.checked=false;
+    q('#e92-tipo').textContent=tipo==='cliente'?'Factura de cliente':'Factura de proveedor';
+    const sub=r2(can*pre*(1-des/100));let base,imp;
+    if(!tasa){base=sub;imp=0;}else if(inc){base=r2(sub/(1+tasa/100));imp=r2(sub-base);}else{base=sub;imp=r2(sub*tasa/100);}
+    const ret=rc.checked?r2(base*2/100):0;const total=r2(base+imp);const neto=r2(total-ret);
+    q('#e92-tab').innerHTML='<tr><th>Concepto</th><th class="n">Importe</th></tr>'+
+      '<tr><td>Subtotal de la línea ('+can+' x '+f2(pre)+(des?' − '+des+' %':'')+')</td><td class="n">'+f2(sub)+'</td></tr>'+
+      '<tr><td>Base sin impuesto</td><td class="n">'+f2(base)+'</td></tr>'+
+      '<tr><td>'+(tasa?'IVA '+tasa+' %'+(inc?' (incluido en el precio)':' (se suma)'):'IVA: exento, la posición fiscal lo quita')+'</td><td class="n">'+f2(imp)+'</td></tr>'+
+      '<tr><td><b>Total de la factura</b></td><td class="n"><b>'+f2(total)+'</b></td></tr>'+
+      (ret?'<tr><td>Retención 2 % de la base</td><td class="n">−'+f2(ret)+'</td></tr>':'')+
+      '<tr><td><b>'+(tipo==='cliente'?'Saldo a cobrar':'Saldo a pagar al proveedor')+'</b></td><td class="n"><b>'+f2(neto)+'</b></td></tr>';
+    let L;
+    if(tipo==='cliente'){L=[['1205','Clientes',total,0],['4135','Ventas de muebles',0,base]];if(imp)L.push(['2408','IVA por pagar',0,imp]);}
+    else{L=[['2210','Recepciones por facturar',base,0]];if(imp)L.push(['1355','IVA crédito fiscal',imp,0]);if(ret)L.push(['2365','Retención por pagar',0,ret]);L.push(['2205','Proveedores',0,neto]);}
+    let d=0,h=0;L.forEach(l=>{d+=l[2];h+=l[3];});
+    q('#e92-asi').innerHTML='<h4>Asiento que nace al confirmar</h4><div class="e92-tw"><table class="e92-t"><tr><th>Cuenta</th><th class="n">Debe</th><th class="n">Haber</th></tr>'+L.map(l=>'<tr><td>'+l[0]+' '+l[1]+'</td><td class="n">'+(l[2]?f2(l[2]):'')+'</td><td class="n">'+(l[3]?f2(l[3]):'')+'</td></tr>').join('')+'<tr><td><b>Totales</b></td><td class="n"><b>'+f2(d)+'</b></td><td class="n"><b>'+f2(h)+'</b></td></tr></table></div><div class="reg">'+(tipo==='cliente'?'Se usa la cuenta de ingresos de la categoría del producto.':'Mercancía almacenable: la base va a la cuenta puente 2210; un servicio iría a gastos (5405).')+'</div>';
+    q('#e92-out').innerHTML='<span><b>'+(Math.abs(d-h)<0.005?'El asiento cuadra':'El asiento NO cuadra')+': '+f2(d)+' al debe y '+f2(h)+' al haber.</b> '+
+      (!tasa?'Sin impuesto no hay línea de IVA: el asiento pierde una línea y el total es igual a la base. ':(inc?'Con el impuesto incluido, el ERP separa '+f2(imp)+' de IVA de los '+f2(sub)+' que paga el cliente; la base real es '+f2(base)+'. ':'El impuesto se suma al precio: '+f2(base)+' + '+f2(imp)+' = '+f2(total)+'. '))+
+      (ret?'La retención de '+f2(ret)+' no se le paga al proveedor: se le debe al fisco (2365).':'')+'</span>';
+  }
+  R.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>{tipo=b.dataset.t;pintar();}));
+  R.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{PRE[b.dataset.p]();pintar();}));
+  ['#e92-pre','#e92-can','#e92-des','#e92-imp','#e92-inc','#e92-ret'].forEach(i=>q(i).addEventListener('input',pintar));
+  q('#e92-imp').addEventListener('change',pintar);
+  pintar();
+})();
+</script>
+<script>
+(function(){
+  const R=document.querySelector('[id="09-lab-3"]');const q=s=>R.querySelector(s);const NS='http://www.w3.org/2000/svg';
+  const X={ERP:70,Con:260,Fis:450};const NOM={ERP:['ERP','la factura'],Con:['Conector','firma y envía'],Fis:['Fisco','simulado']};
+  const AUT='AUT4888593017';
+  let st;
+  function reiniciar(){st={id:'9999X00123456',estado:'sin_enviar',cod:'',msg:'',aut:'',intentos:1,ultimo:null,k:0,aceptadas:false,log:[]};st.estado='rechazada';st.cod='E201';st.msg="Identificación del comprador inválida: '9999X00123456'.";st.ultimo=null;
+    q('#e93-caido').checked=false;st.texto='<b>Así quedó al corte:</b> la factura está confirmada, cobrada y <b>rechazada</b> por el fisco (E201, un intento). Pulsa «Enviar al fisco» para reenviarla sin corregir nada.';}
+  function el(n,a,t){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e;}
+  function mensajes(res){
+    const m=[['ERP','Con','factura confirmada','arma el JSON y la clave de acceso'],['Con','Con','firma HMAC-SHA256','el cuerpo y un secreto compartido'],['Con','Fis','POST /facturas + X-Firma','']];
+    if(res==='caido')m.push(['Fis','Con','sin respuesta (503)','','mal']);
+    else{m.push(['Fis','Fis','valida firma, identificación,','impuesto y totales']);
+      m.push(res==='ok'?['Fis','Con','aceptada + '+AUT,'','bien']:['Fis','Con','rechazada: E201','identificación inválida','mal']);}
+    m.push(['Con','ERP',res==='ok'?'fe_estado = aceptada':(res==='caido'?'fe_estado = error_red':'fe_estado = rechazada'),'',res==='ok'?'bien':'mal']);
+    return m;}
+  function dibujar(){
+    const s=q('#e93-svg');s.textContent='';const ms=st.ultimo?mensajes(st.ultimo):[];const alto=Math.max(330,70+ms.length*46+20);s.setAttribute('viewBox','0 0 520 '+alto);
+    Object.keys(X).forEach(c=>{s.appendChild(el('rect',{x:X[c]-52,y:6,width:104,height:36,rx:8,class:'cab'}));s.appendChild(el('text',{x:X[c],y:22,'text-anchor':'middle',class:'tn'},NOM[c][0]));s.appendChild(el('text',{x:X[c],y:36,'text-anchor':'middle',class:'tx'},NOM[c][1]));s.appendChild(el('line',{x1:X[c],y1:42,x2:X[c],y2:alto-6,class:'vida'}));});
+    if(!ms.length){s.appendChild(el('text',{x:260,y:150,'text-anchor':'middle',class:'tx'},'Todavía no has enviado nada en esta sesión.'));return;}
+    ms.forEach((m,i)=>{if(i>=st.k)return;const y=78+i*46,ahora=i===st.k-1,cl=m[4]||'';
+      if(m[0]===m[1]){s.appendChild(el('rect',{x:X[m[0]]-100,y:y-14,width:200,height:30,rx:6,class:'cab'}));s.appendChild(el('text',{x:X[m[0]],y:y-1,'text-anchor':'middle',class:'tm'},m[2]));if(m[3])s.appendChild(el('text',{x:X[m[0]],y:y+11,'text-anchor':'middle',class:'tx'},m[3]));return;}
+      const d=X[m[1]]>X[m[0]]?1:-1,x1=X[m[0]]+4*d,x2=X[m[1]]-4*d;
+      s.appendChild(el('line',{x1:x1,y1:y,x2:x2-6*d,y2:y,class:'fl '+cl+(ahora?' ahora':'')}));s.appendChild(el('path',{d:'M'+x2+' '+y+' l'+(-8*d)+' -4 l0 8z',class:'pta'+(ahora?' ahora':'')}));
+      s.appendChild(el('text',{x:(x1+x2)/2,y:y-6,'text-anchor':'middle',class:'tm'},m[2]));if(m[3])s.appendChild(el('text',{x:(x1+x2)/2,y:y+12,'text-anchor':'middle',class:'tx'},m[3]));});
+  }
+  function ficha(){
+    const ch={aceptada:'ok',rechazada:'mal',error_red:'mal'}[st.estado]||'';
+    q('#e93-datos').innerHTML=[['Comprador (identificación)',st.id],['fe_estado','<span class="e93-chip '+ch+'">'+st.estado+'</span>'],['fe_codigo',st.cod||'—'],['fe_autorizacion',st.aut||'—'],['Intentos',st.intentos]].map(a=>'<div><small>'+a[0]+'</small><b>'+a[1]+'</b></div>').join('');
+    q('#e93-log').innerHTML='<h4>Mensaje del fisco</h4><div>'+(st.msg||'—')+'</div>';
+  }
+  let timer=null;
+  function animar(){if(timer)clearInterval(timer);st.k=0;timer=setInterval(()=>{st.k++;dibujar();if(st.k>=mensajes(st.ultimo).length){clearInterval(timer);timer=null;}},520);}
+  function enviar(){
+    const caido=q('#e93-caido').checked;st.intentos++;
+    if(caido){st.ultimo='caido';st.estado='error_red';st.cod='';st.msg='el fisco respondió 503';st.texto='<b>Sin respuesta.</b> No hubo rechazo ni aceptación: la factura queda en <b>error_red</b> y entra a la cola de reintentos. El ERP no pierde la factura ni la duplica.';}
+    else if(!/^9999\d{9}$/.test(st.id)){st.ultimo='mal';st.estado='rechazada';st.cod='E201';st.msg="Identificación del comprador inválida: '"+st.id+"'.";st.texto='<b>Rechazada (E201).</b> El fisco no objeta la factura sino un dato: la identificación del comprador. Reenviar sin corregirla da lo mismo. Pulsa «Corregir la identificación» y vuelve a enviar.';}
+    else{const rep=st.aceptadas;st.ultimo='ok';st.estado='aceptada';st.cod='';st.msg='aceptada'+(rep?' (repetida: es la misma autorización)':'');st.aut=AUT;st.aceptadas=true;st.texto=rep?'<b>Aceptada otra vez.</b> El fisco reconoce la clave de acceso y devuelve la <b>misma</b> autorización: no autoriza dos veces el mismo documento, así que reenviar es seguro.':'<b>Aceptada.</b> El fisco validó la firma, el comprador, el impuesto de cada línea y los totales, y devolvió el número de autorización, que el ERP guardó en la factura.';}
+    ficha();q('#e93-out').innerHTML='<span>'+st.texto+'</span>';animar();
+  }
+  q('#e93-env').addEventListener('click',enviar);
+  q('#e93-fix').addEventListener('click',()=>{st.id='9999000012345';ficha();q('#e93-out').innerHTML='<span><b>Dato corregido en el cliente.</b> La identificación ahora tiene 13 dígitos y empieza por 9999. La factura sigue rechazada hasta que la reenvíes.</span>';});
+  q('#e93-cola').addEventListener('click',()=>{
+    if(st.estado==='error_red'){if(q('#e93-caido').checked){q('#e93-out').innerHTML='<span><b>La cola lo intentó y el fisco sigue caído.</b> Quita la marca «El fisco no responde» y vuelve a correr la cola.</span>';return;}enviar();q('#e93-out').innerHTML='<span><b>Cola de reintentos.</b> Encontró la factura en error_red y la reenvió. '+st.texto+'</span>';}
+    else q('#e93-out').innerHTML='<span><b>La cola no encontró nada que reintentar.</b> Solo recoge facturas sin respuesta (sin enviar, pendientes o error_red). Una rechazada no entra: alguien tiene que corregir el dato y reenviarla.</span>';});
+  q('#e93-reset').addEventListener('click',()=>{if(timer){clearInterval(timer);timer=null;}reiniciar();dibujar();ficha();q('#e93-out').innerHTML='<span>'+st.texto+'</span>';});
+  reiniciar();dibujar();ficha();q('#e93-out').innerHTML='<span>'+st.texto+'</span>';
+})();
+</script>
+</body>
+</html>

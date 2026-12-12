@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Recursos humanos y nómina · ERP: el sistema que lleva la empresa · ERP: el sistema que lleva la empresa</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Qué es un ERP y cómo funciona por dentro: los datos maestros, los procesos de la venta al cobro, de la compra al pago, el inventario, la manufactura y la nómina, la contabilidad que nace sola de cada operación, la arquitectura de módulos, ORM y permisos, las integraciones, cómo se construye un módulo y cómo se elige, se implanta y se migra un ERP sin que fracase.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="recursos-humanos-y-nomina">
+<header class="topbar"><a class="brand" href="index.html"><b>ERP</b>: el sistema que lleva la empresa</a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 08 DE 16</span><h1>Recursos humanos y nómina como módulo</h1><p class="lede">A fin de mes, Fabiola Escobar tiene que pagar a 32 personas con salarios, horas extra, aportes y una retención que cambia según lo que gana cada una. Este capítulo muestra cómo el ERP lo hace con un motor de reglas ordenadas: del empleado como dato maestro al recibo, al asiento contable y al archivo que se sube al banco.</p></header>
+<section><div class="prose"><p>El último día de cada mes, en Muebles del Roble, Fabiola Escobar tiene que hacer, en el <b>ERP</b> (<i>Enterprise Resource Planning</i>, planificación de recursos de la empresa), una cuenta que no admite errores: pagar a 32 personas el salario del mes, más las horas extra de quienes las trabajaron, menos lo que se les descuenta, y además calcular lo que la empresa debe aportar por ellas. Antes del ERP era una hoja de cálculo con una fórmula distinta por fila. Con el ERP es un módulo: un <b>empleado</b> (<i>employee</i>) como dato maestro, una <b>asistencia</b> (<i>attendance</i>) mensual y un conjunto de reglas que se aplican igual a todos y producen un <b>recibo</b> (<i>payslip</i>) por persona. Este capítulo recorre ese módulo con la nómina de noviembre de 2026.</p><p>Una advertencia que vale para todo el capítulo: <b>todas las reglas y tasas de nómina de <code>erp-ejemplo</code> son inventadas para el curso</b> (4 % de salud, 4 % de pensión, 12 % de aporte patronal, una tabla simple de <b>retención</b>, <i>withholding</i>: el impuesto que se descuenta del pago). La ley de cada país dice otra cosa. Lo que el curso enseña es cómo un ERP organiza el cálculo, no cuánto se descuenta.</p></div></section>
+<section><h2>El empleado: contrato, cargo, departamento y lo que es dato personal</h2><div class="prose"><p>En el <a href="https://aaramirez.github.io/sistemas-erp/02-datos-maestros.html" target="_blank" rel="noopener">capítulo 2</a> vimos que un cliente o un proveedor es un <b>dato maestro</b> (<i>master data</i>): un registro que casi no cambia y que usan muchos procesos. El empleado es otro. Su ficha, el modelo <code>nomina.empleado</code>, guarda el nombre, la identificación, el cargo, el departamento, el tipo de contrato (indefinido o a término fijo), la fecha de ingreso, el salario mensual, una cuenta bancaria y, si la persona usa el ERP, su usuario. Esa ficha la usan al menos tres módulos: la nómina para pagarle, los proyectos para saber cuánto cuesta cada hora (<a href="https://aaramirez.github.io/sistemas-erp/07-proyectos-y-servicios.html" target="_blank" rel="noopener">capítulo 7</a>) y los permisos para saber quién es quién.</p></div><figure class="fig fig-esquema" id="08-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 380" style="min-width:760px" role="img" aria-label="La ficha del empleado y quién puede leerla. A la izquierda, el modelo nomina.empleado con sus campos, marcados por sensibilidad: nombre, cargo, departamento, contrato y fecha de ingreso son datos de trabajo; identificación, salario y cuenta bancaria son datos personales o sensibles. A la derecha, quién lee la ficha en erp-ejemplo: el grupo nómina lee y escribe todo y además ve los recibos; los grupos proyectos y taller leen los empleados para poder registrar horas, pero no los recibos; contabilidad lee todo sin escribir; el jefe de ventas no tiene acceso.">
+  <defs><marker id="g081-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g081-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker><marker id="g081-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker><marker id="g081-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker></defs>
+  <rect x="14" y="14" width="380" height="352" rx="10" class="caja"/>
+  <text x="30" y="40" class="t t-b">nomina.empleado (32 fichas)</text>
+  <rect x="30" y="58" width="230" height="26" rx="6" class="caja"/>
+  <text x="42" y="76" class="t t-s t-mono">nombre</text>
+  <text x="272" y="76" class="t t-s t-m">dato de trabajo</text>
+  <rect x="30" y="91" width="230" height="26" rx="6" class="caja"/>
+  <text x="42" y="109" class="t t-s t-mono">cargo</text>
+  <text x="272" y="109" class="t t-s t-m">dato de trabajo</text>
+  <rect x="30" y="124" width="230" height="26" rx="6" class="caja"/>
+  <text x="42" y="142" class="t t-s t-mono">departamento</text>
+  <text x="272" y="142" class="t t-s t-m">dato de trabajo</text>
+  <rect x="30" y="157" width="230" height="26" rx="6" class="caja"/>
+  <text x="42" y="175" class="t t-s t-mono">contrato (indefinido o fijo)</text>
+  <text x="272" y="175" class="t t-s t-m">dato de trabajo</text>
+  <rect x="30" y="190" width="230" height="26" rx="6" class="caja"/>
+  <text x="42" y="208" class="t t-s t-mono">fecha_ingreso</text>
+  <text x="272" y="208" class="t t-s t-m">dato de trabajo</text>
+  <rect x="30" y="223" width="230" height="26" rx="6" class="c-fis"/>
+  <text x="42" y="241" class="t t-s t-mono">identificacion</text>
+  <text x="272" y="241" class="t t-s t-m">dato personal</text>
+  <rect x="30" y="256" width="230" height="26" rx="6" class="c-apl"/>
+  <text x="42" y="274" class="t t-s t-mono">salario</text>
+  <text x="272" y="274" class="t t-s t-m">dato sensible</text>
+  <rect x="30" y="289" width="230" height="26" rx="6" class="c-apl"/>
+  <text x="42" y="307" class="t t-s t-mono">cuenta_banco</text>
+  <text x="272" y="307" class="t t-s t-m">dato sensible</text>
+  <rect x="30" y="322" width="230" height="26" rx="6" class="caja"/>
+  <text x="42" y="340" class="t t-s t-mono">usuario_id (su acceso al ERP)</text>
+  <text x="272" y="340" class="t t-s t-m">dato de trabajo</text>
+  <text x="30" y="358" class="t t-s t-m">(los nombres y cifras son inventados)</text>
+  <text x="420" y="36" class="t t-xs t-b t-m">QUIÉN LEE LA FICHA</text>
+  <rect x="420" y="48" width="466" height="66" rx="10" class="c-enl"/>
+  <text x="436" y="72" class="t t-b">nómina (Fabiola)</text>
+  <text x="436" y="94" class="t t-s">lee, crea, escribe y borra; ve los recibos</text>
+  <text x="872" y="72" text-anchor="end" class="t t-s t-b">sí</text>
+  <rect x="420" y="124" width="466" height="66" rx="10" class="c-red"/>
+  <text x="436" y="148" class="t t-b">proyectos y taller</text>
+  <text x="436" y="170" class="t t-s">leen empleados, para los partes de horas; no ven recibos</text>
+  <text x="872" y="148" text-anchor="end" class="t t-s t-b">parcial</text>
+  <rect x="420" y="200" width="466" height="66" rx="10" class="c-red"/>
+  <text x="436" y="224" class="t t-b">contabilidad</text>
+  <text x="436" y="246" class="t t-s">lee empleados y recibos; no escribe</text>
+  <text x="872" y="224" text-anchor="end" class="t t-s t-b">parcial</text>
+  <rect x="420" y="276" width="466" height="66" rx="10" class="caja"/>
+  <text x="436" y="300" class="t t-b">ventas (jefe de tienda)</text>
+  <text x="436" y="322" class="t t-s">no tiene derecho sobre nomina.empleado</text>
+  <text x="872" y="300" text-anchor="end" class="t t-s t-b">no</text>
+  <text x="420" y="358" class="t t-s t-m">Los derechos son por modelo, no por campo: quien lee empleados ve el salario.</text>
+</svg></div><figcaption><b>La ficha del empleado y quién la lee.</b> A la izquierda, el modelo <code>nomina.empleado</code> con sus campos, marcados por sensibilidad: nombre, cargo, departamento, contrato y fecha de ingreso son datos de trabajo; la identificación es un dato personal; el salario y la cuenta bancaria son datos sensibles. A la derecha, quién la lee en <code>erp-ejemplo</code>: el grupo <code>nomina</code> lee y escribe todo y ve los recibos; <code>proyectos</code> y <code>taller</code> leen los empleados para registrar horas pero no ven los recibos; contabilidad lee sin escribir; el jefe de ventas no tiene acceso.</figcaption></figure><div class="prose"><p>Lo que hace especial a esta ficha es que casi todo en ella es un <b>dato personal</b> (<i>personal data</i>): permite identificar a una persona, y el salario y la cuenta bancaria son de los más delicados. Las leyes de protección de datos (el curso de <a href="https://aaramirez.github.io/proteccion-de-datos/" target="_blank" rel="noopener">«Protección de datos»</a> las explica) piden que solo vea esos datos quien los necesita para su trabajo, y que se pueda saber quién los vio.</p><p><i>Esta sección tiene código; si no programas, lee este párrafo y salta a la siguiente.</i> El módulo declara sus derechos por grupo en <code>modulos/nomina/seguridad/acceso.csv</code>: <code>nomina</code> lee, crea, escribe y borra todo; <code>contabilidad</code> lee todo; <code>proyectos</code> y <code>taller</code> leen solo <code>nomina.empleado</code>, para poder registrar horas. Es un buen ejemplo de una limitación que conviene conocer: los derechos de <code>erp-ejemplo</code> son <b>por modelo, no por campo</b>. Quien puede leer los empleados ve también el salario. Un ERP grande suele resolverlo exponiendo a los demás módulos una vista reducida del empleado (nombre, cargo, departamento) sin los datos sensibles; en el <a href="https://aaramirez.github.io/sistemas-erp/11-arquitectura-de-un-erp.html" target="_blank" rel="noopener">capítulo 11</a> se ve cómo funcionan los permisos y qué se puede hacer cuando el ERP no los separa por campo. Lo que sí hace <code>erp-ejemplo</code> es separar por empresa: los recibos, la asistencia y las ausencias siguen la empresa del empleado mediante reglas por registro, de modo que quien lleva la nómina de una empresa no ve la de la otra.</p></div></section>
+<section><h2>Asistencia, turnos, vacaciones y ausencias</h2><div class="prose"><p>La nómina necesita saber <b>cuánto trabajó</b> cada persona en el período. En <code>erp-ejemplo</code> eso se resume en una ficha mensual, <code>nomina.asistencia</code>, con tres datos: el empleado, el período (por ejemplo <code>2026-11</code>), los <b>días trabajados</b> (30 por omisión) y las <b>horas extra</b> (<i>overtime</i>). Con esos dos números el motor de reglas calcula el salario del período y las horas extra, que se pagan con un <b>recargo del 50 %</b> (1,5 veces el valor de la hora).</p><p>Las <b>ausencias</b> (<i>absences</i>) se registran aparte, en <code>nomina.ausencia</code>: vacaciones, enfermedad o permiso, con fecha de inicio y de fin. En la base del curso hay una, unas vacaciones del 7 al 18 de septiembre. Aquí hay una limitación que conviene ver con los ojos abiertos: el módulo del curso <b>no convierte automáticamente una ausencia en días descontados</b>. Quien carga la asistencia decide los días trabajados. Un ERP completo une las dos cosas (una ausencia aprobada baja los días, las vacaciones tienen saldo que se acumula, los permisos se aprueban por un jefe), y es una de las razones por las que la nómina real se vuelve un proyecto grande. El de Odoo, por ejemplo, tiene una aplicación aparte de <a href="https://www.odoo.com/documentation/19.0/applications/hr/time_off.html" target="_blank" rel="noopener">ausencias</a>, y Frappe HR trae <a href="https://docs.frappe.io/hr" target="_blank" rel="noopener">asistencia y turnos</a> con registro por dispositivos.</p><p>Los <b>turnos</b> (<i>shifts</i>) son el otro lado: quién trabaja cuándo, para saber cuántas horas fueron extra. Muebles del Roble no los modela (el taller y la cuadrilla trabajan en horario fijo), pero una fábrica con tres turnos o una tienda con horarios rotativos los necesita, porque lo que una regla llama «hora extra» depende del turno de la persona.</p></div></section>
+<section><h2>La nómina como motor de reglas: devengos, deducciones, aportes y la legislación que cambia cada año</h2><div class="prose"><p>Esta es la idea central del capítulo. Una <b>nómina</b> (<i>payroll</i>) no es una fórmula: es una <b>lista de reglas ordenadas</b>. Cada regla tiene un código, una secuencia, una condición y una fórmula, y puede usar el resultado de las reglas anteriores por su código. Las de <code>erp-ejemplo</code> son nueve (el <b>bruto</b>, <i>gross</i>, es lo devengado antes de descontar; el <b>neto</b>, <i>net</i>, es lo que se le paga a la persona):</p><div class="tbl"><table><thead><tr><th>Sec.</th><th>Código</th><th>Qué calcula</th></tr></thead><tbody><tr><td>10</td><td><code>SALARIO</code></td><td>salario × días trabajados / 30</td></tr><tr><td>20</td><td><code>HORAS_EXTRA</code></td><td>horas extra × valor de la hora × 1,5, o sea con recargo del 50 % (solo si hay horas extra)</td></tr><tr><td>30</td><td><code>BRUTO</code></td><td><code>SALARIO</code> + <code>HORAS_EXTRA</code> (el total devengado)</td></tr><tr><td>40</td><td><code>SALUD_EMP</code></td><td>4 % del <code>BRUTO</code></td></tr><tr><td>50</td><td><code>PENSION_EMP</code></td><td>4 % del <code>BRUTO</code></td></tr><tr><td>60</td><td><code>RETENCION</code></td><td>tabla simple sobre <code>BRUTO</code> − <code>SALUD_EMP</code> − <code>PENSION_EMP</code></td></tr><tr><td>70</td><td><code>NETO</code></td><td><code>BRUTO</code> − <code>SALUD_EMP</code> − <code>PENSION_EMP</code> − <code>RETENCION</code> (lo que se paga)</td></tr><tr><td>80</td><td><code>APORTE_PATRONAL</code></td><td>12 % del <code>BRUTO</code> (lo paga la empresa, no se le descuenta al empleado)</td></tr><tr><td>90</td><td><code>PROV_VACACIONES</code></td><td>4,17 % del <code>BRUTO</code> (se aparta para las vacaciones)</td></tr></tbody></table></div><p>Las reglas se agrupan por <b>categoría</b>: los <b>devengos</b> (<i>earnings</i>) suman a lo que gana la persona; las <b>deducciones</b> (<i>deductions</i>) se le restan; el <b>aporte patronal</b> (<i>employer contribution</i>) es un costo extra de la empresa, y la <b>provisión</b> (<i>provision</i>) es dinero que se aparta hoy para una obligación futura, como las vacaciones.</p></div><figure class="fig fig-esquema" id="08-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 410" style="min-width:760px" role="img" aria-label="La cadena de reglas de la nómina, en el orden de cálculo, con el recibo de Anselmo Quiroga. Primera fila: SALARIO 950,00, HORAS_EXTRA 83,12, BRUTO 1.033,12, SALUD_EMP 41,32 y PENSION_EMP 41,32. Segunda fila: RETENCION 0,00, NETO 950,48, APORTE_PATRONAL 123,97 y PROV_VACACIONES 43,08. Cada regla dice qué resultados anteriores usa: BRUTO usa SALARIO y HORAS_EXTRA; SALUD_EMP y PENSION_EMP usan BRUTO; RETENCION usa BRUTO, SALUD_EMP y PENSION_EMP; NETO usa todos los anteriores; el aporte patronal y la provisión usan BRUTO. Si una regla va antes de lo que usa, el ERP responde con un error.">
+  <defs><marker id="g082-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g082-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker><marker id="g082-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker><marker id="g082-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker></defs>
+  <text x="18" y="24" class="t t-xs t-b t-m">LAS REGLAS, DE IZQUIERDA A DERECHA Y DE ARRIBA ABAJO (SECUENCIA 10 A 90)</text>
+  <rect x="14" y="40" width="164" height="150" rx="10" class="c-enl"/>
+  <text x="24" y="60" class="t t-s t-m">secuencia 10</text>
+  <text x="24" y="82" class="t t-s t-b t-mono">SALARIO</text>
+  <text x="24" y="114" class="t t-b">950,00</text>
+  <text x="24" y="140" class="t t-s">salario x días / 30</text>
+  <text x="24" y="156" class="t t-s t-m">no usa reglas</text>
+  <line x1="179" y1="115" x2="188" y2="115" class="ln" style="stroke-width:2" marker-end="url(#g082-m)"/>
+  <rect x="190" y="40" width="164" height="150" rx="10" class="c-enl"/>
+  <text x="200" y="60" class="t t-s t-m">secuencia 20</text>
+  <text x="200" y="82" class="t t-s t-b t-mono">HORAS_EXTRA</text>
+  <text x="200" y="114" class="t t-b">83,12</text>
+  <text x="200" y="140" class="t t-s">si hay horas extra:</text>
+  <text x="200" y="156" class="t t-s t-m">14 h x valor hora x 1,5</text>
+  <line x1="355" y1="115" x2="364" y2="115" class="ln" style="stroke-width:2" marker-end="url(#g082-m)"/>
+  <rect x="366" y="40" width="164" height="150" rx="10" class="c-red"/>
+  <text x="376" y="60" class="t t-s t-m">secuencia 30</text>
+  <text x="376" y="82" class="t t-s t-b t-mono">BRUTO</text>
+  <text x="376" y="114" class="t t-b">1.033,12</text>
+  <text x="376" y="140" class="t t-s">SALARIO + HORAS_EXTRA</text>
+  <text x="376" y="156" class="t t-s t-m">usa 10 y 20</text>
+  <line x1="531" y1="115" x2="540" y2="115" class="ln" style="stroke-width:2" marker-end="url(#g082-m)"/>
+  <rect x="542" y="40" width="164" height="150" rx="10" class="c-apl"/>
+  <text x="552" y="60" class="t t-s t-m">secuencia 40</text>
+  <text x="552" y="82" class="t t-s t-b t-mono">SALUD_EMP</text>
+  <text x="552" y="114" class="t t-b">41,32</text>
+  <text x="552" y="140" class="t t-s">BRUTO x 4 %</text>
+  <text x="552" y="156" class="t t-s t-m">usa 30</text>
+  <line x1="707" y1="115" x2="716" y2="115" class="ln" style="stroke-width:2" marker-end="url(#g082-m)"/>
+  <rect x="718" y="40" width="164" height="150" rx="10" class="c-apl"/>
+  <text x="728" y="60" class="t t-s t-m">secuencia 50</text>
+  <text x="728" y="82" class="t t-s t-b t-mono">PENSION_EMP</text>
+  <text x="728" y="114" class="t t-b">41,32</text>
+  <text x="728" y="140" class="t t-s">BRUTO x 4 %</text>
+  <text x="728" y="156" class="t t-s t-m">usa 30</text>
+  <rect x="14" y="230" width="164" height="150" rx="10" class="c-apl"/>
+  <text x="24" y="250" class="t t-s t-m">secuencia 60</text>
+  <text x="24" y="272" class="t t-s t-b t-mono">RETENCION</text>
+  <text x="24" y="304" class="t t-b">0,00</text>
+  <text x="24" y="330" class="t t-s">tabla simple sobre</text>
+  <text x="24" y="346" class="t t-s t-m">BRUTO - SALUD - PENSION</text>
+  <line x1="179" y1="305" x2="188" y2="305" class="ln" style="stroke-width:2" marker-end="url(#g082-m)"/>
+  <rect x="190" y="230" width="164" height="150" rx="10" class="c-red"/>
+  <text x="200" y="250" class="t t-s t-m">secuencia 70</text>
+  <text x="200" y="272" class="t t-s t-b t-mono">NETO</text>
+  <text x="200" y="304" class="t t-b">950,48</text>
+  <text x="200" y="330" class="t t-s">BRUTO - SALUD -</text>
+  <text x="200" y="346" class="t t-s t-m">PENSION - RETENCION</text>
+  <line x1="355" y1="305" x2="364" y2="305" class="ln" style="stroke-width:2" marker-end="url(#g082-m)"/>
+  <rect x="366" y="230" width="164" height="150" rx="10" class="c-fis"/>
+  <text x="376" y="250" class="t t-s t-m">secuencia 80</text>
+  <text x="376" y="272" class="t t-s t-b t-mono">APORTE_PATRONAL</text>
+  <text x="376" y="304" class="t t-b">123,97</text>
+  <text x="376" y="330" class="t t-s">BRUTO x 12 %</text>
+  <text x="376" y="346" class="t t-s t-m">usa 30</text>
+  <line x1="531" y1="305" x2="540" y2="305" class="ln" style="stroke-width:2" marker-end="url(#g082-m)"/>
+  <rect x="542" y="230" width="164" height="150" rx="10" class="c-fis"/>
+  <text x="552" y="250" class="t t-s t-m">secuencia 90</text>
+  <text x="552" y="272" class="t t-s t-b t-mono">PROV_VACACIONES</text>
+  <text x="552" y="304" class="t t-b">43,08</text>
+  <text x="552" y="330" class="t t-s">BRUTO x 4,17 %</text>
+  <text x="552" y="346" class="t t-s t-m">usa 30</text>
+  <path d="M 874 190 L 874 212 L 100 212 L 100 228" class="ln ln-d" style="stroke-width:1.6" marker-end="url(#g082-m)"/>
+  <text x="450" y="206" text-anchor="middle" class="t t-s t-m" style="background:var(--card)">sigue la fila de abajo</text>
+  <text x="14" y="404" class="t t-s t-m">Colores: verde, devengos; azul, totales; rosa, deducciones del empleado; naranja, lo que paga la empresa además del salario.</text>
+</svg></div><figcaption><b>La cadena de reglas, en orden de cálculo.</b> Con el recibo de Anselmo Quiroga, carpintero del taller. Primera fila: <code>SALARIO</code> 950,00, <code>HORAS_EXTRA</code> 83,12, <code>BRUTO</code> 1.033,12, <code>SALUD_EMP</code> 41,32 y <code>PENSION_EMP</code> 41,32. Segunda fila: <code>RETENCION</code> 0,00, <code>NETO</code> 950,48, <code>APORTE_PATRONAL</code> 123,97 y <code>PROV_VACACIONES</code> 43,08. Cada regla dice qué resultados anteriores usa. Si una regla va antes de lo que usa, el ERP lanza un error.</figcaption></figure><div class="prose"><p>Veamos el recibo de <b>Anselmo Quiroga</b> (carpintero, salario de 950,00) en noviembre, con 14 horas extra. El valor de su hora es 950,00 / 240 = 3,9583…; sus 14 horas extra, con el recargo del 50 %, suman 14 × 950/240 × 1,5 = 83,12 (las 240 horas al mes son un dato inventado del curso). Su bruto es 1.033,12. Salud y pensión le descuentan 41,32 cada una. La retención es 0,00 porque la base (950,48) no pasa de 1.000,00, que es donde empieza la tabla inventada. Su neto es 950,48. Además, la empresa paga 123,97 de aporte patronal y aparta 43,08 de vacaciones. Cada número es una regla aplicada sobre el resultado de las anteriores.</p></div><div class="lab" id="08-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Motor de nómina</h3></div><p class="hint">Elige un empleado, mueve las horas extra y los días trabajados, apaga reglas y cambia su orden con las flechas. Mira el recibo recalcularse línea por línea y lee el error que da el motor cuando una regla usa algo que todavía no se calculó.</p><style>
+[id="08-lab-1"] .e81-doc{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+[id="08-lab-1"] .e81-cab{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--paper)}
+[id="08-lab-1"] .e81-tipo{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="08-lab-1"] .e81-num{font:700 1.05rem var(--f-mono);color:var(--ink)}
+[id="08-lab-1"] .e81-est{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+[id="08-lab-1"] .e81-est span{font:600 .72rem var(--f-display);padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+[id="08-lab-1"] .e81-est span.on{background:var(--accent);border-color:var(--accent);color:var(--card)}
+[id="08-lab-1"] .e81-est span.pas{border-color:var(--good);color:var(--good)}
+[id="08-lab-1"] .e81-cuerpo{display:grid;gap:10px;padding:10px 12px}
+[id="08-lab-1"] .e81-datos{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px 14px}
+[id="08-lab-1"] .e81-datos div{display:grid;gap:1px;min-width:0}
+[id="08-lab-1"] .e81-datos small{color:var(--muted);font:600 .68rem var(--f-display);letter-spacing:.06em;text-transform:uppercase}
+[id="08-lab-1"] .e81-datos b{font:600 .86rem var(--f-display);overflow-wrap:anywhere}
+[id="08-lab-1"] .e81-tw{overflow-x:auto}
+[id="08-lab-1"] table.e81-t{width:100%;border-collapse:collapse;font:500 .8rem var(--f-display)}
+[id="08-lab-1"] .e81-t th{text-align:left;color:var(--muted);font:700 .68rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid var(--line);padding:3px 6px}
+[id="08-lab-1"] .e81-t td{padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+[id="08-lab-1"] .e81-t td.n,[id="08-lab-1"] .e81-t th.n{text-align:right;font-family:var(--f-mono);white-space:nowrap}
+[id="08-lab-1"] .e81-asi{border:1px dashed var(--accent);border-radius:10px;background:var(--accent-soft);padding:8px 10px;display:grid;gap:4px}
+[id="08-lab-1"] .e81-asi h4,[id="08-lab-1"] h4.e81-h{margin:0;font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="08-lab-1"] .e81-asi .reg{color:var(--muted);font-size:.74rem}
+[id="08-lab-1"] .e81-vacio{color:var(--muted);font:italic .82rem var(--f-display)}
+[id="08-lab-1"] .e81-err{color:var(--warm);font-weight:700}
+[id="08-lab-1"] .e81-ok{color:var(--good);font-weight:700}
+[id="08-lab-1"] button[aria-pressed="true"]{outline:2px solid var(--accent)}
+
+[id="08-lab-1"] .e81-t tr.err td{background:var(--warm-soft)}
+[id="08-lab-1"] .e81-t tr.off td{opacity:.4}
+[id="08-lab-1"] .e81-t td.f{font:500 .74rem var(--f-mono);color:var(--muted)}
+[id="08-lab-1"] .e81-mv button{min-height:0;padding:0 7px;font-size:.8rem}
+[id="08-lab-1"] .e81-chk{display:inline-flex;gap:4px;align-items:center}
+</style>
+<div class="ctls">
+  <label class="ctl">Empleado <select id="e81-emp"></select></label>
+  <label class="ctl">Horas extra del mes <output id="e81-oh"></output><input id="e81-he" type="range" min="0" max="40" step="1" value="14"></label>
+  <label class="ctl">Días trabajados <output id="e81-od"></output><input id="e81-di" type="range" min="15" max="30" step="1" value="30"></label>
+</div>
+<div class="btns"><button id="e81-reset" type="button">Reglas en el orden del ERP</button></div>
+<div class="e81-doc">
+  <div class="e81-cab"><span class="e81-tipo">Recibo de nómina</span><span class="e81-num" id="e81-nom"></span><div class="e81-est"><span class="on" id="e81-estado"></span></div></div>
+  <div class="e81-cuerpo">
+    <div class="e81-datos" id="e81-datos"></div>
+    <div class="e81-tw"><table class="e81-t" id="e81-tab"></table></div>
+  </div>
+</div>
+<div class="readout texto" aria-live="polite" id="e81-out"></div>
+<p class="hint">Las nueve reglas son las de <b>nomina.regla</b> de erp-ejemplo, inventadas para el curso. Con Anselmo Quiroga (salario 950,00, 14 horas extra) el recibo es el de la nómina de noviembre de 2026: neto 950,48. Los otros tres empleados usan su salario de la base; sus horas extra las eliges tú (en la nómina real no tuvieron). «Activa» imita el campo del mismo nombre: una regla apagada no se calcula, y las que la usan fallan.</p></div><div class="prose"><p>El segundo hallazgo del laboratorio es que <b>el orden es parte de la regla</b>. Si pones <code>NETO</code> antes de <code>SALUD_EMP</code>, el motor no puede calcularlo, y lo dice. En el código, <code>nomina.regla.evaluar</code> (en <code>modulos/nomina/modelos.py</code>) es corto:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">resultados = []</span>
+<span class="ln">for r in self.env.sudo()["nomina.regla"].buscar([("activa", "=", True)], orden="secuencia, id"):</span>
+<span class="ln">    try:</span>
+<span class="ln">        aplica = eval(r.condicion, {"__builtins__": {}}, contexto) if r.condicion else True</span>
+<span class="ln">        monto = round(float(eval(r.formula, {"__builtins__": {}}, contexto)), 2) if aplica else 0.0</span>
+<span class="ln">    except NameError as e:</span>
+<span class="ln">        raise ErrorERP(f"la regla {r.codigo} usa {e.name!r}, que todavía no se calculó: revisa el orden (secuencia) de las reglas") from None</span>
+<span class="ln">    contexto[r.codigo] = monto          # las reglas siguientes pueden usar este resultado por su código</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Nota técnica: las fórmulas se evalúan con <code>eval</code>, la función de Python que ejecuta un texto como código, y <code>{"__builtins__": {}}</code> le quita las funciones del sistema. Es un mínimo didáctico, <b>no una barrera segura</b>: hay formas conocidas de saltárselo. En un ERP de verdad se usa un intérprete de expresiones restringido y, además, se limita quién puede editar las reglas (en el proyecto, solo el grupo <code>nomina</code> puede escribir <code>nomina.regla</code>), porque una fórmula mal escrita en la nómina equivale a pagar mal a toda la empresa.</p><p>Esto responde también a la pregunta de la <b>legislación que cambia cada año</b>. Cuando el gobierno sube un aporte o cambia una tabla, no se cambia el motor: se cambia una regla, o su tabla de valores. La tabla de retención de <code>erp-ejemplo</code> es un ejemplo: una función con tres tramos que se reemplaza sin tocar nada más. Y por eso quien mantiene la nómina necesita dos cosas al mismo tiempo: saber la ley y saber en qué orden se calculan las cosas.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Un motor de reglas de nómina de juguete</h3></div><p>Vas a correr un motor de nómina de 40 líneas (<code>cap08/motor_juguete.py</code>), que no usa la base de datos, con las nueve reglas del curso en una lista ordenada. Después lo compararás con el recibo real que calculó el ERP. Abre una terminal en la raíz de <code>erp-ejemplo</code>, con el entorno virtual activado y la base creada (<code>python -m erp.iniciar</code>, como explica el <a href="https://aaramirez.github.io/sistemas-erp/01-de-las-hojas-al-sistema-unico.html" target="_blank" rel="noopener">capítulo 1</a>).</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>python -m cap08.motor_juguete</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m cap08.recibo_real</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m cap08.motor_juguete --orden-malo</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m cap08.motor_juguete --sin PENSION_EMP</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m cap08.motor_juguete --salario 3200 --horas-extra 0</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>La primera salida es el recibo de Anselmo: <code>SALARIO 950.00</code>, <code>HORAS_EXTRA 83.12</code>, <code>BRUTO 1033.12</code>, <code>SALUD_EMP 41.32</code>, <code>PENSION_EMP 41.32</code>, <code>RETENCION 0.00</code>, <code>NETO 950.48</code>, <code>APORTE_PATRONAL 123.97</code> y <code>PROV_VACACIONES 43.08</code>. La segunda, <code>recibo_real</code>, es el mismo recibo leído de la base. Compara línea por línea.</span></li><li><span><code>--orden-malo</code> pone <code>NETO</code> justo después de <code>BRUTO</code>. Lee el error.</span></li><li><span><code>--sin PENSION_EMP</code> quita una regla de la que otras dependen. Lee qué regla falla (el programa imprime su código) y por qué.</span></li><li><span>Con <code>--salario 3200</code> el neto es 2.799,60 y la retención, 144,40: es el recibo de Teodoro Arce. Abre <code>RETENCION</code> en <code>cap08/motor_juguete.py</code> y encuentra qué tramo de la tabla se usó.</span></li></ol><p><b>Qué observar:</b> por qué el orden de cálculo es parte de la regla. En el segundo caso, <code>NETO</code> pide <code>SALUD_EMP</code> antes de que exista y el motor lanza un <code>NameError</code>, que el ERP real convierte en un mensaje de negocio. En el tercero, el error aparece en <code>RETENCION</code>, que usa <code>PENSION_EMP</code> para calcular su base, y si arreglaras esa, después fallaría <code>NETO</code>: el error no está en la regla que quitaste, sino en las que dependen de ella. Y la lista <code>REGLAS</code> tiene el mismo orden que la secuencia 10 a 90 de la tabla: el orden se declara una vez y no se recalcula.</p></div></section>
+<section><h2>Del recibo al asiento y al archivo de pago para el banco</h2><div class="prose"><p>Calcular los recibos no es el final. La nómina de un mes es un <b>lote</b> (<i>payroll batch</i>) con una máquina de estados, igual que un pedido (el <a href="https://aaramirez.github.io/sistemas-erp/03-de-la-venta-al-cobro.html" target="_blank" rel="noopener">capítulo 3</a> la explica): <code>borrador</code>, <code>calculada</code>, <code>confirmada</code> y <code>pagada</code>. Cada paso tiene un efecto distinto:</p><ul><li><b>Calcular</b> crea un recibo por empleado activo. Se puede repetir las veces que haga falta, porque rehace los recibos.</li><li><b>Confirmar</b> cierra la nómina: los recibos ya no se editan y <b>nace el asiento</b> de la nómina.</li><li><b>Generar el archivo de pago</b> produce el <b>CSV</b> (<i>comma-separated values</i>, texto con valores separados por comas) que se sube al banco.</li><li><b>Pagar</b> registra que el dinero salió, con su propio asiento.</li></ul><p>El asiento de la confirmación de noviembre es <code>ASI/2026/2815</code>, en el diario Nómina. Súmale los 32 recibos y sale esto:</p></div><figure class="fig fig-esquema" id="08-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 420" style="min-width:760px" role="img" aria-label="Del recibo al asiento. A la izquierda, los 32 recibos de noviembre de 2026 sumados: bruto 35.066,25, deducciones 3.148,90, neto 31.917,35, aporte patronal 4.207,95 y provisión de vacaciones 1.462,26. En el centro, la nómina del período, un lote que se calcula y se confirma. A la derecha, el asiento ASI/2026/2815 con siete líneas: al debe 5205 Gastos de personal 35.066,25, 5210 Aportes patronales 4.207,95 y 5215 Gasto de provisión de vacaciones 1.462,26; al haber 2505 Sueldos por pagar 31.917,35, 2510 Aportes por pagar 7.013,25, 2515 Retención de empleados por pagar 343,60 y 2610 Provisión de vacaciones 1.462,26. El debe y el haber suman 40.736,46.">
+  <defs><marker id="g083-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g083-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker><marker id="g083-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker><marker id="g083-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker></defs>
+  <rect x="14" y="20" width="236" height="270" rx="10" class="c-enl"/>
+  <text x="26" y="42" class="t t-b">32 recibos de noviembre</text>
+  <text x="26" y="68" class="t t-s">bruto 35.066,25</text>
+  <text x="26" y="90" class="t t-s">deducciones 3.148,90</text>
+  <text x="26" y="112" class="t t-s">  (salud y pensión 2.805,30,</text>
+  <text x="26" y="134" class="t t-s">   retención 343,60)</text>
+  <text x="26" y="156" class="t t-s">neto 31.917,35</text>
+  <text x="26" y="178" class="t t-s">aporte patronal 4.207,95</text>
+  <text x="26" y="200" class="t t-s">provisión 1.462,26</text>
+  <rect x="285" y="110" width="140" height="90" rx="10" class="c-red"/>
+  <text x="355.0" y="132" text-anchor="middle" class="t t-b">Nómina 2026-11</text>
+  <text x="355.0" y="156" text-anchor="middle" class="t t-s">calcular</text>
+  <text x="355.0" y="176" text-anchor="middle" class="t t-s">confirmar</text>
+  <line x1="251" y1="155" x2="283" y2="155" class="ln" style="stroke-width:2.4" marker-end="url(#g083-m)"/>
+  <line x1="426" y1="155" x2="458" y2="155" class="ln" style="stroke-width:2.4" marker-end="url(#g083-m)"/>
+  <text x="355" y="218" text-anchor="middle" class="t t-s t-m">confirmar deja el asiento</text>
+  <rect x="460" y="14" width="430" height="392" rx="10" class="caja"/>
+  <text x="476" y="38" class="t t-b">ASI/2026/2815 · 30-11-2026 · diario Nómina</text>
+  <text x="476" y="62" class="t t-xs t-b t-m">cuenta</text>
+  <text x="800" y="62" text-anchor="end" class="t t-xs t-b t-m">debe</text>
+  <text x="874" y="62" text-anchor="end" class="t t-xs t-b t-m">haber</text>
+  <rect x="472" y="72" width="408" height="34" rx="6" class="caja"/>
+  <text x="484" y="94" class="t t-s">5205 Gastos de personal</text>
+  <text x="800" y="94" text-anchor="end" class="t t-s t-b t-mono">35.066,25</text>
+  <rect x="472" y="112" width="408" height="34" rx="6" class="caja"/>
+  <text x="484" y="134" class="t t-s">5210 Aportes patronales</text>
+  <text x="800" y="134" text-anchor="end" class="t t-s t-b t-mono">4.207,95</text>
+  <rect x="472" y="152" width="408" height="34" rx="6" class="caja"/>
+  <text x="484" y="174" class="t t-s">5215 Gasto de provisión de vacaciones</text>
+  <text x="800" y="174" text-anchor="end" class="t t-s t-b t-mono">1.462,26</text>
+  <rect x="472" y="192" width="408" height="34" rx="6" class="c-enl"/>
+  <text x="484" y="214" class="t t-s">2505 Sueldos por pagar</text>
+  <text x="874" y="214" text-anchor="end" class="t t-s t-b t-mono">31.917,35</text>
+  <rect x="472" y="232" width="408" height="34" rx="6" class="c-enl"/>
+  <text x="484" y="254" class="t t-s">2510 Aportes por pagar</text>
+  <text x="874" y="254" text-anchor="end" class="t t-s t-b t-mono">7.013,25</text>
+  <rect x="472" y="272" width="408" height="34" rx="6" class="c-enl"/>
+  <text x="484" y="294" class="t t-s">2515 Retención de empleados por pagar</text>
+  <text x="874" y="294" text-anchor="end" class="t t-s t-b t-mono">343,60</text>
+  <rect x="472" y="312" width="408" height="34" rx="6" class="c-enl"/>
+  <text x="484" y="334" class="t t-s">2610 Provisión de vacaciones</text>
+  <text x="874" y="334" text-anchor="end" class="t t-s t-b t-mono">1.462,26</text>
+  <line x1="472" y1="354" x2="880" y2="354" class="ln"/>
+  <text x="484" y="376" class="t t-s t-b">totales</text>
+  <text x="800" y="376" text-anchor="end" class="t t-s t-b t-mono">40.736,46</text>
+  <text x="874" y="376" text-anchor="end" class="t t-s t-b t-mono">40.736,46</text>
+  <text x="484" y="402" class="t t-s t-m">2510 = 2.805,30 de los empleados + 4.207,95 de la empresa</text>
+  <text x="484" y="420" class="t t-s t-m">2505 queda por pagar hasta que se corra «pagar»</text>
+</svg></div><figcaption><b>Del recibo al asiento.</b> A la izquierda, los 32 recibos de noviembre sumados: bruto 35.066,25, deducciones 3.148,90, neto 31.917,35, aporte patronal 4.207,95 y provisión 1.462,26. En el centro, la nómina del período. A la derecha, el asiento <code>ASI/2026/2815</code>: al debe, <code>5205 Gastos de personal</code> 35.066,25, <code>5210 Aportes patronales</code> 4.207,95 y <code>5215 Gasto de provisión de vacaciones</code> 1.462,26; al haber, <code>2505 Sueldos por pagar</code> 31.917,35, <code>2510 Aportes por pagar</code> 7.013,25, <code>2515 Retención de empleados por pagar</code> 343,60 y <code>2610 Provisión de vacaciones</code> 1.462,26. Debe y haber suman 40.736,46.</figcaption></figure><div class="prose"><p>Mira la lógica del asiento, sin necesidad de saber contabilidad (la partida doble está en el curso de <a href="https://aaramirez.github.io/finanzas/temario.html" target="_blank" rel="noopener">Finanzas</a>). Por un lado, <b>la empresa reconoce un gasto</b>: lo que cuesta su gente, 35.066,25 de salarios, 4.207,95 de aportes y 1.462,26 de vacaciones. Por el otro, <b>reconoce lo que debe</b>: 31.917,35 a los empleados, 7.013,25 en aportes (los 2.805,30 que se les descontó más los 4.207,95 de la empresa), 343,60 de retención que es del fisco y 1.462,26 de vacaciones futuras. Nadie escribió ese asiento: lo armó el método <code>confirmar</code> del lote con los totales de los recibos.</p><p>Para el archivo de pago, el lote genera un CSV con una línea por empleado: cuenta, nombre, monto y referencia (<code>EJ-001017,Anselmo Quiroga,950.48,NOMINA-2026-11</code>). Es el formato más simple; un banco real pide el suyo, a veces de <b>ancho fijo</b> (<i>fixed width</i>): cada campo ocupa un número exacto de caracteres. <code>erp-ejemplo</code> sabe generar los dos. El archivo se sube a la banca en línea (aquí, a un simulador, <code>servicios.banco</code>) y el banco responde con un extracto: cuántas líneas pagó y cuántas rechazó, por ejemplo por falta de cuenta.</p></div><figure class="fig fig-flujo" id="08-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 520" style="min-width:760px" role="img" aria-label="Secuencia de la nómina de un mes con cuatro participantes: Fabiola de recursos humanos, el ERP, la contabilidad y el banco simulado. Arriba, los estados del lote: borrador, calculada, confirmada y pagada. Uno: Fabiola pide calcular y el ERP crea un recibo por empleado. Dos: confirmar, y la contabilidad recibe el asiento de la nómina. Tres: el ERP genera el archivo de pago, un CSV con cuenta, nombre, monto y referencia. Cuatro: el archivo se envía al banco. Cinco: el banco responde con el extracto, 32 líneas pagadas por 31.917,35; si se envía otra vez la misma referencia, responde duplicado. Seis: pagar, y la contabilidad registra el asiento del pago.">
+  <defs><marker id="g84-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g84-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker><marker id="g84-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker><marker id="g84-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker></defs>
+  <rect x="150" y="12" width="130" height="30" rx="15" class="caja"/>
+  <text x="215" y="32" text-anchor="middle" class="t t-s t-b">borrador</text>
+  <line x1="281" y1="27" x2="309" y2="27" class="ln" style="stroke-width:1.8" marker-end="url(#g84-m)"/>
+  <rect x="310" y="12" width="130" height="30" rx="15" class="c-red"/>
+  <text x="375" y="32" text-anchor="middle" class="t t-s t-b">calculada</text>
+  <line x1="441" y1="27" x2="469" y2="27" class="ln" style="stroke-width:1.8" marker-end="url(#g84-m)"/>
+  <rect x="470" y="12" width="130" height="30" rx="15" class="c-enl"/>
+  <text x="535" y="32" text-anchor="middle" class="t t-s t-b">confirmada</text>
+  <line x1="601" y1="27" x2="629" y2="27" class="ln" style="stroke-width:1.8" marker-end="url(#g84-m)"/>
+  <rect x="630" y="12" width="130" height="30" rx="15" class="c-fis"/>
+  <text x="695" y="32" text-anchor="middle" class="t t-s t-b">pagada</text>
+  <rect x="30.0" y="60" width="120" height="48" rx="10" class="c-apl"/>
+  <text x="90" y="81" text-anchor="middle" class="t t-b">Fabiola</text>
+  <text x="90" y="98" text-anchor="middle" class="t t-s">recursos humanos</text>
+  <line x1="90" y1="108" x2="90" y2="504" class="vida"/>
+  <rect x="230.0" y="60" width="140" height="48" rx="10" class="c-red"/>
+  <text x="300" y="81" text-anchor="middle" class="t t-b">ERP</text>
+  <text x="300" y="98" text-anchor="middle" class="t t-s">nomina.lote</text>
+  <line x1="300" y1="108" x2="300" y2="504" class="vida"/>
+  <rect x="450.0" y="60" width="140" height="48" rx="10" class="c-fis"/>
+  <text x="520" y="81" text-anchor="middle" class="t t-b">Contabilidad</text>
+  <text x="520" y="98" text-anchor="middle" class="t t-s">asientos</text>
+  <line x1="520" y1="108" x2="520" y2="504" class="vida"/>
+  <rect x="690.0" y="60" width="140" height="48" rx="10" class="caja"/>
+  <text x="760" y="81" text-anchor="middle" class="t t-b">Banco</text>
+  <text x="760" y="98" text-anchor="middle" class="t t-s">simulado (8403)</text>
+  <line x1="760" y1="108" x2="760" y2="504" class="vida"/>
+  <line x1="93" y1="150" x2="297" y2="150" class="ln" style="stroke-width:2.2;stroke:var(--accent)" marker-end="url(#g84-a)"/>
+  <text x="195.0" y="142" text-anchor="middle" class="t t-s">calcular</text>
+  <circle cx="106" cy="166" r="10" class="caja"/>
+  <text x="106" y="170" text-anchor="middle" class="t t-s t-b">1</text>
+  <text x="312" y="170" class="t t-s t-m">un recibo por empleado, regla por regla</text>
+  <line x1="93" y1="216" x2="297" y2="216" class="ln" style="stroke-width:2.2;stroke:var(--accent)" marker-end="url(#g84-a)"/>
+  <text x="195.0" y="208" text-anchor="middle" class="t t-s">confirmar</text>
+  <circle cx="106" cy="232" r="10" class="caja"/>
+  <text x="106" y="236" text-anchor="middle" class="t t-s t-b">2</text>
+  <line x1="303" y1="246" x2="517" y2="246" class="ln" style="stroke-width:2.2" marker-end="url(#g84-m)"/>
+  <text x="410.0" y="238" text-anchor="middle" class="t t-s">asiento de nómina</text>
+  <circle cx="316" cy="262" r="10" class="caja"/>
+  <text x="316" y="266" text-anchor="middle" class="t t-s t-b">2</text>
+  <text x="532" y="272" class="t t-s t-m">ASI/2026/2815 (7 líneas)</text>
+  <line x1="297" y1="322" x2="93" y2="322" class="ln" style="stroke-width:2.2;stroke:var(--good)" marker-end="url(#g84-g)"/>
+  <text x="195.0" y="314" text-anchor="middle" class="t t-s">archivo de pago (CSV)</text>
+  <circle cx="284" cy="338" r="10" class="caja"/>
+  <text x="284" y="342" text-anchor="middle" class="t t-s t-b">3</text>
+  <line x1="93" y1="378" x2="757" y2="378" class="ln" style="stroke-width:2.2" marker-end="url(#g84-m)"/>
+  <text x="425.0" y="370" text-anchor="middle" class="t t-s">sube el archivo: POST /pagos</text>
+  <circle cx="106" cy="394" r="10" class="caja"/>
+  <text x="106" y="398" text-anchor="middle" class="t t-s t-b">4</text>
+  <line x1="757" y1="438" x2="93" y2="438" class="ln" style="stroke-width:2.2;stroke:var(--good)" marker-end="url(#g84-g)"/>
+  <text x="425.0" y="430" text-anchor="middle" class="t t-s">extracto: 32 pagadas, 31.917,35</text>
+  <circle cx="744" cy="454" r="10" class="caja"/>
+  <text x="744" y="458" text-anchor="middle" class="t t-s t-b">5</text>
+  <line x1="93" y1="498" x2="297" y2="498" class="ln" style="stroke-width:2.2;stroke:var(--accent)" marker-end="url(#g84-a)"/>
+  <text x="195.0" y="490" text-anchor="middle" class="t t-s">pagar</text>
+  <circle cx="106" cy="514" r="10" class="caja"/>
+  <text x="106" y="518" text-anchor="middle" class="t t-s t-b">6</text>
+  <line x1="303" y1="528" x2="517" y2="528" class="ln" style="stroke-width:2.2" marker-end="url(#g84-m)"/>
+  <text x="410.0" y="520" text-anchor="middle" class="t t-s">asiento del pago</text>
+  <circle cx="316" cy="544" r="10" class="caja"/>
+  <text x="316" y="548" text-anchor="middle" class="t t-s t-b">6</text>
+  <text x="532" y="554" class="t t-s t-m">2505 / 2510 / 2515 contra 1105</text>
+</svg></div><figcaption><b>La nómina de un mes, de punta a punta.</b> Cuatro participantes: Fabiola de recursos humanos, el ERP, la contabilidad y el banco simulado. Arriba, los estados del lote. Uno: calcular, y el ERP crea un recibo por empleado. Dos: confirmar, y la contabilidad recibe el asiento. Tres: el ERP genera el archivo de pago. Cuatro: se envía al banco. Cinco: el banco responde con el extracto, 32 pagadas por 31.917,35, o «duplicado» si se reenvía la misma referencia. Seis: pagar, y la contabilidad registra el asiento del pago.</figcaption></figure><div class="prose"><p>Dos detalles para no confundirse. Primero, <b>enviar el archivo al banco no es pagar en el ERP</b>: el ERP no sabe qué hizo el banco hasta que alguien pulsa «pagar» (o, en un sistema más integrado, hasta que el extracto bancario se concilia). Segundo, el <b>banco no paga dos veces la misma referencia</b>: si por error se sube el archivo de nuevo, responde «duplicado». Es la misma idea de <a href="https://aaramirez.github.io/backend/16-idempotencia.html" target="_blank" rel="noopener"><b>idempotencia</b></a> (<i>idempotency</i>: repetir la misma petición no cambia el resultado) que protege a los pedidos de la tienda en línea.</p><p>Al corte, la nómina de noviembre está <b>confirmada y sin pagar</b>: el asiento existe (<code>2505 Sueldos por pagar</code> suma 31.917,35) y el archivo está generado, pero el dinero no ha salido. En los meses anteriores, la nómina se pagó el día siguiente a la confirmación. Recórrela tú mismo:</p></div><div class="lab" id="08-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Del recibo al asiento</h3></div><p class="hint">Cierra la nómina de Muebles del Roble paso a paso: calcula, confirma, genera el archivo, envíalo al banco y págala. En cada paso mira el estado del lote, el asiento que nace y la respuesta del banco. Prueba también el orden equivocado, por ejemplo pagar antes de confirmar, y lee el error.</p><style>
+[id="08-lab-2"] .e82-doc{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+[id="08-lab-2"] .e82-cab{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--paper)}
+[id="08-lab-2"] .e82-tipo{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="08-lab-2"] .e82-num{font:700 1.05rem var(--f-mono);color:var(--ink)}
+[id="08-lab-2"] .e82-est{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+[id="08-lab-2"] .e82-est span{font:600 .72rem var(--f-display);padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+[id="08-lab-2"] .e82-est span.on{background:var(--accent);border-color:var(--accent);color:var(--card)}
+[id="08-lab-2"] .e82-est span.pas{border-color:var(--good);color:var(--good)}
+[id="08-lab-2"] .e82-cuerpo{display:grid;gap:10px;padding:10px 12px}
+[id="08-lab-2"] .e82-datos{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px 14px}
+[id="08-lab-2"] .e82-datos div{display:grid;gap:1px;min-width:0}
+[id="08-lab-2"] .e82-datos small{color:var(--muted);font:600 .68rem var(--f-display);letter-spacing:.06em;text-transform:uppercase}
+[id="08-lab-2"] .e82-datos b{font:600 .86rem var(--f-display);overflow-wrap:anywhere}
+[id="08-lab-2"] .e82-tw{overflow-x:auto}
+[id="08-lab-2"] table.e82-t{width:100%;border-collapse:collapse;font:500 .8rem var(--f-display)}
+[id="08-lab-2"] .e82-t th{text-align:left;color:var(--muted);font:700 .68rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid var(--line);padding:3px 6px}
+[id="08-lab-2"] .e82-t td{padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+[id="08-lab-2"] .e82-t td.n,[id="08-lab-2"] .e82-t th.n{text-align:right;font-family:var(--f-mono);white-space:nowrap}
+[id="08-lab-2"] .e82-asi{border:1px dashed var(--accent);border-radius:10px;background:var(--accent-soft);padding:8px 10px;display:grid;gap:4px}
+[id="08-lab-2"] .e82-asi h4,[id="08-lab-2"] h4.e82-h{margin:0;font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="08-lab-2"] .e82-asi .reg{color:var(--muted);font-size:.74rem}
+[id="08-lab-2"] .e82-vacio{color:var(--muted);font:italic .82rem var(--f-display)}
+[id="08-lab-2"] .e82-err{color:var(--warm);font-weight:700}
+[id="08-lab-2"] .e82-ok{color:var(--good);font-weight:700}
+[id="08-lab-2"] button[aria-pressed="true"]{outline:2px solid var(--accent)}
+
+[id="08-lab-2"] .e82-par{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media (max-width:700px){[id="08-lab-2"] .e82-par{grid-template-columns:minmax(0,1fr)}}
+[id="08-lab-2"] .e82-csv{font:500 .74rem var(--f-mono);background:var(--paper);border-radius:8px;padding:8px 10px;white-space:pre;overflow-x:auto;margin:0}
+[id="08-lab-2"] .e82-asi{margin-bottom:0}
+</style>
+<div class="btns" id="e82-btns">
+  <button type="button" data-a="calcular">1 · Calcular</button>
+  <button type="button" data-a="confirmar">2 · Confirmar</button>
+  <button type="button" data-a="archivo">3 · Generar archivo de pago</button>
+  <button type="button" data-a="banco">4 · Enviar al banco</button>
+  <button type="button" data-a="pagar">5 · Pagar</button>
+  <button type="button" data-a="reset">Reiniciar</button>
+</div>
+<div class="e82-doc">
+  <div class="e82-cab"><span class="e82-tipo">Nómina</span><span class="e82-num">2026-11</span><span>Muebles del Roble S.A. · 32 empleados</span><div class="e82-est" id="e82-est"></div></div>
+  <div class="e82-cuerpo">
+    <div class="e82-datos" id="e82-datos"></div>
+    <div class="e82-par">
+      <div style="display:grid;gap:10px;align-content:start">
+        <div class="e82-asi" id="e82-a1"></div>
+        <div class="e82-asi" id="e82-a2"></div>
+      </div>
+      <div style="display:grid;gap:10px;align-content:start">
+        <h4 class="e82-h">Archivo de pago (pago_nomina_2026-11.csv)</h4>
+        <pre class="e82-csv" id="e82-csv"></pre>
+        <h4 class="e82-h">Respuesta del banco simulado</h4>
+        <div id="e82-banco" class="e82-vacio">Todavía no se ha enviado nada.</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="readout texto" aria-live="polite" id="e82-out"></div>
+<p class="hint">Los totales son los de la nómina de noviembre de 2026 de la base del curso (bruto 35.066,25; neto 31.917,35; asiento <b>ASI/2026/2815</b>). Al corte esa nómina está <b>confirmada y sin pagar</b>; aquí puedes recorrer también el pago, que en los meses anteriores se hizo al día siguiente (el del 1-12-2026 es imaginado). Los botones no se deshabilitan: prueba el orden equivocado y lee el error, que es el que da el ERP.</p></div></section>
+<section><h2>Gastos de empleados y anticipos</h2><div class="prose"><p>Hay dos movimientos de dinero entre la empresa y su gente que no son salario. Un <b>gasto de empleado</b> (<i>expense report</i>) es lo que la persona pagó de su bolsillo por la empresa (un almuerzo con un cliente, la gasolina de la visita) y se le reembolsa con un comprobante. Un <b>anticipo</b> (<i>advance</i>) es lo contrario: la empresa le entrega dinero antes, para un viaje o una compra, y después la persona lo justifica con facturas o lo devuelve.</p><p><code>erp-ejemplo</code> <b>no trae</b> este módulo; es una buena candidata para construir con las herramientas de los capítulos <a href="https://aaramirez.github.io/sistemas-erp/12-construir-un-modulo.html" target="_blank" rel="noopener">12</a> y <a href="https://aaramirez.github.io/sistemas-erp/13-personalizar-sin-romper.html" target="_blank" rel="noopener">13</a>. Funciona como un documento más, con su máquina de estados (borrador, enviado, aprobado, pagado), una aprobación por monto como las de compras (<a href="https://aaramirez.github.io/sistemas-erp/04-de-la-compra-al-pago.html" target="_blank" rel="noopener">capítulo 4</a>) y un asiento al aprobarse. La parte difícil no es técnica: son las políticas (qué se reembolsa, hasta cuánto, con qué comprobante) y la separación de funciones: quien aprueba un gasto no debe ser quien lo presentó.</p></div></section>
+<section><h2>Cuándo la nómina sale del ERP: sistemas especializados por país y su integración</h2><div class="prose"><p>La nómina de Muebles del Roble cabe en el ERP porque la nómina del proyecto es solo de la primera empresa, en un solo país y con reglas inventadas. En la vida real, <b>la nómina es el módulo que más a menudo sale del ERP</b>. La razón es que las reglas dependen de la ley de cada país, que cambia cada año, y de los convenios colectivos de cada sector, y mantenerlas al día es un oficio. Por eso existen sistemas de nómina especializados, y los grandes ERP tienen versiones por país o aliados que las mantienen: Odoo ofrece <a href="https://www.odoo.com/documentation/19.0/applications/hr/payroll.html" target="_blank" rel="noopener">una aplicación de nómina</a>, Frappe HR trae su <a href="https://docs.frappe.io/hr/payroll" target="_blank" rel="noopener">módulo de nómina</a>, y SAP, Oracle y Microsoft tienen soluciones propias o de socios.</p></div><figure class="fig fig-arquitectura" id="08-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 340" style="min-width:760px" role="img" aria-label="Cuándo la nómina sale del ERP. A la izquierda, el ERP con empleados, proyectos y contabilidad; a la derecha, un sistema de nómina especializado por país. Tres flechas los unen: del ERP al sistema de nómina viajan las altas, bajas y cambios de salario; del sistema de nómina al ERP vuelve un asiento resumen del período; y el sistema de nómina genera el archivo de pago para el banco. Abajo, cuatro razones para sacar la nómina del ERP: leyes que cambian cada año, varios países, convenios colectivos complejos y requisitos de declaración que el ERP no cubre.">
+  <defs><marker id="g085-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g085-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker><marker id="g085-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker><marker id="g085-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker></defs>
+  <rect x="14" y="20" width="290" height="190" rx="10" class="d-sis"/>
+  <text x="26" y="42" class="t t-b">ERP</text>
+  <text x="26" y="68" class="t t-s">empleados como dato maestro</text>
+  <text x="26" y="90" class="t t-s">partes de horas de los proyectos</text>
+  <text x="26" y="112" class="t t-s">contabilidad: recibe UN asiento</text>
+  <text x="26" y="134" class="t t-s">resumen del período</text>
+  <rect x="596" y="20" width="290" height="190" rx="10" class="c-red"/>
+  <text x="608" y="42" class="t t-b">Sistema de nómina del país</text>
+  <text x="608" y="68" class="t t-s">reglas y tablas legales al día</text>
+  <text x="608" y="90" class="t t-s">recibos, declaraciones, cierres</text>
+  <text x="608" y="112" class="t t-s">archivo de pago para el banco</text>
+  <text x="608" y="134" class="t t-s">soporte de quien conoce la ley</text>
+  <line x1="306" y1="70" x2="594" y2="70" class="ln" style="stroke-width:2.2" marker-end="url(#g085-m)"/>
+  <text x="450" y="60" text-anchor="middle" class="t t-s">altas, bajas, cambios de salario, horas</text>
+  <line x1="594" y1="130" x2="306" y2="130" class="ln" style="stroke-width:2.2;stroke:var(--accent)" marker-end="url(#g085-a)"/>
+  <text x="450" y="120" text-anchor="middle" class="t t-s">asiento resumen del período</text>
+  <rect x="660" y="232" width="226" height="52" rx="10" class="caja"/>
+  <text x="672" y="252" class="t t-b">Banco</text>
+  <text x="672" y="271" class="t t-s">archivo de pago</text>
+  <line x1="740" y1="211" x2="740" y2="230" class="ln" style="stroke-width:1.8" marker-end="url(#g085-m)"/>
+  <text x="14" y="244" class="t t-xs t-b t-m">SACAR LA NÓMINA DEL ERP CONVIENE CUANDO:</text>
+  <text x="14" y="266" class="t t-s">· la ley cambia cada año y no quieres mantener las reglas</text>
+  <text x="14" y="284" class="t t-s">· operas en varios países con reglas distintas</text>
+  <text x="14" y="302" class="t t-s">· hay convenios colectivos o turnos complejos</text>
+  <text x="14" y="320" class="t t-s">· hay declaraciones que el ERP no genera</text>
+</svg></div><figcaption><b>Cuándo la nómina sale del ERP.</b> A la izquierda, el ERP con los empleados, los proyectos y la contabilidad; a la derecha, un sistema de nómina especializado por país. Tres flechas los unen: del ERP al sistema de nómina viajan las altas, bajas y cambios de salario; del sistema de nómina al ERP vuelve un asiento resumen del período; y el sistema de nómina genera el archivo de pago para el banco. Abajo, cuatro razones para sacarla: leyes que cambian cada año, varios países, convenios colectivos complejos y declaraciones que el ERP no genera.</figcaption></figure><div class="prose"><p>La integración típica es sencilla de describir y difícil de hacer bien. El ERP sigue siendo el dueño de <b>quién es el empleado</b> (altas, bajas, cargo, departamento) y manda esos cambios al sistema de nómina. El sistema de nómina calcula, emite los recibos y las declaraciones, y devuelve al ERP <b>un asiento resumen</b> por período, con los totales por cuenta, igual al de la figura 3. El ERP no necesita saber cómo se calculó una retención: solo recibe su resultado. Una consecuencia práctica es que los <b>proyectos</b> siguen leyendo el costo de la hora del empleado desde el ERP (capítulo 7), aunque el cálculo del salario viva afuera. Cómo viajan esos datos entre sistemas se estudia en el <a href="https://aaramirez.github.io/sistemas-erp/14-integraciones.html" target="_blank" rel="noopener">capítulo 14</a>.</p></div><div class="caso"><b>Un caso real</b><p>Un fabricante de la región con dos empresas y unos cien empleados llevaba la nómina en el módulo de su ERP. Cuando el gobierno cambió el cálculo de un aporte a mitad de año, la actualización de las reglas la hizo una sola persona, a mano, el último día del mes, y una fila de empleados quedó con la tasa anterior: dos meses después, un auditor lo encontró. La empresa no cambió de ERP: puso una prueba de nómina (un empleado de cada tipo, con resultado esperado) que corre cada vez que se toca una regla, y que la persona de recursos humanos revisa antes de confirmar el lote.</p></div><div class="ml"><b>En la práctica</b><p>Los ERP del mercado resuelven la nómina de tres maneras. <b>Un módulo propio por país</b>, como Odoo y Frappe HR (sobre ERPNext), con el motor de reglas ordenadas y las reglas del país como datos que se actualizan con cada versión. <b>Una solución especializada</b>, como los sistemas de nómina de cada país, integrada por archivos o por <b>API</b> (interfaz para que un programa hable con otro). Y <b>una nube de recursos humanos</b> (SAP SuccessFactors, Oracle HCM, Microsoft Dynamics 365 Human Resources, entre otras) para las empresas grandes. <b>En otra empresa:</b> una clínica con turnos y guardias necesita reglas de recargos nocturnos y festivos que cambian por contrato; una distribuidora con vendedores a comisión agrega una regla que depende de las ventas del mes, que el ERP ya tiene.</p></div><div class="prose"><p>Lo que te llevas: <b>la nómina es un motor de reglas ordenadas sobre los datos del empleado; la ley cambia las reglas, no el motor.</b></p></div><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué el ERP lanza un error si pones <code>NETO</code> antes de <code>SALUD_EMP</code>?</summary><p>Porque el motor calcula las reglas en el orden de su secuencia y cada una solo puede usar el resultado de las anteriores; <code>NETO</code> necesita <code>SALUD_EMP</code> y todavía no existe.</p></details><details><summary>Anselmo Quiroga trabajó 14 horas extra y su salario es 950,00. ¿Cómo se calcula su pago de horas extra?</summary><p>Valor de la hora = 950,00 / 240 = 3,9583…; con el recargo del 50 %: 14 × 950/240 × 1,5 = 83,12, que se suma a su salario en el bruto (las 240 horas al mes son un dato inventado).</p></details><details><summary>¿Qué pasa con el asiento si se vuelve a calcular la nómina después de confirmarla?</summary><p>No se puede: el lote confirmado ya no pasa a «calculada». Un asiento confirmado no se edita; se corrige con otro documento.</p></details><details><summary>¿Qué diferencia hay entre <code>2510 Aportes por pagar</code> y <code>2515 Retención de empleados por pagar</code>?</summary><p>Los aportes (salud, pensión y el aporte patronal) son lo que se debe a las entidades de seguridad social: 7.013,25, de los cuales 4.207,95 los paga la empresa. La retención es el impuesto que se descontó a los empleados y se le debe al fisco: 343,60.</p></details><details><summary>¿Por qué enviar el archivo de pago al banco no basta para que la nómina quede pagada en el ERP?</summary><p>Porque el ERP no sabe lo que hizo el banco: la nómina pasa a «pagada», y se registra el asiento del pago, solo cuando alguien (o una integración) lo confirma.</p></details><details><summary>¿Cuándo conviene sacar la nómina del ERP?</summary><p>Cuando las leyes cambian a menudo, hay varios países o convenios complejos y mantener las reglas al día es más caro que integrar un sistema especializado.</p></details></div><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué son los aportes a la seguridad social (salud y pensión) y por qué los paga en parte el empleado y en parte la empresa?<small>Pista: busca «cotizaciones sociales empleador empleado».</small></li><li>¿Cómo funciona una tabla de retención progresiva y por qué el último tramo es el que más pesa en el impuesto?<small>Pista: busca «tasa marginal retención en la fuente impuesto progresivo».</small></li><li>Si un aumento de salario se aprueba en noviembre con efecto desde septiembre, ¿cómo se pagan y se contabilizan las diferencias de los meses ya cerrados?<small>Pista: busca «retroactive pay payroll adjustment».</small></li><li>¿Por qué los bancos siguen usando archivos de ancho fijo?<small>Pista: busca «fixed-width file format banking».</small></li></ol></div><div class="vids"><span>Para saber más</span><a class="vid" href="https://www.odoo.com/documentation/19.0/applications/hr/payroll.html" target="_blank" rel="noopener">Nómina, documentación de Odoo 19 (inglés) <small>referencia</small></a><a class="vid" href="https://docs.frappe.io/hr/payroll" target="_blank" rel="noopener">Frappe HR: documentación de nómina (inglés) <small>referencia</small></a><a class="vid" href="https://aaramirez.github.io/proteccion-de-datos/" target="_blank" rel="noopener">«Protección de datos» <small>curso</small></a><a class="vid" href="https://aaramirez.github.io/finanzas/temario.html" target="_blank" rel="noopener">«Finanzas»: la partida doble y el plan de cuentas <small>curso</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const R=document.querySelector('[id="08-lab-1"]');const q=s=>R.querySelector(s);
+  const NF=new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});const f2=x=>NF.format(x);
+  function r2(x){ // redondeo de Python: mitades al par, sobre el valor exacto del decimal
+    const neg=x<0;const s=Math.abs(x).toFixed(60);const [e,fr]=s.split('.');const k=fr.slice(0,2),rest=fr.slice(2);
+    let n=parseInt(e+k,10);const t=rest.replace(/0+$/,'');
+    if(t.length&&(t[0]>'5'||(t[0]==='5'&&t.length>1)))n++;else if(t==='5'&&n%2===1)n++;
+    return (neg?-1:1)*n/100;}
+  const ret=b=>b<=1000?0:(b<=2000?(b-1000)*0.05:50+(b-2000)*0.10);
+  const EMP=[['Anselmo Quiroga (carpintero)',950,14],['Una cajera',760,0],['Abigail Cordero (jefa de tienda)',1900,0],['Teodoro Arce (gerente)',3200,0]];
+  const BASE=[
+    {c:'SALARIO',n:'Salario del período',f:'salario * dias_trabajados / 30',u:[],fn:x=>x.salario*x.dias_trabajados/30},
+    {c:'HORAS_EXTRA',n:'Horas extra (recargo del 50 %)',f:'horas_extra * valor_hora * 1.5  (si hay horas extra)',u:[],cond:x=>x.horas_extra>0,fn:x=>x.horas_extra*x.valor_hora*1.5},
+    {c:'BRUTO',n:'Total devengado',f:'SALARIO + HORAS_EXTRA',u:['SALARIO','HORAS_EXTRA'],fn:x=>x.SALARIO+x.HORAS_EXTRA},
+    {c:'SALUD_EMP',n:'Aporte de salud del empleado (4 %)',f:'BRUTO * 0.04',u:['BRUTO'],fn:x=>x.BRUTO*0.04},
+    {c:'PENSION_EMP',n:'Aporte de pensión del empleado (4 %)',f:'BRUTO * 0.04',u:['BRUTO'],fn:x=>x.BRUTO*0.04},
+    {c:'RETENCION',n:'Retención según tabla simple',f:'tabla_retencion(BRUTO - SALUD_EMP - PENSION_EMP)',u:['BRUTO','SALUD_EMP','PENSION_EMP'],fn:x=>ret(x.BRUTO-x.SALUD_EMP-x.PENSION_EMP)},
+    {c:'NETO',n:'Neto a pagar',f:'BRUTO - SALUD_EMP - PENSION_EMP - RETENCION',u:['BRUTO','SALUD_EMP','PENSION_EMP','RETENCION'],fn:x=>x.BRUTO-x.SALUD_EMP-x.PENSION_EMP-x.RETENCION},
+    {c:'APORTE_PATRONAL',n:'Aporte patronal (12 %)',f:'BRUTO * 0.12',u:['BRUTO'],fn:x=>x.BRUTO*0.12},
+    {c:'PROV_VACACIONES',n:'Provisión de vacaciones (4,17 %)',f:'BRUTO * 0.0417',u:['BRUTO'],fn:x=>x.BRUTO*0.0417}];
+  let reglas,act;
+  function reiniciar(){reglas=BASE.slice();act={};BASE.forEach(r=>act[r.c]=true);}
+  const sel=q('#e81-emp');EMP.forEach((e,i)=>{const o=document.createElement('option');o.value=i;o.textContent=e[0]+' · '+f2(e[1]);sel.appendChild(o);});
+  function elegirEmp(){q('#e81-he').value=EMP[+sel.value][2];}
+  function mover(i,d){const j=i+d;if(j<0||j>=reglas.length)return;[reglas[i],reglas[j]]=[reglas[j],reglas[i]];pintar();}
+  function pintar(){
+    const e=EMP[+sel.value],he=+q('#e81-he').value,di=+q('#e81-di').value;
+    q('#e81-oh').textContent=he+' h';q('#e81-od').textContent=di;
+    const x={salario:e[1],dias_trabajados:di,horas_extra:he,valor_hora:e[1]/240};const res={};let error=null;const filas=[];
+    reglas.forEach((r,i)=>{
+      const sec=(i+1)*10;let monto=null,estado='',cls='';
+      if(!act[r.c]){estado='apagada';cls='off';}
+      else if(error){estado='no se calcula';cls='off';}
+      else{const falta=r.u.find(u=>!(u in x));
+        if(falta){error={r:r.c,u:falta};estado="ERROR: usa '"+falta+"', que todavía no se calculó";cls='err';}
+        else{const ap=r.cond?r.cond(x):true;monto=ap?r2(r.fn(x)):0;x[r.c]=monto;res[r.c]=monto;if(!ap)estado='no aplica (0,00)';}}
+      filas.push('<tr class="'+cls+'"><td class="n">'+sec+'</td><td><label class="e81-chk"><input type="checkbox" data-a="'+r.c+'" '+(act[r.c]?'checked':'')+' aria-label="Regla '+r.c+' activa"></label></td><td><b>'+r.c+'</b><br><span class="f">'+r.n+'</span></td><td class="f">'+r.f+'</td><td class="n">'+(monto===null?'':f2(monto))+'</td><td>'+estado+'</td><td class="e81-mv"><button type="button" data-u="'+i+'" aria-label="Subir '+r.c+'">↑</button> <button type="button" data-d="'+i+'" aria-label="Bajar '+r.c+'">↓</button></td></tr>');});
+    q('#e81-tab').innerHTML='<tr><th class="n">Sec.</th><th>Activa</th><th>Regla</th><th>Fórmula</th><th class="n">Monto</th><th>Estado</th><th>Orden</th></tr>'+filas.join('');
+    q('#e81-nom').textContent=e[0].split(' (')[0];
+    q('#e81-estado').textContent=error?'No se pudo calcular':'Calculado';
+    q('#e81-datos').innerHTML=[['Salario mensual',f2(e[1])],['Valor de la hora (salario/240)',f2(e[1]/240)],['Horas extra',he],['Días trabajados',di]].map(a=>'<div><small>'+a[0]+'</small><b>'+a[1]+'</b></div>').join('');
+    let msg;
+    if(error)msg='<b class="e81-err">La regla '+error.r+' usa «'+error.u+'», que todavía no existe.</b> El motor calcula en el orden de la secuencia: una regla solo puede usar lo que calcularon las de antes. Súbela o baja la que falta con las flechas, o vuelve a activar la regla apagada. En erp-ejemplo este es el mensaje que da el ERP: «revisa el orden (secuencia) de las reglas».';
+    else{const costo=(res.BRUTO||0)+(res.APORTE_PATRONAL||0)+(res.PROV_VACACIONES||0);
+      msg='<b>Neto a pagar: '+f2(res.NETO||0)+'.</b> Bruto '+f2(res.BRUTO||0)+', retención '+f2(res.RETENCION||0)+(res.RETENCION?' (la tabla simple empieza sobre 1.000,00 de base)':' (la base no pasa de 1.000,00, así que no hay retención)')+'. Para la empresa, este empleado cuesta '+f2(costo)+' al mes (bruto, aporte patronal y provisión de vacaciones).';}
+    q('#e81-out').innerHTML='<span>'+msg+'</span>';
+  }
+  q('#e81-tab').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.u!=null)mover(+b.dataset.u,-1);else if(b.dataset.d!=null)mover(+b.dataset.d,1);});
+  q('#e81-tab').addEventListener('change',ev=>{const c=ev.target.closest('input[data-a]');if(c){act[c.dataset.a]=c.checked;pintar();}});
+  sel.addEventListener('change',()=>{elegirEmp();pintar();});
+  q('#e81-he').addEventListener('input',pintar);q('#e81-di').addEventListener('input',pintar);
+  q('#e81-reset').addEventListener('click',()=>{reiniciar();pintar();});
+  reiniciar();elegirEmp();pintar();
+})();
+</script>
+<script>
+(function(){
+  const R=document.querySelector('[id="08-lab-2"]');const q=s=>R.querySelector(s);
+  const NF=new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});const f2=x=>NF.format(x);
+  const ORD=['borrador','calculada','confirmada','pagada'],ET=['Borrador','Calculada','Confirmada','Pagada'];
+  const TR={borrador:['calculada'],calculada:['calculada','confirmada'],confirmada:['pagada'],pagada:[]};
+  const T={bruto:35066.25,ded:3148.90,neto:31917.35,pat:4207.95,prov:1462.26,ret:343.60,aemp:2805.30};
+  const A1=[['5205','Gastos de personal',35066.25,0,'devengos de los 32 recibos'],['5210','Aportes patronales',4207.95,0,'regla APORTE_PATRONAL (12 %)'],['5215','Gasto de provisión de vacaciones',1462.26,0,'regla PROV_VACACIONES (4,17 %)'],
+    ['2505','Sueldos por pagar',0,31917.35,'regla NETO'],['2510','Aportes por pagar',0,7013.25,'4 % + 4 % del empleado y 12 % de la empresa'],['2515','Retención de empleados por pagar',0,343.60,'regla RETENCION'],['2610','Provisión de vacaciones',0,1462.26,'contrapartida del gasto 5215']];
+  const A2=[['2505','Sueldos por pagar',31917.35,0,'se salda lo que se debía a los empleados'],['2510','Aportes por pagar',7013.25,0,'se pagan los aportes'],['2515','Retención de empleados por pagar',343.60,0,'se paga la retención'],['1105','Caja y bancos',0,39274.20,'sale del banco: neto + aportes + retención']];
+  const CSV=['cuenta,nombre,monto,referencia','EJ-001000,Teodoro Arce,2799.60,NOMINA-2026-11','EJ-001001,Amalia Cifuentes,2054.40,NOMINA-2026-11','EJ-001002,Abigail Cordero,1710.60,NOMINA-2026-11','… (hasta 32 líneas; Anselmo Quiroga: 950.48)'];
+  let s;
+  function reiniciar(){s={estado:'borrador',archivo:false,banco:0,msg:'<b>Nómina en borrador.</b> Todavía no hay recibos. Pulsa «Calcular»: el ERP crea un recibo por empleado aplicando las reglas en orden.',err:false};}
+  function asiento(id,tit,filas,num){
+    if(!filas){q(id).innerHTML='<h4>'+tit+'</h4><div class="e82-vacio">Todavía no hay asiento.</div>';return;}
+    let d=0,h=0;filas.forEach(l=>{d+=l[2];h+=l[3];});
+    q(id).innerHTML='<h4>'+tit+(num?' · '+num:'')+'</h4><div class="e82-tw"><table class="e82-t"><tr><th>Cuenta</th><th class="n">Debe</th><th class="n">Haber</th></tr>'+
+      filas.map(l=>'<tr><td>'+l[0]+' '+l[1]+'<div class="reg">'+l[4]+'</div></td><td class="n">'+(l[2]?f2(l[2]):'')+'</td><td class="n">'+(l[3]?f2(l[3]):'')+'</td></tr>').join('')+
+      '<tr><td><b>Totales</b></td><td class="n"><b>'+f2(d)+'</b></td><td class="n"><b>'+f2(h)+'</b></td></tr></table></div>';
+  }
+  function pintar(){
+    const i=ORD.indexOf(s.estado);
+    q('#e82-est').innerHTML=ET.map((t,k)=>'<span class="'+(k===i?'on':(k<i?'pas':''))+'">'+t+'</span>').join('');
+    const hay=i>=1;
+    q('#e82-datos').innerHTML=[['Recibos',hay?'32':'0'],['Bruto',hay?f2(T.bruto):'—'],['Deducciones',hay?f2(T.ded):'—'],['Neto a pagar',hay?f2(T.neto):'—'],['Aporte patronal',hay?f2(T.pat):'—'],['Provisión de vacaciones',hay?f2(T.prov):'—']].map(a=>'<div><small>'+a[0]+'</small><b>'+a[1]+'</b></div>').join('');
+    asiento('#e82-a1','Asiento al confirmar',i>=2?A1:null,'ASI/2026/2815');
+    asiento('#e82-a2','Asiento al pagar',i>=3?A2:null,'(se numera al pagar)');
+    q('#e82-csv').textContent=s.archivo?CSV.join('\n'):'Sin archivo todavía.';
+    q('#e82-banco').innerHTML=s.banco===0?'Todavía no se ha enviado nada.':(s.banco===1?'<b class="e82-ok">procesado</b>: 32 líneas pagadas, 0 rechazadas, total <b>'+f2(T.neto)+'</b>, referencia NOMINA-2026-11.':'<b class="e82-err">duplicado</b>: el banco ya había recibido la referencia NOMINA-2026-11 y devuelve el mismo extracto, sin pagar otra vez.');
+    q('#e82-out').innerHTML='<span>'+s.msg+'</span>';
+  }
+  function falla(accion,ver){const e=ORD.indexOf(s.estado);const act=ET[e].toLowerCase();s.err=true;s.msg='<b class="e82-err">TransicionProhibida: no se puede '+ver+' la nómina en '+act+'.</b> La máquina de estados del lote solo permite borrador → calculada → confirmada → pagada.';}
+  const acc={
+    calcular(){if(!TR[s.estado].includes('calculada'))return falla('calcular','calcular');s.estado='calculada';s.msg='<b>Calculada.</b> Hay 32 recibos con sus líneas: bruto '+f2(T.bruto)+', deducciones '+f2(T.ded)+', neto '+f2(T.neto)+'. Todavía no hay asiento: calcular se puede repetir las veces que haga falta.';},
+    confirmar(){if(!TR[s.estado].includes('confirmada'))return falla('confirmar','confirmar');s.estado='confirmada';s.msg='<b>Confirmada.</b> Nace el asiento ASI/2026/2815: el gasto de personal (5205, 5210 y 5215) contra lo que se debe (2505, 2510, 2515 y 2610). Los recibos ya no se editan.';},
+    archivo(){if(ORD.indexOf(s.estado)<1)return falla('','generar el archivo de pago de');s.archivo=true;s.msg='<b>Archivo generado.</b> Una línea por empleado: cuenta, nombre, monto (el neto) y la referencia del lote. Es el CSV simple de erp-ejemplo; un banco real pide su propio formato (a veces de ancho fijo).';},
+    banco(){if(!s.archivo){s.err=true;s.msg='<b class="e82-err">Primero hay que generar el archivo de pago.</b>';return;}s.banco++;s.msg=s.banco===1?'<b>El banco aceptó el archivo.</b> Pagó las 32 líneas por '+f2(T.neto)+'. Ojo: enviarlo al banco no mueve la contabilidad; eso lo hace «Pagar».':'<b>Segundo envío.</b> El banco reconoce la referencia y responde «duplicado»: no paga dos veces.';},
+    pagar(){if(!TR[s.estado].includes('pagada'))return falla('pagar','pagar');s.estado='pagada';s.msg='<b>Pagada.</b> Nace el asiento del pago: se saldan 2505, 2510 y 2515 contra 1105 Caja y bancos por '+f2(39274.20)+'. La provisión de vacaciones (2610) sigue en el balance hasta que alguien tome vacaciones.';}
+  };
+  q('#e82-btns').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;if(a==='reset'){reiniciar();}else{s.err=false;acc[a]();}pintar();});
+  reiniciar();pintar();
+})();
+</script>
+</body>
+</html>

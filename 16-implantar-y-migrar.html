@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Implantar y migrar · ERP: el sistema que lleva la empresa · ERP: el sistema que lleva la empresa</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Qué es un ERP y cómo funciona por dentro: los datos maestros, los procesos de la venta al cobro, de la compra al pago, el inventario, la manufactura y la nómina, la contabilidad que nace sola de cada operación, la arquitectura de módulos, ORM y permisos, las integraciones, cómo se construye un módulo y cómo se elige, se implanta y se migra un ERP sin que fracase.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="implantar-y-migrar">
+<header class="topbar"><a class="brand" href="index.html"><b>ERP</b>: el sistema que lleva la empresa</a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 16 DE 16</span><h1>Implantar y migrar: fases, datos, pruebas, salida en vivo y por qué fracasan</h1><p class="lede">El miércoles 1 de julio de 2026 Muebles del Roble dejó sus hojas de cálculo y abrió el día en el ERP, con sus saldos al 30 de junio. Este capítulo reconstruye cómo se hizo: las fases del proyecto, la migración de datos con su informe de cuadre, las pruebas, la salida en vivo y lo que cuentan los casos públicos de implantaciones que salieron mal.</p></header>
+<section><div class="prose"><p>El martes 30 de junio de 2026, a las seis de la tarde, Casimiro Zúñiga cerró el último conteo del almacén y Amalia Cifuentes guardó la última copia de las tres hojas: ventas, almacén y contabilidad. A la mañana siguiente, Abigail Cordero vendió una silla en la tienda y el pedido nació en el <b>ERP</b> (<i>enterprise resource planning</i>, el sistema que lleva la empresa). Todo lo que había en medio, seis meses de trabajo, de enero a junio de 2026, es lo que este capítulo cuenta; Teodoro había elegido el ERP a fines de 2025, como se cuenta en el <a href="https://aaramirez.github.io/sistemas-erp/15-elegir-un-erp.html" target="_blank" rel="noopener">capítulo 15</a>. Los capítulos 1 a 14 mostraron el sistema ya funcionando; este reconstruye <b>cómo llegó a funcionar</b>, porque la mayoría de los ERP que fracasan no fracasan por el software, sino por el proyecto, los datos y las personas.</p></div><div class="analogia"><b>Imagínalo así</b><p>Una mudanza. Antes de cargar el camión decides qué te llevas y qué regalas, embalas por habitación, rotulas las cajas, haces un primer viaje con lo que menos necesitas para probar la ruta y el día de la mudanza llegas con los muebles en el orden en que se van a armar. Si cargas todo sin mirar, descubres en la casa nueva que las patas de la mesa quedaron en otra caja. Una implantación es una mudanza de la empresa entera, con la diferencia de que la empresa no puede cerrar mientras se muda.</p></div><div class="prose"><p><i>En otra empresa pasa lo mismo:</i> una distribuidora migra su catálogo de miles de productos y sus precios por cliente; un operador de internet, sus clientes con sus planes y su facturación en curso; una clínica, historias clínicas que no se pueden perder; una constructora, sus obras abiertas con lo ya facturado y lo que falta. La forma del proyecto es la misma; cambia qué dato no puede fallar.</p></div></section>
+<section><h2>Las fases de una implantación</h2><div class="prose"><p>Una <b>implantación</b> (<i>implementation</i>) es el proyecto que pone un ERP a funcionar en una empresa. Casi todas tienen seis fases, aunque cada consultora les ponga otros nombres:</p><ol class="steps"><li><span><b>Diagnóstico</b> (<i>discovery</i>): se levantan los procesos reales y se miden los datos. En Muebles del Roble, aquí apareció lo que mostró el <a href="https://aaramirez.github.io/sistemas-erp/01-de-las-hojas-al-sistema-unico.html" target="_blank" rel="noopener">capítulo 1</a>: tres hojas que decían tres cosas distintas de las mismas sillas.</span></li><li><span><b>Diseño</b> (<i>design</i>): se decide qué se configura, qué se programa y qué proceso cambia. Es la fase de las decisiones difíciles, como la de si la empresa cambia su manera de trabajar o si cambia el sistema (<a href="https://aaramirez.github.io/sistemas-erp/13-personalizar-sin-romper.html" target="_blank" rel="noopener">capítulo 13</a>).</span></li><li><span><b>Construcción</b> (<i>build</i>): se configura el ERP, se escriben los conectores y se prepara la carga de datos.</span></li><li><span><b>Pruebas</b> (<i>testing</i>): se comprueba que cada pieza funciona, que juntas funcionan, que los usuarios pueden hacer su trabajo y que los datos migran completos.</span></li><li><span><b>Salida en vivo</b> (<i>go-live</i>): el día en que la empresa deja el sistema viejo y opera con el nuevo.</span></li><li><span><b>Estabilización</b> (<i>hypercare</i>, «cuidado intensivo»): las primeras semanas con soporte reforzado, ajustes y la corrección de lo que ningún ensayo mostró.</span></li></ol></div><figure class="fig fig-flujo" id="16-diagrama-1"><div class="lienzo"><svg viewBox="0 0 960 470" style="min-width:900px" role="img" aria-label="Las seis fases de la implantación de Muebles del Roble en un calendario inventado para el curso, de izquierda a derecha. Diagnóstico, en enero y febrero de 2026: se levantan los procesos y se miden las hojas de cálculo. Diseño, en marzo: se decide qué se configura y qué se programa. Construcción, en abril y mayo: se configura el sistema y se escriben los conectores. Pruebas y ensayos de migración, de mayo a junio: pruebas unitarias, integrales y de aceptación con usuarios, y varios ensayos de carga de datos. Salida en vivo, el miércoles 1 de julio de 2026, con los saldos al 30 de junio. Estabilización, de julio a septiembre: soporte reforzado y ajustes. Debajo de cada fase, quién la lleva y qué se entrega. Una banda inferior marca los ensayos de migración como un ciclo que se repite antes de la salida.">
+  <defs><marker id="g161-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g161-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g161-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g161-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker><marker id="g161-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g161-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g161-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+  <rect x="15" y="40" width="145" height="70" rx="10" class="c-fis"/>
+  <text x="87.5" y="71.5" text-anchor="middle" class="t t-b">Diagnóstico</text>
+  <text x="87.5" y="86.5" text-anchor="middle" class="t t-s t-m">ene–feb 2026</text>
+  <rect x="15" y="125" width="145" height="80" rx="10" class="caja"/>
+  <text x="87.5" y="146.5" text-anchor="middle" class="t t-b">Qué pasa</text>
+  <text x="87.5" y="161.5" text-anchor="middle" class="t t-s t-m">Trinidad levanta los</text>
+  <text x="87.5" y="176.5" text-anchor="middle" class="t t-s t-m">procesos; Hernán mide</text>
+  <text x="87.5" y="191.5" text-anchor="middle" class="t t-s t-m">las hojas</text>
+  <line x1="160" y1="75" x2="170" y2="75" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g161-muted)"/>
+  <rect x="170" y="40" width="145" height="70" rx="10" class="c-fis"/>
+  <text x="242.5" y="71.5" text-anchor="middle" class="t t-b">Diseño</text>
+  <text x="242.5" y="86.5" text-anchor="middle" class="t t-s t-m">marzo</text>
+  <rect x="170" y="125" width="145" height="80" rx="10" class="caja"/>
+  <text x="242.5" y="146.5" text-anchor="middle" class="t t-b">Qué pasa</text>
+  <text x="242.5" y="161.5" text-anchor="middle" class="t t-s t-m">qué se configura y</text>
+  <text x="242.5" y="176.5" text-anchor="middle" class="t t-s t-m">qué se programa;</text>
+  <text x="242.5" y="191.5" text-anchor="middle" class="t t-s t-m">lista de brechas</text>
+  <line x1="315" y1="75" x2="325" y2="75" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g161-muted)"/>
+  <rect x="325" y="40" width="145" height="70" rx="10" class="c-tra"/>
+  <text x="397.5" y="71.5" text-anchor="middle" class="t t-b">Construcción</text>
+  <text x="397.5" y="86.5" text-anchor="middle" class="t t-s t-m">abr–may</text>
+  <rect x="325" y="125" width="145" height="80" rx="10" class="caja"/>
+  <text x="397.5" y="146.5" text-anchor="middle" class="t t-b">Qué pasa</text>
+  <text x="397.5" y="161.5" text-anchor="middle" class="t t-s t-m">se configura; Hernán</text>
+  <text x="397.5" y="176.5" text-anchor="middle" class="t t-s t-m">escribe los conectores</text>
+  <text x="397.5" y="191.5" text-anchor="middle" class="t t-s t-m">y la migración</text>
+  <line x1="470" y1="75" x2="480" y2="75" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g161-muted)"/>
+  <rect x="480" y="40" width="145" height="70" rx="10" class="c-tra"/>
+  <text x="552.5" y="71.5" text-anchor="middle" class="t t-b">Pruebas</text>
+  <text x="552.5" y="86.5" text-anchor="middle" class="t t-s t-m">may–jun</text>
+  <rect x="480" y="125" width="145" height="80" rx="10" class="caja"/>
+  <text x="552.5" y="146.5" text-anchor="middle" class="t t-b">Qué pasa</text>
+  <text x="552.5" y="161.5" text-anchor="middle" class="t t-s t-m">unitarias, integrales,</text>
+  <text x="552.5" y="176.5" text-anchor="middle" class="t t-s t-m">aceptación de usuarios</text>
+  <text x="552.5" y="191.5" text-anchor="middle" class="t t-s t-m">y ensayos de carga</text>
+  <line x1="625" y1="75" x2="635" y2="75" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g161-muted)"/>
+  <rect x="635" y="40" width="145" height="70" rx="10" class="c-red"/>
+  <text x="707.5" y="71.5" text-anchor="middle" class="t t-b">Salida en vivo</text>
+  <text x="707.5" y="86.5" text-anchor="middle" class="t t-s t-m">mié 1 jul 2026</text>
+  <rect x="635" y="125" width="145" height="80" rx="10" class="caja"/>
+  <text x="707.5" y="146.5" text-anchor="middle" class="t t-b">Qué pasa</text>
+  <text x="707.5" y="161.5" text-anchor="middle" class="t t-s t-m">saldos al 30 de junio;</text>
+  <text x="707.5" y="176.5" text-anchor="middle" class="t t-s t-m">hojas en solo lectura;</text>
+  <text x="707.5" y="191.5" text-anchor="middle" class="t t-s t-m">plan de vuelta atrás</text>
+  <line x1="780" y1="75" x2="790" y2="75" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g161-muted)"/>
+  <rect x="790" y="40" width="145" height="70" rx="10" class="c-enl"/>
+  <text x="862.5" y="71.5" text-anchor="middle" class="t t-b">Estabilización</text>
+  <text x="862.5" y="86.5" text-anchor="middle" class="t t-s t-m">jul–sep</text>
+  <rect x="790" y="125" width="145" height="80" rx="10" class="caja"/>
+  <text x="862.5" y="146.5" text-anchor="middle" class="t t-b">Qué pasa</text>
+  <text x="862.5" y="161.5" text-anchor="middle" class="t t-s t-m">soporte reforzado,</text>
+  <text x="862.5" y="176.5" text-anchor="middle" class="t t-s t-m">ajustes y la primera</text>
+  <text x="862.5" y="191.5" text-anchor="middle" class="t t-s t-m">mejora continua</text>
+  <text x="480" y="25" text-anchor="middle" class="t t-s t-m">Calendario inventado para el curso: solo la salida en vivo (1-7-2026) es dato de la historia</text>
+  <rect x="450" y="250" width="270" height="50" rx="10" class="c-tra"/>
+  <text x="585" y="270" text-anchor="middle" class="t t-b">Ensayo de migración (se repite)</text>
+  <text x="585" y="288" text-anchor="middle" class="t t-s">cargar, cuadrar, anotar errores, limpiar, otra vez</text>
+  <path d="M720 275 L760 275 L760 235 L480 235 L480 245" class="ln ln-d" fill="none" style="stroke-width:2;stroke:var(--warm)" marker-end="url(#g161-warm)"/>
+  <text x="480" y="330" text-anchor="middle" class="t t-s t-b">Se sale en vivo cuando un ensayo cuadra entero.</text>
+  <rect x="15" y="360" width="930" height="70" rx="10" class="c-red"/>
+  <text x="480.0" y="391.5" text-anchor="middle" class="t t-b">Tres frases que ordenan el proyecto</text>
+  <text x="480.0" y="406.5" text-anchor="middle" class="t t-s t-m">Se migra en ensayos repetidos · se sale en vivo solo cuando los saldos cuadran · el cambio lo hacen las personas, no el software</text>
+</svg></div><figcaption><b>Las fases de la implantación de Muebles del Roble.</b> De izquierda a derecha: diagnóstico, diseño, construcción, pruebas, salida en vivo y estabilización, con quién la lleva y qué se entrega. El calendario es <b>inventado para el curso</b>; solo la salida, el 1 de julio de 2026, es dato de la historia. En el centro, el ciclo del ensayo de migración, que se repite: cargar, cuadrar, anotar los errores, limpiar y volver a cargar, hasta que un ensayo cuadre entero.</figcaption></figure><div class="prose"><p>Los protagonistas son los de siempre: <b>Teodoro</b> patrocina y decide, <b>Hernán Villalobos</b> (administrador del ERP) escribe los conectores y la migración, <b>Trinidad Ugalde</b>, de <b>Implanta Consultores</b>, lleva el diseño funcional, y cada jefe de área, Abigail, Casimiro, Yolanda, Fermín, Wilmer y Fabiola, es dueño de su proceso y prueba lo suyo. Amalia es dueña de los saldos: ella firma que los números del sistema nuevo son los de la contabilidad.</p></div></section>
+<section><h2>Metodologías: cascada, ágil y la implantación por oleadas</h2><div class="prose"><p>La <b>cascada</b> (<i>waterfall</i>) hace las fases una tras otra y cada una termina con un documento que se aprueba antes de pasar a la siguiente. Es predecible y entiende bien los proyectos con una fecha dura, y falla cuando los requisitos cambian a mitad de camino. El <b>ágil</b> (<i>agile</i>) trabaja en ciclos cortos, con una demostración al final de cada uno, y deja corregir el rumbo; falla cuando los usuarios no tienen tiempo de participar o cuando un dato de entrada, como los saldos, no se puede decidir por partes.</p><p>En un ERP casi siempre se mezclan: <b>ágil para configurar y construir</b> (cada área ve su proceso funcionando cada pocas semanas y corrige) y <b>cascada para los datos y la salida</b> (el orden de carga y el día del cambio no se improvisan). La <b>implantación por oleadas</b> (<i>phased rollout</i>) es otra cosa: no es una forma de trabajar el proyecto, sino de repartir el cambio, una sede o una empresa a la vez, de modo que lo aprendido en la primera oleada sirva a la siguiente. Muebles del Roble Sur, la segunda sociedad del <a href="https://aaramirez.github.io/sistemas-erp/11-arquitectura-de-un-erp.html" target="_blank" rel="noopener">capítulo 11</a>, fue en la práctica la segunda oleada: abrió el 1 de octubre de 2026 sobre un sistema que ya estaba en marcha.</p></div></section>
+<section><h2>Migrar datos: maestros, saldos iniciales e historial</h2><div class="prose"><p><b>Migrar</b> (<i>migrate</i>) es llevar los datos del sistema viejo, aquí las hojas de cálculo, al nuevo. Es la parte que más se subestima, y se hace en cuatro verbos: <b>limpiar</b> el origen, <b>mapear</b> cada columna al campo que le toca, <b>cargar</b> y <b>cuadrar</b> (comprobar que lo cargado es lo que había). Hay tres clases de dato y cada una se trata distinto:</p><ul><li><b>Maestros</b> (<i>master data</i>): productos, clientes, proveedores, listas de materiales. Se migran <b>completos y limpios</b>: ya vimos en el <a href="https://aaramirez.github.io/sistemas-erp/02-datos-maestros.html" target="_blank" rel="noopener">capítulo 2</a> que un maestro sucio contamina cada documento. La limpieza de los duplicados de <code>clientes_viejo.csv</code> se hizo antes de cargar.</li><li><b>Saldos iniciales</b> (<i>opening balances</i>): cuánto había en cada producto, cuánto debía cada cliente, cuánto se le debía a cada proveedor y cuánto había en el banco <b>al día del corte</b>, el 30 de junio de 2026. Son lo mínimo que el sistema nuevo necesita para operar el primer día.</li><li><b>Historial</b> (<i>history</i>): lo que pasó antes. Aquí hay una decisión y la de Muebles del Roble fue <b>no migrarlo</b>: las ventas, compras y movimientos de enero a junio son pedidos que ya se entregaron y se cobraron; cargarlos como documentos obligaría a inventar entregas y facturas que duplicarían los saldos. Se quedaron en las hojas, en solo lectura, para consultar. Migrar el historial cuesta mucho y rara vez se necesita; cuando sí, se carga como un dato de consulta, no como documentos vivos.</li></ul><h3>El orden: las dependencias mandan</h3><p>Cada dato apunta a otros: un producto apunta a su categoría; la tarifa de un proveedor, a un producto y a un tercero; un saldo de inventario, a un producto, a un almacén y a una cuenta. <b>No se puede cargar un dato antes de aquello a lo que apunta.</b> El orden de Muebles del Roble sale directo de esas dependencias.</p></div><figure class="fig fig-esquema" id="16-diagrama-2"><div class="lienzo"><svg viewBox="0 0 960 560" style="min-width:900px" role="img" aria-label="El orden de la migración de Muebles del Roble como un grafo de dependencias, de izquierda a derecha. Primero los módulos instalados y el plan de cuentas, que viene con la localización y trae 64 cuentas. De ahí salen las categorías de producto, 10 filas, y los terceros, 186 filas. De las categorías salen los productos, 69 filas. De los productos salen las listas de materiales de los 9 productos fabricados, las tarifas de proveedor, 58 filas, que también dependen de los terceros, y los saldos de inventario, 57 productos, que dependen además del almacén con sus ubicaciones, un solo almacén que no depende de nada, y de las listas, porque el costo estándar de lo fabricado sale de ellas. De los terceros salen las facturas abiertas de 6 clientes y 3 proveedores. Estas, con el saldo del banco, dan el asiento de apertura. Al final, el informe de cuadre compara todo con las hojas.">
+  <defs><marker id="g162-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g162-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g162-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g162-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker><marker id="g162-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g162-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g162-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+  <rect x="15" y="245" width="160" height="70" rx="10" class="c-fis"/>
+  <text x="95.0" y="276.5" text-anchor="middle" class="t t-b">Plan de cuentas</text>
+  <text x="95.0" y="291.5" text-anchor="middle" class="t t-s t-m">64 cuentas (localización)</text>
+  <rect x="205" y="110" width="160" height="70" rx="10" class="c-red"/>
+  <text x="285.0" y="141.5" text-anchor="middle" class="t t-b">Categorías</text>
+  <text x="285.0" y="156.5" text-anchor="middle" class="t t-s t-m">10 filas</text>
+  <rect x="205" y="380" width="160" height="70" rx="10" class="c-red"/>
+  <text x="285.0" y="411.5" text-anchor="middle" class="t t-b">Terceros</text>
+  <text x="285.0" y="426.5" text-anchor="middle" class="t t-s t-m">186 filas (171 + 15)</text>
+  <rect x="395" y="110" width="160" height="70" rx="10" class="c-red"/>
+  <text x="475.0" y="141.5" text-anchor="middle" class="t t-b">Productos</text>
+  <text x="475.0" y="156.5" text-anchor="middle" class="t t-s t-m">69 filas</text>
+  <rect x="395" y="245" width="150" height="70" rx="10" class="c-tra"/>
+  <text x="470.0" y="276.5" text-anchor="middle" class="t t-b">Almacén y</text>
+  <text x="470.0" y="291.5" text-anchor="middle" class="t t-b">ubicaciones</text>
+  <text x="470.0" y="306.5" text-anchor="middle" class="t t-s t-m">1 almacén principal</text>
+  <line x1="545" y1="280" x2="585" y2="297" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g162-muted)"/>
+  <rect x="395" y="380" width="160" height="70" rx="10" class="c-tra"/>
+  <text x="475.0" y="411.5" text-anchor="middle" class="t t-b">Facturas abiertas</text>
+  <text x="475.0" y="426.5" text-anchor="middle" class="t t-s t-m">6 clientes, 3 proveedores</text>
+  <rect x="585" y="30" width="160" height="70" rx="10" class="c-red"/>
+  <text x="665.0" y="61.5" text-anchor="middle" class="t t-b">Listas de materiales</text>
+  <text x="665.0" y="76.5" text-anchor="middle" class="t t-s t-m">9 productos fabricados</text>
+  <rect x="585" y="150" width="160" height="70" rx="10" class="c-red"/>
+  <text x="665.0" y="181.5" text-anchor="middle" class="t t-b">Tarifas de proveedor</text>
+  <text x="665.0" y="196.5" text-anchor="middle" class="t t-s t-m">58 filas</text>
+  <rect x="585" y="270" width="160" height="70" rx="10" class="c-tra"/>
+  <text x="665.0" y="301.5" text-anchor="middle" class="t t-b">Saldos de inventario</text>
+  <text x="665.0" y="316.5" text-anchor="middle" class="t t-s t-m">57 productos, 15.111 u</text>
+  <rect x="585" y="450" width="160" height="70" rx="10" class="c-tra"/>
+  <text x="665.0" y="481.5" text-anchor="middle" class="t t-b">Banco</text>
+  <text x="665.0" y="496.5" text-anchor="middle" class="t t-s t-m">1 saldo: 230.000,00</text>
+  <rect x="775" y="380" width="160" height="70" rx="10" class="c-tra"/>
+  <text x="855.0" y="411.5" text-anchor="middle" class="t t-b">Asiento de apertura</text>
+  <text x="855.0" y="426.5" text-anchor="middle" class="t t-s t-m">ban + cobrar - pagar = capital</text>
+  <rect x="775" y="230" width="160" height="70" rx="10" class="c-enl"/>
+  <text x="855.0" y="261.5" text-anchor="middle" class="t t-b">Informe de cuadre</text>
+  <text x="855.0" y="276.5" text-anchor="middle" class="t t-s t-m">las hojas contra el sistema</text>
+  <line x1="175" y1="270" x2="205" y2="145" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g162-muted)"/>
+  <line x1="175" y1="290" x2="205" y2="405" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g162-muted)"/>
+  <line x1="365" y1="145" x2="395" y2="145" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g162-muted)"/>
+  <line x1="555" y1="125" x2="585" y2="70" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g162-muted)"/>
+  <line x1="555" y1="145" x2="585" y2="175" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g162-muted)"/>
+  <line x1="555" y1="165" x2="585" y2="290" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g162-muted)"/>
+  <line x1="365" y1="400" x2="395" y2="410" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g162-muted)"/>
+  <path d="M285 380 L285 330 L560 330 L560 190 L585 190" class="ln" fill="none" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g162-muted)"/>
+  <path d="M745 65 L762 65 L762 292 L745 292" class="ln ln-d" fill="none" style="stroke-width:2;stroke:var(--warm)" marker-end="url(#g162-warm)"/>
+  <line x1="555" y1="420" x2="775" y2="415" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g162-muted)"/>
+  <line x1="745" y1="485" x2="775" y2="435" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g162-muted)"/>
+  <line x1="745" y1="305" x2="775" y2="265" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g162-muted)"/>
+  <line x1="855" y1="380" x2="855" y2="300" class="ln" style="stroke-width:2;stroke:var(--c-enl)" marker-end="url(#g162-enl)"/>
+  <text x="480" y="540" text-anchor="middle" class="t t-s t-m">Línea punteada: el costo estándar de lo fabricado sale de su lista de materiales, así que va antes de los saldos.</text>
+</svg></div><figcaption><b>El orden de la migración de Muebles del Roble.</b> Un grafo de izquierda a derecha. Primero los módulos instalados y el plan de cuentas (64 cuentas, que vienen con la localización). Luego las categorías (10 filas) y los terceros (186). De las categorías salen los productos (69); de los productos, las listas de materiales (9 productos fabricados), las tarifas de proveedor (58, que también dependen de los terceros) y los saldos de inventario (57 productos), que además dependen del almacén y sus ubicaciones (un almacén principal, que no depende de nada). La línea punteada dice que las listas van antes de los saldos, porque el costo estándar de lo fabricado sale de ellas. De los terceros salen las facturas abiertas (6 de clientes, 3 de proveedores) y de estas y del banco, el asiento de apertura. Al final, el informe de cuadre.</figcaption></figure><div class="lab" id="16-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Plan de migración</h3></div><p class="hint">Elige el orden de carga de las entidades de Muebles del Roble y mira qué cargas fallan porque todavía no existe aquello a lo que apuntan. Prueba también migrar el historial de ventas y mira por qué sobra.</p><style>
+[id="16-lab-1"] .e16a-par{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:700px){[id="16-lab-1"] .e16a-par{grid-template-columns:minmax(0,1fr)}}
+[id="16-lab-1"] .e16a-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;display:grid;gap:6px;align-content:start;min-width:0}
+[id="16-lab-1"] .e16a-caja h4{margin:0;font:700 .72rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="16-lab-1"] .e16a-b{display:grid;gap:5px}
+[id="16-lab-1"] .e16a-b button{text-align:left;border:1.5px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);padding:6px 9px;font:600 .84rem var(--f-display);cursor:pointer;display:grid;gap:1px}
+[id="16-lab-1"] .e16a-b button small{font:500 .74rem var(--f-mono);color:var(--muted)}
+[id="16-lab-1"] .e16a-b button[disabled]{opacity:.4;cursor:default}
+[id="16-lab-1"] .e16a-p{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;border:1.5px solid var(--line);border-radius:8px;padding:6px 9px;font:500 .84rem var(--f-display);background:var(--paper)}
+[id="16-lab-1"] .e16a-p b{font-family:var(--f-mono)}
+[id="16-lab-1"] .e16a-p small{grid-column:2;font:500 .76rem var(--f-mono);color:var(--muted)}
+[id="16-lab-1"] .e16a-p.ok{border-color:var(--good);background:var(--good-soft)}
+[id="16-lab-1"] .e16a-p.mal{border-color:var(--warm);background:var(--warm-soft)}
+[id="16-lab-1"] .e16a-p.mal small{color:var(--warm)}
+[id="16-lab-1"] .e16a-p.pend{opacity:.55;border-style:dashed}
+[id="16-lab-1"] .e16a-vacio{color:var(--muted);font:italic .82rem var(--f-display)}
+</style>
+<div class="btns">
+  <button class="primary" id="e16a-run" type="button">Cargar en este orden</button>
+  <button id="e16a-ok" type="button">Poner el orden correcto</button>
+  <button id="e16a-quitar" type="button">Quitar el último</button>
+  <button id="e16a-res" type="button">Reiniciar</button>
+</div>
+<div class="e16a-par">
+  <div class="e16a-caja"><h4>Por cargar: toca uno para agregarlo al orden</h4><div class="e16a-b" id="e16a-lista"></div></div>
+  <div class="e16a-caja"><h4>Tu orden de carga</h4><div class="e16a-b" id="e16a-orden" aria-live="polite"></div></div>
+</div>
+<div class="readout texto" aria-live="polite" id="e16a-out"></div>
+<p class="hint">Son las entidades que carga el programa de la práctica sobre una base vacía (con sus módulos instalados). Las cifras son las de las hojas de Muebles del Roble: 10 categorías, 69 productos, 186 terceros, 58 tarifas, 9 listas de materiales, 57 saldos de inventario, 6 facturas de clientes y 3 de proveedores. Los mensajes de falla imitan los del importador del proyecto. Tocar es suficiente; no hace falta arrastrar.</p></div><div class="prose"><p><i>Esta sección tiene código; si no programas, lee el párrafo siguiente y salta a la práctica.</i> El programa de la práctica carga cada maestro con el mismo importador que usa <code>python -m erp.importar</code>, en el orden de las dependencias y contando, por archivo, filas leídas, creadas y rechazadas:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">MAESTRO_EN_ORDEN = [("producto.categoria", "categorias.csv"), ("producto.producto", "productos.csv"),</span>
+<span class="ln">                    ("base.tercero", "terceros.csv"), ("compras.tarifa", "tarifas_proveedor.csv")]</span>
+<span class="ln"></span>
+<span class="ln">def cargar_maestros(env, orden):</span>
+<span class="ln">    resultado = {}</span>
+<span class="ln">    for modelo, archivo in orden:</span>
+<span class="ln">        r = importar_csv(env, modelo, MAESTROS / archivo)</span>
+<span class="ln">        resultado[archivo] = (contar_filas(MAESTROS / archivo), r.creados, r.rechazos)</span>
+<span class="ln">        env.base.commit()</span>
+<span class="ln">    return resultado</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><h3>Cuadrar: contra las hojas, no contra el sistema</h3><p>Una carga que no dio errores no es una carga correcta. El <b>informe de cuadre</b> (<i>reconciliation report</i>) compara cada total del sistema nuevo con el del origen: filas leídas contra filas creadas, unidades y valor del inventario por producto, cuentas por cobrar, cuentas por pagar y banco. Y hay una trampa que conviene entender de entrada: <b>los controles que miran solo por dentro del sistema no descubren una carga incompleta.</b> El asiento de apertura se arma con lo que se cargó, así que siempre balancea: si falta un producto, falta en el inventario y también en la contabilidad, y el debe sigue igual al haber. Solo la comparación con las hojas, que son la fuente, lo descubre.</p></div><figure class="fig fig-comparacion" id="16-diagrama-4"><div class="lienzo"><svg viewBox="0 0 960 540" style="min-width:900px" role="img" aria-label="El cuadre de saldos de Muebles del Roble: lo que dicen las hojas contra lo que quedó en el sistema nuevo. Cuatro maestros: 10 categorías, 69 productos, 186 terceros y 58 tarifas, todas las filas creadas. Inventario: 57 productos, 15.111 unidades y 34.575,80 en las hojas, igual por movimientos y por las cuentas de inventario. Cuentas por cobrar: 6 facturas por 18.380,00. Cuentas por pagar: 3 facturas por 9.550,00. Banco: 230.000,00. Controles internos: todo el debe contra todo el haber, 282.955,80 de cada lado, y activos menos pasivos contra patrimonio, 273.405,80. Un mensaje final advierte que los controles internos solos no bastan: con un código mal escrito en las hojas, el sistema cuadra por dentro pero le falta saldo contra las hojas.">
+  <defs><marker id="g164-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g164-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g164-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g164-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker><marker id="g164-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g164-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g164-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+  <text x="190" y="28" text-anchor="middle" class="t t-b">Las hojas (origen)</text>
+  <text x="480" y="28" text-anchor="middle" class="t t-b">control</text>
+  <text x="770" y="28" text-anchor="middle" class="t t-b">El sistema nuevo (destino)</text>
+  <rect x="15" y="45" width="330" height="46" rx="10" class="c-fis"/>
+  <text x="180.0" y="72.0" text-anchor="middle" class="t t-b">Maestros: 10 + 69 + 186 + 58 filas</text>
+  <rect x="375" y="45" width="190" height="46" rx="10" class="caja"/>
+  <text x="470.0" y="72.0" text-anchor="middle" class="t t-b">filas leídas = filas creadas</text>
+  <rect x="595" y="45" width="350" height="46" rx="10" class="c-enl"/>
+  <text x="770.0" y="72.0" text-anchor="middle" class="t t-b">10 + 69 + 186 + 58 creadas</text>
+  <line x1="345" y1="68" x2="375" y2="68" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g164-muted)"/>
+  <line x1="565" y1="68" x2="595" y2="68" class="ln" style="stroke-width:2;stroke:var(--c-enl)" marker-end="url(#g164-enl)"/>
+  <rect x="15" y="103" width="330" height="46" rx="10" class="c-fis"/>
+  <text x="180.0" y="130.0" text-anchor="middle" class="t t-b">Inventario: 57 productos, 15.111 u</text>
+  <rect x="375" y="103" width="190" height="46" rx="10" class="caja"/>
+  <text x="470.0" y="130.0" text-anchor="middle" class="t t-b">unidades y valor</text>
+  <rect x="595" y="103" width="350" height="46" rx="10" class="c-enl"/>
+  <text x="770.0" y="130.0" text-anchor="middle" class="t t-b">15.111 u · 34.575,80 en 1405+1410+1412+1420</text>
+  <line x1="345" y1="126" x2="375" y2="126" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g164-muted)"/>
+  <line x1="565" y1="126" x2="595" y2="126" class="ln" style="stroke-width:2;stroke:var(--c-enl)" marker-end="url(#g164-enl)"/>
+  <rect x="15" y="161" width="330" height="46" rx="10" class="c-fis"/>
+  <text x="180.0" y="188.0" text-anchor="middle" class="t t-b">Clientes: 6 facturas, 18.380,00</text>
+  <rect x="375" y="161" width="190" height="46" rx="10" class="caja"/>
+  <text x="470.0" y="188.0" text-anchor="middle" class="t t-b">contra 1205 Clientes</text>
+  <rect x="595" y="161" width="350" height="46" rx="10" class="c-enl"/>
+  <text x="770.0" y="188.0" text-anchor="middle" class="t t-b">18.380,00</text>
+  <line x1="345" y1="184" x2="375" y2="184" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g164-muted)"/>
+  <line x1="565" y1="184" x2="595" y2="184" class="ln" style="stroke-width:2;stroke:var(--c-enl)" marker-end="url(#g164-enl)"/>
+  <rect x="15" y="219" width="330" height="46" rx="10" class="c-fis"/>
+  <text x="180.0" y="246.0" text-anchor="middle" class="t t-b">Proveedores: 3 facturas, 9.550,00</text>
+  <rect x="375" y="219" width="190" height="46" rx="10" class="caja"/>
+  <text x="470.0" y="246.0" text-anchor="middle" class="t t-b">contra 2205 Proveedores</text>
+  <rect x="595" y="219" width="350" height="46" rx="10" class="c-enl"/>
+  <text x="770.0" y="246.0" text-anchor="middle" class="t t-b">9.550,00</text>
+  <line x1="345" y1="242" x2="375" y2="242" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g164-muted)"/>
+  <line x1="565" y1="242" x2="595" y2="242" class="ln" style="stroke-width:2;stroke:var(--c-enl)" marker-end="url(#g164-enl)"/>
+  <rect x="15" y="277" width="330" height="46" rx="10" class="c-fis"/>
+  <text x="180.0" y="304.0" text-anchor="middle" class="t t-b">Banco: 1 cuenta, 230.000,00</text>
+  <rect x="375" y="277" width="190" height="46" rx="10" class="caja"/>
+  <text x="470.0" y="304.0" text-anchor="middle" class="t t-b">contra 1105 Caja y bancos</text>
+  <rect x="595" y="277" width="350" height="46" rx="10" class="c-enl"/>
+  <text x="770.0" y="304.0" text-anchor="middle" class="t t-b">230.000,00</text>
+  <line x1="345" y1="300" x2="375" y2="300" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g164-muted)"/>
+  <line x1="565" y1="300" x2="595" y2="300" class="ln" style="stroke-width:2;stroke:var(--c-enl)" marker-end="url(#g164-enl)"/>
+  <rect x="15" y="345" width="930" height="60" rx="10" class="c-tra"/>
+  <text x="480.0" y="371.5" text-anchor="middle" class="t t-b">Controles internos del sistema (no comparan con las hojas)</text>
+  <text x="480.0" y="386.5" text-anchor="middle" class="t t-s t-m">todo el debe = todo el haber: 282.955,80 · activos - pasivos = patrimonio: 273.405,80</text>
+  <rect x="15" y="425" width="930" height="60" rx="10" class="c-apl"/>
+  <text x="480.0" y="451.5" text-anchor="middle" class="t t-b">Pero: un código mal escrito en las hojas deja los controles internos en verde</text>
+  <text x="480.0" y="466.5" text-anchor="middle" class="t t-s t-m">solo la comparación con las hojas descubre lo que falta (en el ensayo, MAD-002: 5.040,00)</text>
+</svg></div><figcaption><b>El cuadre de saldos de Muebles del Roble.</b> A la izquierda lo que dicen las hojas, a la derecha lo que quedó en el sistema, y en el centro el control de cada fila: 10 + 69 + 186 + 58 filas de maestros; 57 productos, 15.111 unidades y 34.575,80 de inventario; 6 facturas de clientes por 18.380,00; 3 de proveedores por 9.550,00; y 230.000,00 en el banco. Debajo, los controles internos (el debe igual al haber, 282.955,80; los activos menos los pasivos igual al patrimonio), con la advertencia de que cuadran siempre, incluso con una carga incompleta.</figcaption></figure><div class="lab" id="16-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Cuadre de saldos</h3></div><p class="hint">Introduce una falla en la carga (un código mal escrito, una factura repetida, un proveedor olvidado, un cero de menos en el banco, las listas de materiales sin cargar) y mira qué controles se ponen en rojo. Después mira solo los controles internos del sistema y compruébalo: siguen en verde con la carga mal hecha.</p><style>
+[id="16-lab-2"] .e16b-sw{overflow-x:auto}
+[id="16-lab-2"] .e16b-tab{width:100%;border-collapse:collapse;font:500 .84rem var(--f-display);min-width:520px}
+[id="16-lab-2"] .e16b-tab th,[id="16-lab-2"] .e16b-tab td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:right}
+[id="16-lab-2"] .e16b-tab th:first-child,[id="16-lab-2"] .e16b-tab td:first-child{text-align:left}
+[id="16-lab-2"] .e16b-tab th{font:700 .74rem var(--f-display);color:var(--muted)}
+[id="16-lab-2"] .e16b-tab td.ok{color:var(--good);font-weight:700;text-align:center}
+[id="16-lab-2"] .e16b-tab td.mal{color:var(--warm);font-weight:700;text-align:center}
+[id="16-lab-2"] .e16b-tab tr.mal td{background:var(--warm-soft)}
+[id="16-lab-2"] .e16b-tab tr.int td:first-child{font-style:italic}
+[id="16-lab-2"] .e16b-chk{display:flex;gap:8px;align-items:center;font:500 .86rem var(--f-display)}
+</style>
+<div class="opciones">
+  <label>Qué salió mal en la carga<select id="e16b-err" aria-label="Error que se introduce en la carga">
+    <option value="0">Nada: la carga salió bien</option>
+    <option value="1">Un código mal escrito en las hojas (MAD-0O2 en vez de MAD-002)</option>
+    <option value="2">Una factura de cliente cargada dos veces (Decoraciones Lumen, 1.350,00)</option>
+    <option value="3">Un proveedor sin cargar (Herrajes Andinos, 1.950,00)</option>
+    <option value="4">Un cero de menos en el banco (23.000,00 en vez de 230.000,00)</option>
+    <option value="5">Se olvidaron las listas de materiales</option>
+  </select></label>
+  <label class="e16b-chk"><input type="checkbox" id="e16b-int"> Mirar solo los controles internos del sistema (sin comparar con las hojas)</label>
+</div>
+<div class="e16b-sw"><table class="e16b-tab" id="e16b-tab"></table></div>
+<div class="readout texto" aria-live="polite" id="e16b-out"></div>
+<p class="hint">Las cifras de las hojas y del sistema con la carga correcta son las reales de <code>python -m cap16.migrar</code>. El código mal escrito y las listas olvidadas se pueden reproducir con <code>--con-error</code> y <code>--sin-listas</code>; las otras tres fallas son <b>hipotéticas</b> y se calculan aquí con la misma lógica (el asiento de apertura se arma con lo que se cargó, y por eso los controles internos siempre cuadran). Los controles en cursiva solo miran el sistema por dentro; los demás comparan con las hojas.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Migrar las hojas de Muebles del Roble a una base vacía</h3></div><p>Vas a cargar maestros y saldos al 30 de junio de 2026 en una base vacía, solo con los módulos instalados, y a leer el informe de cuadre. Necesitas el proyecto <code>erp-ejemplo</code> con su entorno virtual (el <a href="https://aaramirez.github.io/sistemas-erp/01-de-las-hojas-al-sistema-unico.html" target="_blank" rel="noopener">capítulo 1</a> y el <code>README.md</code> lo explican); no necesitas la base <code>erp.db</code>, porque el programa crea una propia, <code>migracion.db</code>, y la borra y vuelve a crear cada vez. Queda en la raíz del proyecto (o junto a la base de <code>ERP_DB</code>, si la definiste) y se puede borrar al terminar. Desde la raíz del proyecto:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>python -m cap16.migrar</code><button type="button" class="copiar">Copiar</button></div></div></div><p>El programa instala los módulos, carga las categorías, los productos, los terceros, las tarifas y las listas de materiales, carga los saldos de las hojas (<code>hojas/saldos_al_2026_06_30.csv</code>) y escribe el informe. Después, rompe la carga de tres maneras distintas y mira qué avisa cada una:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>python -m cap16.migrar --desordenado</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m cap16.migrar --con-error</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m cap16.migrar --sin-listas</code><button type="button" class="copiar">Copiar</button></div></div></div><p>La primera intenta cargar los productos antes que sus categorías; la segunda escribe mal un código (<code>MAD-0O2</code> con la letra O en lugar de <code>MAD-002</code>); la tercera se olvida de las listas de materiales.</p><p><b>Qué observar:</b> en la primera corrida, la línea <code>RESULTADO: todo cuadra</code> y doce controles en <code>[OK]</code>, entre ellos <code>inventario, valor por movimientos: hojas 34,575.80; sistema 34,575.80</code>. Con <code>--desordenado</code>, el ensayo rechaza 69 filas con «categoría 'Maderas y tableros' no existe» (y después carga todo en el orden correcto). Con <code>--con-error</code>, la carga avisa que <code>MAD-0O2</code> no existe, <b>pero ese aviso se pierde entre otras líneas</b>: lo que de verdad lo descubre es el cuadre, que marca <code>NO CUADRA</code> en unidades (-120), en valor por movimientos y en cuentas (-5,040.00) y nombra el producto; fíjate en que los dos controles de abajo, «debe contra haber» y «activos menos pasivos contra patrimonio», siguen en <code>[OK]</code>. Con <code>--sin-listas</code>, el valor del inventario queda 7,226.90 por debajo, porque los productos fabricados valen cero sin su lista de materiales: sin el cuadre, nadie habría notado que el costo de los muebles terminados no se cargó.</p></div></section>
+<section><h2>Pruebas: unitarias, integrales, de aceptación y ensayos de migración</h2><div class="prose"><p>Una implantación se prueba en cuatro capas, de lo más chico a lo más grande:</p><ul><li><b>Pruebas unitarias</b> (<i>unit tests</i>): comprueban una pieza sola, como una regla de aprobación o un conector. Son las que escribe Hernán y las que el <a href="https://aaramirez.github.io/sistemas-erp/12-construir-un-modulo.html" target="_blank" rel="noopener">capítulo 12</a> muestra para un módulo.</li><li><b>Pruebas integrales</b> (<i>integration tests</i>): comprueban que las piezas funcionan juntas, de punta a punta: confirmar un pedido, ver bajar el inventario, ver el asiento. En Muebles del Roble son los casos de los capítulos 3 a 9 corridos como un solo flujo.</li><li><b>Pruebas de aceptación de usuarios</b> (<i>user acceptance testing</i>, UAT): las hacen los futuros usuarios con sus propios casos, no el equipo del proyecto. Si Casimiro no puede hacer una recepción parcial a su manera, el sistema no está aceptado, aunque pase todas las pruebas técnicas.</li><li><b>Ensayos de migración</b> (<i>migration rehearsals</i>): se corre la carga completa, de cero, las veces que haga falta, hasta que el cuadre dé verde. Cada ensayo descubre datos sucios que el anterior no mostró, y el último se hace con el tiempo cronometrado, para saber cuánto dura la carga real.</li></ul><p>Una regla vale para las cuatro: las pruebas corren sobre una <b>copia</b> de los datos, nunca sobre el sistema vivo, y se repiten cada vez que algo cambia.</p></div></section>
+<section><h2>La salida en vivo: de una vez, por fases o en paralelo, y la vuelta atrás</h2><div class="prose"><p>La <b>salida en vivo</b> (<i>go-live</i> o <i>cutover</i>) es el día en que la empresa cambia de sistema. Hay cuatro maneras de hacerlo y se eligen según el riesgo que la empresa tolera:</p></div><figure class="fig fig-comparacion" id="16-diagrama-3"><div class="lienzo"><svg viewBox="0 0 960 520" style="min-width:900px" role="img" aria-label="Cuatro maneras de salir en vivo, comparadas en cuatro filas. Todo de una vez: un solo día se cambia todo; mayor riesgo y vuelta atrás difícil; sirve para empresas pequeñas con procesos simples; es lo que hizo Muebles del Roble el 1 de julio de 2026. Por fases: módulo a módulo, por ejemplo primero finanzas y después inventario; menor riesgo por paso pero meses de convivir con dos sistemas y puentes entre ellos. Por oleadas: sede por sede o empresa por empresa; lo aprendido en la primera oleada se aplica a la siguiente; Muebles del Roble Sur abrió después, el 1 de octubre de 2026, ya sobre el sistema. En paralelo: los dos sistemas funcionan a la vez durante un tiempo y se comparan; da la mayor seguridad pero obliga a cargar todo dos veces y agota a la gente.">
+  <defs><marker id="g163-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g163-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g163-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g163-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker><marker id="g163-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g163-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g163-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+  <rect x="130" y="20" width="195" height="44" rx="10" class="c-enl"/>
+  <text x="227.5" y="46.0" text-anchor="middle" class="t t-b">Todo de una vez</text>
+  <rect x="335" y="20" width="195" height="44" rx="10" class="c-red"/>
+  <text x="432.5" y="46.0" text-anchor="middle" class="t t-b">Por fases</text>
+  <rect x="540" y="20" width="195" height="44" rx="10" class="c-tra"/>
+  <text x="637.5" y="46.0" text-anchor="middle" class="t t-b">Por oleadas</text>
+  <rect x="745" y="20" width="195" height="44" rx="10" class="c-fis"/>
+  <text x="842.5" y="46.0" text-anchor="middle" class="t t-b">En paralelo</text>
+  <text x="15" y="120" text-anchor="start" class="t t-b">Qué es</text>
+  <rect x="130" y="80" width="195" height="80" rx="10" class="caja"/>
+  <text x="227.5" y="116.5" text-anchor="middle" class="t t-b">un día se cambia</text>
+  <text x="227.5" y="131.5" text-anchor="middle" class="t t-s t-m">todo</text>
+  <rect x="335" y="80" width="195" height="80" rx="10" class="caja"/>
+  <text x="432.5" y="109.0" text-anchor="middle" class="t t-b">módulo a módulo:</text>
+  <text x="432.5" y="124.0" text-anchor="middle" class="t t-s t-m">primero finanzas,</text>
+  <text x="432.5" y="139.0" text-anchor="middle" class="t t-s t-m">luego inventario</text>
+  <rect x="540" y="80" width="195" height="80" rx="10" class="caja"/>
+  <text x="637.5" y="116.5" text-anchor="middle" class="t t-b">sede por sede o</text>
+  <text x="637.5" y="131.5" text-anchor="middle" class="t t-s t-m">empresa por empresa</text>
+  <rect x="745" y="80" width="195" height="80" rx="10" class="caja"/>
+  <text x="842.5" y="109.0" text-anchor="middle" class="t t-b">los dos sistemas</text>
+  <text x="842.5" y="124.0" text-anchor="middle" class="t t-s t-m">corren a la vez y</text>
+  <text x="842.5" y="139.0" text-anchor="middle" class="t t-s t-m">se comparan</text>
+  <text x="15" y="212" text-anchor="start" class="t t-b">Riesgo</text>
+  <rect x="130" y="172" width="195" height="80" rx="10" class="caja"/>
+  <text x="227.5" y="216.0" text-anchor="middle" class="t t-b">alto: todo junto</text>
+  <rect x="335" y="172" width="195" height="80" rx="10" class="caja"/>
+  <text x="432.5" y="201.0" text-anchor="middle" class="t t-b">medio por paso;</text>
+  <text x="432.5" y="216.0" text-anchor="middle" class="t t-s t-m">mucho tiempo con</text>
+  <text x="432.5" y="231.0" text-anchor="middle" class="t t-s t-m">dos sistemas</text>
+  <rect x="540" y="172" width="195" height="80" rx="10" class="caja"/>
+  <text x="637.5" y="208.5" text-anchor="middle" class="t t-b">medio: la primera</text>
+  <text x="637.5" y="223.5" text-anchor="middle" class="t t-s t-m">oleada aprende</text>
+  <rect x="745" y="172" width="195" height="80" rx="10" class="caja"/>
+  <text x="842.5" y="208.5" text-anchor="middle" class="t t-b">bajo en datos,</text>
+  <text x="842.5" y="223.5" text-anchor="middle" class="t t-s t-m">alto en cansancio</text>
+  <text x="15" y="304" text-anchor="start" class="t t-b">Vuelta atrás</text>
+  <rect x="130" y="264" width="195" height="80" rx="10" class="caja"/>
+  <text x="227.5" y="300.5" text-anchor="middle" class="t t-b">difícil: hay que</text>
+  <text x="227.5" y="315.5" text-anchor="middle" class="t t-s t-m">planearla</text>
+  <rect x="335" y="264" width="195" height="80" rx="10" class="caja"/>
+  <text x="432.5" y="308.0" text-anchor="middle" class="t t-b">por módulo</text>
+  <rect x="540" y="264" width="195" height="80" rx="10" class="caja"/>
+  <text x="637.5" y="308.0" text-anchor="middle" class="t t-b">por oleada</text>
+  <rect x="745" y="264" width="195" height="80" rx="10" class="caja"/>
+  <text x="842.5" y="300.5" text-anchor="middle" class="t t-b">fácil: el viejo</text>
+  <text x="842.5" y="315.5" text-anchor="middle" class="t t-s t-m">sigue vivo</text>
+  <text x="15" y="396" text-anchor="start" class="t t-b">Cuándo</text>
+  <rect x="130" y="356" width="195" height="80" rx="10" class="caja"/>
+  <text x="227.5" y="392.5" text-anchor="middle" class="t t-b">empresa chica,</text>
+  <text x="227.5" y="407.5" text-anchor="middle" class="t t-s t-m">procesos simples</text>
+  <rect x="335" y="356" width="195" height="80" rx="10" class="caja"/>
+  <text x="432.5" y="392.5" text-anchor="middle" class="t t-b">empresa grande,</text>
+  <text x="432.5" y="407.5" text-anchor="middle" class="t t-s t-m">módulos separables</text>
+  <rect x="540" y="356" width="195" height="80" rx="10" class="caja"/>
+  <text x="637.5" y="392.5" text-anchor="middle" class="t t-b">varias sedes o</text>
+  <text x="637.5" y="407.5" text-anchor="middle" class="t t-s t-m">sociedades parecidas</text>
+  <rect x="745" y="356" width="195" height="80" rx="10" class="caja"/>
+  <text x="842.5" y="392.5" text-anchor="middle" class="t t-b">datos críticos:</text>
+  <text x="842.5" y="407.5" text-anchor="middle" class="t t-s t-m">bancos, salud</text>
+  <text x="480" y="470" text-anchor="middle" class="t t-s t-b">Muebles del Roble: todo de una vez el 1-7-2026, con las hojas en solo lectura; la segunda empresa (Sur) entró después como una oleada.</text>
+  <text x="480" y="495" text-anchor="middle" class="t t-s t-m">No hay una mejor: se elige según el riesgo que la empresa puede tolerar y la gente que tiene para el cambio.</text>
+</svg></div><figcaption><b>Cuatro maneras de salir en vivo.</b> Todo de una vez, por fases, por oleadas y en paralelo, comparadas en qué son, qué riesgo tienen, cómo se vuelve atrás y cuándo conviene cada una. Muebles del Roble salió de una vez el 1 de julio de 2026, con las hojas en solo lectura, y la segunda empresa entró después como una oleada.</figcaption></figure><div class="prose"><ul><li><b>Todo de una vez</b> (<i>big bang</i>): un día se cambia todo. Es rápido y limpio, pero el riesgo se concentra en ese día. Conviene a una empresa pequeña con procesos simples.</li><li><b>Por fases</b> (<i>phased</i>): módulo por módulo (primero finanzas, después inventario, y así). Reparte el riesgo, pero exige meses de convivencia con dos sistemas y puentes entre ellos.</li><li><b>Por oleadas</b> (<i>wave</i>): sede por sede o sociedad por sociedad.</li><li><b>En paralelo</b> (<i>parallel run</i>): los dos sistemas operan a la vez durante un tiempo y se comparan. Es lo que da más seguridad y cuesta más: todo se registra dos veces y la gente se cansa.</li></ul><p>Muebles del Roble eligió salir de una vez, por una razón concreta: tiene 32 empleados y un proceso de punta a punta que no se puede partir sin volver a las hojas para la mitad de la operación. Para compensar el riesgo, ensayó la migración varias veces, dejó las tres hojas congeladas al 30 de junio y fijó antes un <b>plan de vuelta atrás</b> (<i>rollback plan</i>): si el cuadre del primer día no coincidía con las hojas, o si el almacén no podía entregar un pedido, se volvía a las hojas ese mismo día y se arreglaba en el ensayo siguiente. Un plan de vuelta atrás se escribe antes de la salida, con un criterio claro de cuándo se activa y quién decide; nunca se improvisa con la empresa mirando.</p></div></section>
+<section><h2>Capacitación y gestión del cambio: el sistema que nadie quiere usar</h2><div class="prose"><p>Un sistema perfecto que nadie usa es un fracaso. La <b>gestión del cambio</b> (<i>change management</i>) es el trabajo de que las personas adopten la manera nueva de trabajar. Casi todo lo que sale mal aquí se puede predecir:</p><ul><li>Se capacita <b>con casos de la empresa</b>, no con las pantallas de ejemplo: Casimiro aprende recibiendo la mercadería de Herrajes Andinos, no «registrando un traslado».</li><li>Cada área tiene un <b>usuario clave</b> (<i>key user</i>), que conoce el sistema a fondo y contesta a sus compañeros antes de que tengan que llamar al soporte.</li><li><b>Se cierran las hojas.</b> Si el almacén sigue llevando su hoja «por si acaso», en un mes hay dos verdades otra vez. Por eso las hojas de Muebles del Roble quedaron en solo lectura el 1 de julio.</li><li>Los primeros días hay alguien al lado de cada usuario. El soporte reforzado cuesta menos que un mes de datos mal cargados.</li><li>Se mide el uso: cuántos pedidos se crean en el sistema contra cuántos se siguen anotando en otro lado.</li></ul><p>Algo parecido, desde la mirada de un <b>CRM</b> (<i>Customer Relationship Management</i>, gestión de la relación con el cliente), se cuenta en <a href="https://aaramirez.github.io/sistemas-crm/20-permisos-implantacion-y-migracion.html" target="_blank" rel="noopener">«Permisos, implantación y migración»</a> del curso hermano.</p></div></section>
+<section><h2>Por qué fracasan: alcance, personalización, datos sucios y casos públicos</h2><div class="prose"><p>Las implantaciones que salen mal se parecen. Cuatro causas aparecen una y otra vez:</p><ol class="steps"><li><span><b>El alcance crece</b>: cada área pide una función más «ya que estamos», y el proyecto termina haciendo lo que la empresa quería hacer hace diez años.</span></li><li><span><b>La personalización escapa al control</b>: se programa la manera vieja de trabajar en lugar de cambiarla, y cada adaptación se paga otra vez en cada versión (<a href="https://aaramirez.github.io/sistemas-erp/13-personalizar-sin-romper.html" target="_blank" rel="noopener">capítulo 13</a>).</span></li><li><span><b>Los datos están sucios</b> y nadie lo midió hasta el ensayo (o hasta la salida).</span></li><li><span><b>Las personas no cambian</b>: faltó patrocinio de la dirección, faltó capacitación, o se salió en la peor semana del año.</span></li></ol><p>Hay también casos públicos de grandes empresas, y conviene contarlos como lo que son, con su fuente y sin adornos. Las cifras que siguen son las de esas fuentes; las causas completas casi nunca se conocen desde afuera.</p></div><figure class="fig fig-esquema" id="16-diagrama-5"><div class="lienzo"><svg viewBox="0 0 960 560" style="min-width:900px" role="img" aria-label="Cuatro casos públicos de implantaciones difíciles, con su fuente. Hershey, 1999: un sistema de 112 millones de dólares con SAP R/3, Manugistics y Siebel, instalado en julio de 1999; en el cuarto trimestre las ventas cayeron 11 por ciento (Computerworld). Nike, 2001: atribuyó el problema a la implantación de su nuevo sistema de planificación de la demanda y el suministro, e i2 confirmó que el sistema era suyo; la acción cayó 19,5 por ciento en un día (Computerworld, 5 de marzo de 2001). Lidl, 2018: detuvo su proyecto de gestión de mercancía con SAP, en planificación desde 2011; la prensa estimó el costo en 500 millones de euros, cifra que ni Lidl ni SAP confirmaron (Consultancy.uk). Revlon, 2018: reconoció una debilidad material de control financiero ligada a la implantación de SAP en Estados Unidos y gastos de 54 millones de dólares en el cuarto trimestre ligados a su planta de Oxford (Reuters, 18 de marzo de 2019).">
+  <defs><marker id="g165-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g165-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g165-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g165-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker><marker id="g165-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g165-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g165-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+  <rect x="15" y="30" width="225" height="50" rx="10" class="c-fis"/>
+  <text x="127.5" y="59.0" text-anchor="middle" class="t t-b">Hershey · 1999</text>
+  <rect x="15" y="95" width="225" height="170" rx="10" class="caja"/>
+  <text x="27" y="125" text-anchor="start" class="t t-s">Sistema de US$112 millones</text>
+  <text x="27" y="147" text-anchor="start" class="t t-s">(SAP R/3, Manugistics, Siebel),</text>
+  <text x="27" y="169" text-anchor="start" class="t t-s">instalado en julio de 1999.</text>
+  <text x="27" y="191" text-anchor="start" class="t t-s">Cuarto trimestre: ventas</text>
+  <text x="27" y="213" text-anchor="start" class="t t-s">−11 % (1.240 → 1.110 millones)</text>
+  <text x="27" y="250" text-anchor="start" class="t t-s t-m">Fuente: Computerworld</text>
+  <rect x="250" y="30" width="225" height="50" rx="10" class="c-tra"/>
+  <text x="362.5" y="59.0" text-anchor="middle" class="t t-b">Nike · 2001</text>
+  <rect x="250" y="95" width="225" height="170" rx="10" class="caja"/>
+  <text x="262" y="125" text-anchor="start" class="t t-s">Atribuyó el problema a la</text>
+  <text x="262" y="147" text-anchor="start" class="t t-s">implantación de su nuevo sistema</text>
+  <text x="262" y="169" text-anchor="start" class="t t-s">de planificación; i2 confirmó</text>
+  <text x="262" y="191" text-anchor="start" class="t t-s">que era su software.</text>
+  <text x="262" y="213" text-anchor="start" class="t t-s">Acción: −19,5 % en un día.</text>
+  <text x="262" y="250" text-anchor="start" class="t t-s t-m">Fuente: Computerworld (5-3-2001)</text>
+  <rect x="485" y="30" width="225" height="50" rx="10" class="c-red"/>
+  <text x="597.5" y="59.0" text-anchor="middle" class="t t-b">Lidl · 2018</text>
+  <rect x="485" y="95" width="225" height="170" rx="10" class="caja"/>
+  <text x="497" y="125" text-anchor="start" class="t t-s">Detuvo su sistema de</text>
+  <text x="497" y="147" text-anchor="start" class="t t-s">gestión de mercancía con</text>
+  <text x="497" y="169" text-anchor="start" class="t t-s">SAP, en planificación desde 2011.</text>
+  <text x="497" y="191" text-anchor="start" class="t t-s">Costo estimado: 500 millones</text>
+  <text x="497" y="213" text-anchor="start" class="t t-s">de euros (no confirmado)</text>
+  <text x="497" y="250" text-anchor="start" class="t t-s t-m">Fuente: Consultancy.uk</text>
+  <rect x="720" y="30" width="225" height="50" rx="10" class="c-apl"/>
+  <text x="832.5" y="59.0" text-anchor="middle" class="t t-b">Revlon · 2018</text>
+  <rect x="720" y="95" width="225" height="170" rx="10" class="caja"/>
+  <text x="732" y="125" text-anchor="start" class="t t-s">Reconoció una debilidad material</text>
+  <text x="732" y="147" text-anchor="start" class="t t-s">de control financiero ligada a la</text>
+  <text x="732" y="169" text-anchor="start" class="t t-s">implantación de SAP en EE. UU.</text>
+  <text x="732" y="191" text-anchor="start" class="t t-s">US$54 millones de gastos en el</text>
+  <text x="732" y="213" text-anchor="start" class="t t-s">cuarto trimestre, planta de Oxford</text>
+  <text x="732" y="250" text-anchor="start" class="t t-s t-m">Fuente: Reuters (18-3-2019)</text>
+  <rect x="15" y="295" width="930" height="112" rx="10" class="c-red"/>
+  <text x="480.0" y="326.5" text-anchor="middle" class="t t-b">Lo que cuentan las fuentes públicas, y lo que no</text>
+  <text x="480.0" y="341.5" text-anchor="middle" class="t t-s t-m">Hershey: los problemas de entrega aparecieron en el otoño de 1999.</text>
+  <text x="480.0" y="356.5" text-anchor="middle" class="t t-s t-m">Nike: atribuyó el problema a la implantación de su nuevo sistema de planificación; i2 confirmó que era el suyo.</text>
+  <text x="480.0" y="371.5" text-anchor="middle" class="t t-s t-m">Lidl: su director dijo que los objetivos originales no eran posibles a un costo aceptable.</text>
+  <text x="480.0" y="386.5" text-anchor="middle" class="t t-s t-m">Revlon: según Reuters, reconoció una debilidad material de control ligada a la implantación de SAP.</text>
+  <text x="480" y="440" text-anchor="middle" class="t t-s t-m">Cada cifra es de la fuente citada y se atribuye a ella; las causas completas casi nunca se conocen desde fuera.</text>
+</svg></div><figcaption><b>Cuatro casos públicos, con su fuente.</b> Hershey (1999), Nike (2001), Lidl (2018) y Revlon (2018), cada uno con lo que dicen las fuentes citadas: la cifra, el sistema y la explicación que dio la propia empresa. El caso de FoxMeyer, que solo tiene una fuente académica, se cuenta en el texto. Debajo, una advertencia: lo que se sabe desde afuera es lo que la empresa y la prensa publicaron.</figcaption></figure><div class="prose"><ul><li><b>Hershey, 1999.</b> La empresa de chocolates instaló en julio de 1999 un sistema de US$112 millones basado en R/3, el producto de <b>SAP</b> (la empresa alemana de software), con software de Manugistics y de Siebel. Según <a href="https://www.computerworld.com/article/1377294/it-woes-contribute-to-hershey-sales-profits-decline.html" target="_blank" rel="noopener">Computerworld</a>, los problemas de entrega aparecieron en el otoño de 1999 y siguieron en la temporada de Navidad: en el cuarto trimestre de 1999 las ventas cayeron 11 %, de US$1.240 millones a US$1.110 millones, y el director dijo que la empresa aún no había regresado por completo a sus niveles históricos de servicio.</li><li><b>Nike, 2001.</b> Según <a href="https://www.computerworld.com/article/2798758/nike-says-i2-hurt-its-profits.html" target="_blank" rel="noopener">Computerworld</a> (5 de marzo de 2001), Nike atribuyó sus resultados flojos del trimestre, en parte, a complicaciones por la implantación de su nuevo sistema de planificación de la demanda y el suministro, con faltantes y excesos de producto y entregas tardías, y dijo que superarlo tomaría de seis a nueve meses. Nike no nombró al proveedor, pero un vocero de i2 confirmó que los sistemas en cuestión eran los suyos. La acción de Nike bajó 19,5 % en un día. Los US$400 millones no son el costo medido del proyecto: son una frase del director en la llamada con analistas, «this is what I get for our $400 million, huh?» («¿esto es lo que me dan por nuestros 400 millones, eh?»).</li><li><b>FoxMeyer Drugs.</b> Es el caso más antiguo y el más discutido. Su implantación de un ERP se estudió como posible causa de su quiebra, y un trabajo académico de 1999 (<a href="https://aisel.aisnet.org/amcis1999/80/" target="_blank" rel="noopener">Scott, AMCIS 1999</a>) lo dice desde el título: «¿Fue un fracaso del ERP?». Según su resumen, es un estudio de caso que analiza el proyecto con los riesgos de los proyectos de software y la escalada, que es seguir invirtiendo en un proyecto que va mal. Con esa fuente solo se puede decir eso: la pregunta está abierta y una quiebra casi nunca tiene una sola causa.</li><li><b>Lidl, 2018.</b> La cadena de supermercados alemana detuvo en 2018 su proyecto de gestión de mercancía con SAP, en planificación desde 2011. La prensa estimó su costo en 500 millones de euros, cifra que, según <a href="https://www.consultancy.uk/news/18243/lidl-cancels-sap-introduction-having-sunk-500-million-into-it" target="_blank" rel="noopener">Consultancy.uk</a>, ni Lidl ni SAP confirmaron. La prensa explicó que Lidl valora su inventario a precio de compra y el software estándar usa el precio de venta, y que Lidl prefirió adaptar el software antes que cambiar su manera de trabajar. Su director escribió al personal que los objetivos originales no eran posibles «a un costo aceptable». Es, además, un ejemplo de la causa 2: personalización para no cambiar un proceso.</li><li><b>Revlon, 2018.</b> Según la nota de <a href="https://finance.yahoo.com/news/revlon-finds-material-weakness-financial-220515196.html" target="_blank" rel="noopener">Reuters</a> del 18 de marzo de 2019, la empresa de cosméticos dijo que había identificado una «debilidad material» (<i>material weakness</i>) en su control interno de la información financiera, relacionada con la implantación de su ERP de SAP en Estados Unidos. La nota cuenta además gastos por US$54 millones en el cuarto trimestre para corregir un problema del ERP en su fábrica de Oxford (Carolina del Norte). Aquí solo se cita lo que dice esa nota.</li></ul><p>Un hilo común: en ninguno el problema es «el software no funciona». Es la combinación de proyecto, datos, personalización y puesta en marcha que no se manejó. Y todos son de empresas con presupuesto y equipos que Muebles del Roble no tiene: la lección no es que fallan los grandes, sino que <b>el riesgo es el mismo a cualquier escala</b> y que por eso se ensaya.</p></div><div class="lab" id="16-lab-3"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Simulador de proyecto</h3></div><p class="hint">Decide el alcance, la personalización, los ensayos de migración, la capacitación, las pruebas, la estrategia de salida y el patrocinio de la dirección, y mira cómo suben o bajan la probabilidad de un retraso y la de una salida fallida. El modelo está inventado: sirve para ver qué decisiones pesan.</p><style>
+[id="16-lab-3"] .e16c-par{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:700px){[id="16-lab-3"] .e16c-par{grid-template-columns:minmax(0,1fr)}}
+[id="16-lab-3"] .e16c-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;display:grid;gap:8px;align-content:start;min-width:0}
+[id="16-lab-3"] .e16c-caja h4{margin:0;font:700 .72rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="16-lab-3"] .e16c-bar{display:grid;grid-template-columns:minmax(110px,150px) 1fr auto;gap:8px;align-items:center;font:500 .84rem var(--f-display)}
+[id="16-lab-3"] .e16c-bar span.t{display:block;height:16px;border-radius:5px;background:var(--grid);overflow:hidden}
+[id="16-lab-3"] .e16c-bar i{display:block;height:100%;background:var(--accent)}
+[id="16-lab-3"] .e16c-bar.mal i{background:var(--warm)}
+[id="16-lab-3"] .e16c-bar.bien i{background:var(--good)}
+[id="16-lab-3"] .e16c-bar b{font-family:var(--f-mono);font-size:.84rem}
+[id="16-lab-3"] .e16c-f{display:flex;justify-content:space-between;gap:8px;font:500 .82rem var(--f-display);border-bottom:1px dashed var(--line);padding:2px 0}
+[id="16-lab-3"] .e16c-f b{font-family:var(--f-mono);font-size:.8rem}
+[id="16-lab-3"] .e16c-f.mas b{color:var(--warm)}
+[id="16-lab-3"] .e16c-f.menos b{color:var(--good)}
+</style>
+<div class="ctls">
+  <label class="ctl">Módulos que salen el mismo día <output id="e16c-mo">8</output><input type="range" id="e16c-m" min="3" max="12" step="1" value="8" aria-label="Número de módulos que salen en vivo el mismo día"></label>
+  <label class="ctl">Requisitos resueltos programando (%) <output id="e16c-po">10</output><input type="range" id="e16c-p" min="0" max="60" step="5" value="10" aria-label="Porcentaje de requisitos resueltos con personalización"></label>
+  <label class="ctl">Ensayos de migración <output id="e16c-eo">3</output><input type="range" id="e16c-e" min="0" max="5" step="1" value="3" aria-label="Número de ensayos de migración antes de la salida"></label>
+  <label class="ctl">Horas de capacitación por usuario <output id="e16c-co">8</output><input type="range" id="e16c-c" min="0" max="20" step="1" value="8" aria-label="Horas de capacitación por usuario"></label>
+</div>
+<div class="opciones">
+  <label>Pruebas de aceptación<select id="e16c-t" aria-label="Quién prueba antes de la salida"><option value="e">Solo el equipo del proyecto</option><option value="c" selected>Con usuarios clave de cada área</option><option value="a">Con todos los usuarios, con sus casos reales</option></select></label>
+  <label>Salida en vivo<select id="e16c-s" aria-label="Estrategia de salida en vivo"><option value="b" selected>Todo de una vez</option><option value="f">Por fases</option><option value="o">Por oleadas</option><option value="p">En paralelo</option></select></label>
+  <label>Dirección de la empresa<select id="e16c-d" aria-label="Patrocinio de la dirección"><option value="a" selected>Patrocina y decide</option><option value="n">Ausente: «que lo vea sistemas»</option></select></label>
+</div>
+<div class="e16c-par">
+  <div class="e16c-caja"><h4>Probabilidad de que…</h4><div id="e16c-bars"></div></div>
+  <div class="e16c-caja"><h4>Qué empuja el riesgo</h4><div id="e16c-fac"></div></div>
+</div>
+<div class="readout texto" aria-live="polite" id="e16c-out"></div>
+<p class="hint"><b>Este modelo está inventado para el laboratorio</b>: no sale de una estadística. Parte de un riesgo base de 20 puntos y suma o resta según tus decisiones (más módulos, más personalización, menos ensayos, menos capacitación, pruebas solo del equipo, salida de golpe y dirección ausente suben el riesgo; lo contrario lo baja). La probabilidad de retraso es el riesgo acotado entre 3 y 97; la de salida fallida (tener que volver atrás o detener operaciones), la mitad del riesgo por encima de 25, entre 1 y 80. Sirve para ver qué decisiones pesan más, no para predecir un proyecto.</p></div></section>
+<section><h2>Después de la salida: soporte, mejora continua y la próxima actualización</h2><div class="prose"><p>El día de la salida no es el final. Las primeras semanas traen preguntas, errores y ajustes, y por eso existe la estabilización: un equipo de soporte con nombre y apellido, una lista de pendientes visible para todos y una reunión corta cada día. Pasado ese periodo, el sistema entra en <b>mejora continua</b> (<i>continuous improvement</i>): se mide qué se usa, se retiran las personalizaciones que nadie usa, se escuchan los pedidos de los usuarios y se decide, uno por uno, si se resuelven con configuración o con código (<a href="https://aaramirez.github.io/sistemas-erp/13-personalizar-sin-romper.html" target="_blank" rel="noopener">capítulo 13</a>).</p><p>Y llega la <b>próxima actualización</b>. Una versión nueva del ERP es un proyecto en chico, con sus pruebas y su ensayo; cuanto menos se tocó el núcleo, menos duele. Los reportes que la dirección mira para saber si el sistema vale la pena, ventas, inventario y margen, son los del <a href="https://aaramirez.github.io/sistemas-erp/10-reportes-y-analitica.html" target="_blank" rel="noopener">capítulo 10</a>. Si tres meses después de salir en vivo esos reportes coinciden con la realidad de la empresa, la implantación salió bien.</p></div><div class="caso"><b>Un caso real</b><p>Un operador de <b>FTTH</b> (<i>Fiber To The Home</i>, fibra hasta el hogar) de la región migró su base de clientes de un sistema antiguo a uno nuevo en un solo fin de semana. Hizo dos ensayos, pero los dos contra una muestra pequeña; el tercero, el real, mostró que un campo de dirección tenía el barrio y la calle mezclados en miles de filas y que la mitad de las visitas de instalación de la primera semana se asignaron a la zona equivocada. Lo arregló con una limpieza en caliente y varias noches de trabajo. Desde entonces ensaya con la carga completa, mide cuánto tarda y no sale en vivo si el cuadre contra el origen no da cero.</p></div><div class="ml"><b>En la práctica</b><p>Los grandes ERP del mercado, SAP S/4HANA, Oracle, Microsoft Dynamics 365, NetSuite, Odoo y ERPNext, traen herramientas de importación de datos y metodologías propias de implantación, y la mayoría de las implantaciones las hace un socio que las conoce. Odoo documenta cómo <a href="https://www.odoo.com/documentation/19.0/applications/essentials/export_import_data.html" target="_blank" rel="noopener">importar y exportar datos</a> con plantillas de columnas y cómo <a href="https://www.odoo.com/documentation/19.0/administration/upgrade.html" target="_blank" rel="noopener">actualizar entre versiones</a>. <b>En otra empresa:</b> una clínica migra pacientes y citas, y su cuadre es contar que ninguno falta; una distribuidora migra saldos por cliente y cuadra contra la cuenta de cobrar; un operador de internet migra planes y facturas en curso. En todas, el control es el mismo: lo cargado es igual a lo que había, comprobado contra el origen.</p></div><div class="prose"><p>Lo que te llevas: <b>una implantación es un proyecto de personas y datos con algo de software: se migra en ensayos repetidos y se sale en vivo solo cuando los saldos cuadran.</b></p></div><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué Muebles del Roble no migró el historial de ventas de enero a junio?</summary><p>Porque son pedidos ya entregados y cobrados: cargarlos como documentos obligaría a inventar entregas y facturas que duplicarían los saldos, y rara vez se necesitan. Se quedaron en las hojas, en solo lectura.</p></details><details><summary>¿Por qué se cargan las categorías antes que los productos?</summary><p>Porque cada producto apunta a su categoría; sin ella, el importador rechaza la fila («categoría no existe»). No se puede cargar un dato antes de aquello a lo que apunta.</p></details><details><summary>¿Por qué las listas de materiales se cargan antes que los saldos de inventario?</summary><p>Porque el costo estándar de los productos fabricados sale de su lista de materiales; sin ella, esos productos quedan valorados en cero y el inventario queda con menos valor del que las hojas dicen.</p></details><details><summary>Una carga terminó sin errores y el debe es igual al haber. ¿Se puede salir en vivo?</summary><p>No: esos controles internos cuadran incluso con una carga incompleta, porque el asiento de apertura se arma con lo cargado. Hay que comparar cada total con las hojas, que son la fuente.</p></details><details><summary>¿Cuál es la diferencia entre pruebas de aceptación y pruebas integrales?</summary><p>Las integrales comprueban que las piezas funcionan juntas y las hace el equipo del proyecto; las de aceptación las hacen los futuros usuarios con sus casos reales y deciden si el sistema les sirve.</p></details><details><summary>¿Qué debe tener un plan de vuelta atrás?</summary><p>Un criterio claro de cuándo se activa (por ejemplo, un cuadre que no coincide), quién decide y qué se hace: volver a las hojas congeladas y arreglar en el ensayo siguiente. Se escribe antes de la salida.</p></details></div><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es una matriz RACI y cómo ayuda a repartir responsabilidades en un proyecto de implantación?<small>Pista: busca «RACI matrix project management».</small></li><li>¿Qué es una prueba de humo (<i>smoke test</i>) y por qué se corre justo después de una carga o de una salida en vivo?<small>Pista: busca «smoke testing software».</small></li><li>¿Qué es el modelo ADKAR de gestión del cambio?<small>Pista: busca «ADKAR model change management».</small></li><li>¿Qué es un despliegue <i>blue-green</i> y en qué se parece a tener un plan de vuelta atrás?<small>Pista: busca «blue green deployment».</small></li></ol></div><div class="vids"><span>Para saber más</span><a class="vid" href="https://www.odoo.com/documentation/19.0/applications/essentials/export_import_data.html" target="_blank" rel="noopener">Importar y exportar datos en Odoo (inglés) <small>referencia</small></a><a class="vid" href="https://www.odoo.com/documentation/19.0/administration/upgrade.html" target="_blank" rel="noopener">Actualizar una base de Odoo (inglés) <small>referencia</small></a><a class="vid" href="https://www.computerworld.com/article/1377294/it-woes-contribute-to-hershey-sales-profits-decline.html" target="_blank" rel="noopener">«Hershey: los problemas de sistemas y la caída de ventas y ganancias» (Computerworld, inglés) <small>lectura</small></a><a class="vid" href="https://www.computerworld.com/article/2798758/nike-says-i2-hurt-its-profits.html" target="_blank" rel="noopener">«Nike dice que i2 dañó sus ganancias» (Computerworld, inglés) <small>lectura</small></a><a class="vid" href="https://www.consultancy.uk/news/18243/lidl-cancels-sap-introduction-having-sunk-500-million-into-it" target="_blank" rel="noopener">«Lidl cancela SAP» (Consultancy.uk, inglés) <small>lectura</small></a><a class="vid" href="https://finance.yahoo.com/news/revlon-finds-material-weakness-financial-220515196.html" target="_blank" rel="noopener">«Revlon halla una debilidad material en su información financiera» (Reuters, inglés) <small>lectura</small></a><a class="vid" href="https://aisel.aisnet.org/amcis1999/80/" target="_blank" rel="noopener">«La quiebra de FoxMeyer Drugs: ¿fue un fracaso del ERP?» (AMCIS 1999, inglés) <small>lectura</small></a><a class="vid" href="https://aaramirez.github.io/sistemas-crm/20-permisos-implantacion-y-migracion.html" target="_blank" rel="noopener">«Permisos, implantación y migración», curso CRM <small>lectura</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const R=document.querySelector('[id="16-lab-1"]');
+  const q=s=>R.querySelector(s);
+  const E={
+    plan:{n:'Plan de cuentas',d:'64 cuentas, vienen con la localización',dep:[]},
+    cat:{n:'Categorías de producto',d:'10 filas',dep:[]},
+    alm:{n:'Almacén y sus ubicaciones',d:'1 almacén principal',dep:[]},
+    prod:{n:'Productos',d:'69 filas',dep:['cat']},
+    ter:{n:'Terceros (clientes y proveedores)',d:'186 filas',dep:[]},
+    tar:{n:'Tarifas de proveedor',d:'58 filas',dep:['prod','ter']},
+    lis:{n:'Listas de materiales',d:'9 productos fabricados',dep:['prod']},
+    inv:{n:'Saldos de inventario',d:'57 productos, 15.111 unidades',dep:['prod','alm','plan','lis']},
+    fcl:{n:'Facturas abiertas de clientes',d:'6 facturas, 18.380,00',dep:['ter','plan']},
+    fpr:{n:'Facturas abiertas de proveedores',d:'3 facturas, 9.550,00',dep:['ter','plan']},
+    ape:{n:'Banco y asiento de apertura',d:'230.000,00 en el banco; capital',dep:['plan','fcl','fpr']},
+    his:{n:'Historial de ventas del primer semestre',d:'383 filas de ventas_2026_s1.csv',dep:[]}
+  };
+  const MAL={
+    prod:'69 filas rechazadas: categoría «Maderas y tableros» no existe (campo categoria_id)',
+    tar:'58 filas rechazadas: falta el producto o el tercero al que apuntan',
+    lis:'9 listas rechazadas: el producto fabricado no existe',
+    inv:'no se puede cargar: falta el producto, el almacén o la cuenta de inventario',
+    fcl:'6 facturas sin cargar: el tercero «Decoraciones Lumen» no existe (o no hay cuenta 1205)',
+    fpr:'3 facturas sin cargar: el tercero «Maderas del Sur» no existe (o no hay cuenta 2205)',
+    ape:'asiento incompleto: faltan facturas o cuentas; el capital quedaría mal calculado'
+  };
+  const CORRECTO=['plan','cat','alm','ter','prod','tar','lis','inv','fcl','fpr','ape'];
+  let orden,corrido;
+  function reiniciar(){orden=[];corrido=false;pintar('Toca las entidades en el orden en que las cargarías. Cuando tengas el orden, pulsa «Cargar en este orden».');}
+  function pintar(m){
+    q('#e16a-lista').innerHTML=Object.keys(E).map(k=>'<button type="button" data-k="'+k+'"'+(orden.includes(k)?' disabled':'')+'>'+E[k].n+'<small>'+E[k].d+'</small></button>').join('');
+    q('#e16a-lista').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{if(corrido)return;orden.push(b.dataset.k);pintar();}));
+    q('#e16a-orden').innerHTML=orden.length?orden.map((k,i)=>'<div class="e16a-p pend" data-i="'+i+'"><b>'+(i+1)+'.</b><span>'+E[k].n+'</span></div>').join(''):'<div class="e16a-vacio">Todavía no elegiste nada.</div>';
+    q('#e16a-out').innerHTML='<span>'+(m||'Llevas '+orden.length+' de '+Object.keys(E).length+' entidades.')+'</span>';
+  }
+  function ejecutar(){
+    if(!orden.length){pintar('Primero elige un orden.');return;}
+    corrido=true;
+    const hechos=new Set();let fallas=0,notas=[];
+    const filas=orden.map((k,i)=>{
+      if(k==='his'){hechos.add(k);return '<div class="e16a-p mal"><b>'+(i+1)+'.</b><span>'+E[k].n+'</span><small>cargado, pero sobra: son pedidos ya entregados y facturados; cargarlos duplicaría saldos. Se queda en las hojas, de solo lectura.</small></div>';}
+      const falta=E[k].dep.filter(d=>!hechos.has(d));
+      if(falta.length){
+        fallas++;
+        let msg=MAL[k]||'falla por dependencia';
+        if(k==='inv'&&falta.length===1&&falta[0]==='lis')msg='carga, pero 8 productos fabricados quedan valorados en 0,00: el costo estándar sale de su lista de materiales (el cuadre lo descubre: faltan 7.226,90)';
+        else if(k==='inv'&&falta.includes('lis'))msg+=' (y sin listas los fabricados quedan en 0,00)';
+        if(k==='inv'&&falta.length===1&&falta[0]==='lis'){hechos.add(k);}
+        return '<div class="e16a-p mal"><b>'+(i+1)+'.</b><span>'+E[k].n+'</span><small>falta antes: '+falta.map(d=>E[d].n.toLowerCase()).join(', ')+' → '+msg+'</small></div>';
+      }
+      hechos.add(k);
+      return '<div class="e16a-p ok"><b>'+(i+1)+'.</b><span>'+E[k].n+'</span><small>cargado sin rechazos</small></div>';
+    });
+    q('#e16a-orden').innerHTML=filas.join('');
+    const faltan=CORRECTO.filter(k=>!orden.includes(k));
+    let m;
+    if(!fallas&&!faltan.length&&!orden.includes('his'))m='<b class="ok">Todo cargó sin rechazos y en un orden válido.</b> Las dependencias mandan: primero lo que no apunta a nada (plan de cuentas, categorías, almacén, terceros), después lo que apunta a ello. Hay más de un orden correcto: lo que no se puede es cargar algo antes de aquello a lo que apunta.';
+    else{
+      m='<b class="warn">'+fallas+' carga(s) con falla.</b> ';
+      if(faltan.length)m+='Faltan por cargar: '+faltan.map(k=>E[k].n.toLowerCase()).join(', ')+'. ';
+      if(orden.includes('his'))m+='Además migraste el historial de ventas, que no hacía falta. ';
+      m+='Una carga que falla por una dependencia que todavía no existe se arregla cambiando el orden, no reintentando.';
+    }
+    q('#e16a-out').innerHTML='<span>'+m+'</span>';
+  }
+  q('#e16a-run').addEventListener('click',ejecutar);
+  q('#e16a-ok').addEventListener('click',()=>{orden=CORRECTO.slice();corrido=false;pintar('Este es uno de los órdenes válidos. Pulsa «Cargar en este orden» para verlo correr.');});
+  q('#e16a-quitar').addEventListener('click',()=>{if(corrido){corrido=false;}orden.pop();pintar();});
+  q('#e16a-res').addEventListener('click',reiniciar);
+  reiniciar();
+})();
+</script>
+<script>
+(function(){
+  const R=document.querySelector('[id="16-lab-2"]');
+  const q=s=>R.querySelector(s);
+  const H={maestros:323,uni:15111,inv:34575.80,cob:18380,pag:9550,ban:230000};
+  const f2=n=>n.toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const f0=n=>n.toLocaleString('es',{maximumFractionDigits:0});
+  function cargado(e){
+    const c={maestros:323,uni:15111,inv:34575.80,cob:18380,pag:9550,ban:230000};
+    if(e==='1'){c.uni-=120;c.inv-=5040;}
+    if(e==='2')c.cob+=1350;
+    if(e==='3')c.pag-=1950;
+    if(e==='4')c.ban=23000;
+    if(e==='5')c.inv-=7226.90;
+    return c;
+  }
+  function calc(){
+    const e=q('#e16b-err').value,soloInt=q('#e16b-int').checked,c=cargado(e);
+    const debe=c.ban+c.cob+c.inv,haber=c.pag+(c.ban+c.cob-c.pag)+c.inv;
+    const patr=(c.ban+c.cob-c.pag)+c.inv,act=c.ban+c.cob+c.inv-c.pag;
+    const F=[
+      ['Filas de los maestros (10+69+186+58)',H.maestros,c.maestros,f0,false],
+      ['Inventario: unidades (57 productos)',H.uni,c.uni,f0,false],
+      ['Inventario: valor por movimientos y por cuentas',H.inv,c.inv,f2,false],
+      ['Cuentas por cobrar (1205)',H.cob,c.cob,f2,false],
+      ['Cuentas por pagar (2205)',H.pag,c.pag,f2,false],
+      ['Banco (1105)',H.ban,c.ban,f2,false],
+      ['Todo el debe contra todo el haber',debe,haber,f2,true],
+      ['Activos menos pasivos contra patrimonio',act,patr,f2,true]
+    ];
+    const filas=F.filter(r=>!soloInt||r[4]);
+    let fallan=0,internosOk=true;
+    q('#e16b-tab').innerHTML='<tr><th>Control</th><th>hojas</th><th>sistema</th><th>diferencia</th><th></th></tr>'+filas.map(r=>{
+      const d=r[2]-r[1],ok=Math.abs(d)<0.005;
+      if(!ok){fallan++;if(r[4])internosOk=false;}
+      return '<tr class="'+(ok?'':'mal ')+(r[4]?'int':'')+'"><td>'+r[0]+'</td><td>'+r[3](r[1])+'</td><td>'+r[3](r[2])+'</td><td>'+(ok?'0':r[3](d))+'</td><td class="'+(ok?'ok':'mal')+'">'+(ok?'OK':'NO CUADRA')+'</td></tr>';
+    }).join('');
+    let m;
+    if(soloInt){
+      m=e==='0'?'Los controles internos cuadran, como era de esperar con una carga correcta.':'<b class="warn">Los controles internos cuadran, y la carga está mal.</b> El asiento de apertura se arma con lo que se cargó, así que siempre balancea: un saldo que falta, sobra o está mal escrito no lo detecta ningún control que mire solo por dentro. Desmarca la casilla para ver lo que sí lo descubre.';
+    }else if(e==='0')m='<b class="ok">Todo cuadra: '+filas.length+' de '+filas.length+' controles.</b> Esta es la lectura que se necesita antes de salir en vivo: no «el sistema no dio errores», sino «cada total del sistema es igual al de las hojas».';
+    else{
+      const ext=filas.filter(r=>!r[4]&&Math.abs(r[2]-r[1])>=0.005).length;
+      m='<b class="warn">'+ext+' control(es) contra las hojas no cuadran.</b> '+({
+        '1':'Se perdieron 120 unidades de MAD-002 (5.040,00): el programa avisó que el producto no existía, pero a nadie le tocó leer ese aviso. El cuadre por producto señala cuál.',
+        '2':'Hay 1.350,00 de más por cobrar: la misma factura se cargó dos veces. Lumen ya debía mucho: sería un error costoso, porque su límite de crédito se calcularía con una deuda falsa.',
+        '3':'Faltan 1.950,00 por pagar: el proveedor no está en el sistema y nadie le pagaría esa factura a tiempo.',
+        '4':'El banco quedó con 207.000,00 menos: el capital de apertura también queda mal, porque se calcula con el banco.',
+        '5':'El valor de los productos fabricados quedó en 0,00 y falta 7.226,90 en el inventario: el costo estándar sale de la lista de materiales.'}[e])+' Los controles internos (en cursiva) siguen en verde.';
+    }
+    q('#e16b-out').innerHTML='<span>'+m+'</span>';
+  }
+  q('#e16b-err').addEventListener('change',calc);
+  q('#e16b-int').addEventListener('change',calc);
+  calc();
+})();
+</script>
+<script>
+(function(){
+  const R=document.querySelector('[id="16-lab-3"]');
+  const q=s=>R.querySelector(s);
+  function calc(){
+    const m=+q('#e16c-m').value,p=+q('#e16c-p').value,e=+q('#e16c-e').value,c=+q('#e16c-c').value,t=q('#e16c-t').value,s=q('#e16c-s').value,d=q('#e16c-d').value;
+    q('#e16c-mo').textContent=m;q('#e16c-po').textContent=p;q('#e16c-eo').textContent=e;q('#e16c-co').textContent=c;
+    const F=[
+      ['Alcance: '+m+' módulos a la vez',2.5*(m-3)],
+      ['Personalización: '+p+' %',0.7*p],
+      ['Ensayos de migración: '+e,-5*Math.min(e,4)],
+      ['Capacitación: '+c+' h por usuario',-1.2*c],
+      ['Pruebas de aceptación',{e:12,c:0,a:-8}[t]],
+      ['Estrategia de salida',{b:10,f:0,o:-2,p:-4}[s]],
+      ['Patrocinio de la dirección',d==='n'?12:0]
+    ];
+    const base=20,riesgo=base+F.reduce((a,x)=>a+x[1],0);
+    const retraso=Math.max(3,Math.min(97,riesgo)),fracaso=Math.max(1,Math.min(80,(riesgo-25)*0.5));
+    const bar=(t,v,k)=>'<div class="e16c-bar '+k+'"><span>'+t+'</span><span class="t"><i style="width:'+v.toFixed(0)+'%"></i></span><b>'+v.toFixed(0)+' %</b></div>';
+    q('#e16c-bars').innerHTML=bar('la salida se retrase',retraso,retraso>60?'mal':retraso<30?'bien':'')+bar('la salida falle',fracaso,fracaso>30?'mal':fracaso<10?'bien':'');
+    q('#e16c-fac').innerHTML='<div class="e16c-f"><span>Riesgo base</span><b>20</b></div>'+F.map(x=>'<div class="e16c-f '+(x[1]>0.4?'mas':x[1]<-0.4?'menos':'')+'"><span>'+x[0]+'</span><b>'+(x[1]>0?'+':'')+x[1].toFixed(1).replace('.',',')+'</b></div>').join('')+'<div class="e16c-f"><span><b>Riesgo total</b></span><b>'+riesgo.toFixed(1).replace('.',',')+'</b></div>';
+    const top=F.slice().sort((a,b)=>b[1]-a[1])[0];
+    let msg='<b>Riesgo '+riesgo.toFixed(0)+': retraso '+retraso.toFixed(0)+' %, salida fallida '+fracaso.toFixed(0)+' %.</b> ';
+    msg+=top[1]>0.4?'Lo que más empuja el riesgo es: '+top[0].toLowerCase()+'. ':'Ninguna decisión empuja el riesgo con fuerza. ';
+    if(fracaso>=30)msg+='Con estas decisiones, el proyecto se parece a los casos públicos que salieron mal: mucho alcance a la vez, poca prueba y poco cambio de hábitos.';
+    else if(fracaso<8)msg+='Es un plan prudente: pocos cambios a la vez, varios ensayos y gente preparada. Cuesta más tiempo al comienzo y se paga en la salida.';
+    else msg+='Mueve una decisión por vez y mira cuánto baja el riesgo: los ensayos de migración y la capacitación suelen rendir más que cualquier otra.';
+    q('#e16c-out').innerHTML='<span>'+msg+'</span>';
+  }
+  R.querySelectorAll('input,select').forEach(x=>{x.addEventListener('input',calc);x.addEventListener('change',calc);});
+  calc();
+})();
+</script>
+</body>
+</html>

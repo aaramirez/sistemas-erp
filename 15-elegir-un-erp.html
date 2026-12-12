@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Elegir un ERP · ERP: el sistema que lleva la empresa · ERP: el sistema que lleva la empresa</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Qué es un ERP y cómo funciona por dentro: los datos maestros, los procesos de la venta al cobro, de la compra al pago, el inventario, la manufactura y la nómina, la contabilidad que nace sola de cada operación, la arquitectura de módulos, ORM y permisos, las integraciones, cómo se construye un módulo y cómo se elige, se implanta y se migra un ERP sin que fracase.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="elegir-un-erp">
+<header class="topbar"><a class="brand" href="index.html"><b>ERP</b>: el sistema que lleva la empresa</a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 15 DE 16</span><h1>Cómo se elige un ERP</h1><p class="lede">Teodoro Arce decidió a fines de 2025 que Muebles del Roble dejaría sus hojas de cálculo, pero decidir comprar un ERP no dice cuál. Este capítulo recorre cómo se pasa de una lista de requisitos a una decisión: se parte de los procesos, se mide cada brecha, se compara el costo de cinco años y no el precio de la licencia, y se prueba con casos de la empresa antes de firmar.</p></header>
+<section><div class="prose"><p>A fines de 2025, Teodoro Arce ya no tenía dudas de que Muebles del Roble necesitaba un sistema único: ventas, almacén y contabilidad le daban tres números distintos para las mismas sillas. Lo que no sabía era <b>cuál</b> comprar: un <b>ERP</b> (<i>enterprise resource planning</i>, planificación de los recursos de la empresa) es el sistema que lleva en un solo lugar las ventas, las compras, el almacén, la producción y la contabilidad. Tres proveedores le habían hecho tres demostraciones espléndidas, cada una con sus propios datos y sus propias pantallas bonitas, y los tres le decían que su sistema «hace todo». Este capítulo trata de cómo se sale de esa situación sin elegir por la presentación más vistosa: es la decisión más cara y más difícil de deshacer que toma una empresa de este tamaño en sistemas.</p></div><div class="analogia"><b>Imagínalo así</b><p>Elegir un ERP por sus pantallas es como comprar un camión por el color de la cabina. Lo que importa es qué carga lleva, cuánto cuesta moverlo cada kilómetro durante diez años, quién lo arregla cuando se descompone en un camino de montaña y si cabe por el portón de tu bodega. Las pantallas se parecen todas; la carga, no. Por eso se parte de la carga, que son los procesos de la empresa.</p></div><div class="prose"><p><i>En otra empresa pasa lo mismo:</i> una distribuidora elige pensando en miles de pedidos al día y en sus rutas de reparto; un operador de internet, en cómo se factura un servicio recurrente; una clínica, en la historia clínica y en las aseguradoras; una constructora, en presupuestos por obra. El proceso que más duele es el que decide.</p></div></section>
+<section><h2>Empezar por los procesos, no por las pantallas</h2><div class="prose"><p>La primera semana no se llama a ningún proveedor. Se dibujan los procesos de la empresa como en los capítulos anteriores: <a href="https://aaramirez.github.io/sistemas-erp/03-de-la-venta-al-cobro.html" target="_blank" rel="noopener">de la venta al cobro</a>, <a href="https://aaramirez.github.io/sistemas-erp/04-de-la-compra-al-pago.html" target="_blank" rel="noopener">de la compra al pago</a>, <a href="https://aaramirez.github.io/sistemas-erp/06-manufactura-y-planificacion.html" target="_blank" rel="noopener">la fabricación con su lista de materiales</a>, los proyectos de instalación y la nómina. Para cada uno se anota quién participa, qué documentos nacen y dónde hoy se pierde tiempo o se pierde el dato.</p><p>En Muebles del Roble esa hoja de procesos dijo cosas que ninguna demostración habría descubierto. Que las ventas por la tienda en línea y las de mostrador deben descontar el mismo inventario. Que el taller fabrica contra pedido y también para almacén. Que la cuadrilla de Wilmer Bustamante factura por avance y que sus horas se costean por proyecto. Que una cadena de tiendas pide por <b>EDI</b> (<i>Electronic Data Interchange</i>, intercambio electrónico de datos). Que la empresa piensa abrir una segunda sociedad en otro país, con otra moneda. Cada una de esas cosas es una pregunta que el sistema elegido tiene que poder contestar.</p></div><figure class="fig fig-flujo" id="15-diagrama-1"><div class="lienzo"><svg viewBox="0 0 960 440" style="min-width:900px" role="img" aria-label="Las seis etapas de elegir un ERP, de izquierda a derecha, y cuántas opciones quedan en cada una. Uno: los procesos de la empresa, de la venta al cobro, de la compra al pago y de la fabricación. Dos: los requisitos funcionales y no funcionales, que en Muebles del Roble son diez. Tres: el análisis de brechas, que compara cada requisito con cada opción y lo marca como configuración, desarrollo o inexistente; de una lista larga de seis opciones quedan tres. Cuatro: la demostración guiada por guiones, con los casos de la empresa y no con los de la presentación del proveedor. Cinco: la prueba de concepto con datos reales de la empresa, en una o dos opciones. Seis: la decisión y el contrato con el socio implantador. Debajo, un embudo muestra que se pasa de seis opciones a tres, a dos y a una.">
+  <defs><marker id="g151-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g151-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g151-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g151-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker><marker id="g151-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g151-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g151-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+  <rect x="20" y="40" width="140" height="90" rx="10" class="c-fis"/>
+  <text x="90.0" y="74.0" text-anchor="middle" class="t t-b">1. Procesos</text>
+  <text x="90.0" y="89.0" text-anchor="middle" class="t t-s t-m">qué hace la empresa</text>
+  <text x="90.0" y="104.0" text-anchor="middle" class="t t-s t-m">de la venta al cobro…</text>
+  <line x1="160" y1="85" x2="170" y2="85" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g151-muted)"/>
+  <rect x="170" y="40" width="140" height="90" rx="10" class="c-fis"/>
+  <text x="240.0" y="74.0" text-anchor="middle" class="t t-b">2. Requisitos</text>
+  <text x="240.0" y="89.0" text-anchor="middle" class="t t-s t-m">funcionales y no</text>
+  <text x="240.0" y="104.0" text-anchor="middle" class="t t-s t-m">funcionales</text>
+  <line x1="310" y1="85" x2="320" y2="85" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g151-muted)"/>
+  <rect x="320" y="40" width="140" height="90" rx="10" class="c-tra"/>
+  <text x="390.0" y="74.0" text-anchor="middle" class="t t-b">3. Brechas</text>
+  <text x="390.0" y="89.0" text-anchor="middle" class="t t-s t-m">fit-gap de cada</text>
+  <text x="390.0" y="104.0" text-anchor="middle" class="t t-s t-m">requisito</text>
+  <line x1="460" y1="85" x2="470" y2="85" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g151-muted)"/>
+  <rect x="470" y="40" width="140" height="90" rx="10" class="c-tra"/>
+  <text x="540.0" y="74.0" text-anchor="middle" class="t t-b">4. Demostración</text>
+  <text x="540.0" y="89.0" text-anchor="middle" class="t t-s t-m">con guiones propios</text>
+  <text x="540.0" y="104.0" text-anchor="middle" class="t t-s t-m">no los del proveedor</text>
+  <line x1="610" y1="85" x2="620" y2="85" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g151-muted)"/>
+  <rect x="620" y="40" width="140" height="90" rx="10" class="c-red"/>
+  <text x="690.0" y="74.0" text-anchor="middle" class="t t-b">5. Prueba de</text>
+  <text x="690.0" y="89.0" text-anchor="middle" class="t t-s t-m">concepto con datos</text>
+  <text x="690.0" y="104.0" text-anchor="middle" class="t t-s t-m">reales</text>
+  <line x1="760" y1="85" x2="770" y2="85" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g151-muted)"/>
+  <rect x="770" y="40" width="140" height="90" rx="10" class="c-enl"/>
+  <text x="840.0" y="74.0" text-anchor="middle" class="t t-b">6. Decisión</text>
+  <text x="840.0" y="89.0" text-anchor="middle" class="t t-s t-m">y contrato con</text>
+  <text x="840.0" y="104.0" text-anchor="middle" class="t t-s t-m">el socio</text>
+  <text x="480" y="175" text-anchor="middle" class="t t-b">Cuántas opciones quedan</text>
+  <rect x="30.0" y="195" width="900" height="38" rx="10" class="c-red"/>
+  <text x="480.0" y="218.0" text-anchor="middle" class="t t-b">lista larga: 6</text>
+  <rect x="255.0" y="243" width="450" height="38" rx="10" class="c-red"/>
+  <text x="480.0" y="266.0" text-anchor="middle" class="t t-b">lista corta: 3</text>
+  <rect x="330.0" y="291" width="300" height="38" rx="10" class="c-red"/>
+  <text x="480.0" y="314.0" text-anchor="middle" class="t t-b">prueba de concepto: 2</text>
+  <rect x="405.0" y="339" width="150" height="38" rx="10" class="c-enl"/>
+  <text x="480.0" y="362.0" text-anchor="middle" class="t t-b">elegida: 1</text>
+  <text x="480" y="420" text-anchor="middle" class="t t-s t-m">En Muebles del Roble: 10 requisitos, 3 opciones comparadas, 1 prueba de concepto con datos propios.</text>
+</svg></div><figcaption><b>Las seis etapas de elegir un ERP.</b> De izquierda a derecha: los procesos, los requisitos, el análisis de brechas, la demostración con guiones propios, la prueba de concepto con datos reales y la decisión con el contrato del socio. Debajo, un embudo muestra cuántas opciones quedan en cada etapa: de seis a tres, a dos y a una. Lo que cambia entre etapas no es solo el número de opciones, sino lo que se sabe de ellas: primero lo que prometen, al final lo que de verdad hicieron con tus datos.</figcaption></figure></section>
+<section><h2>Requisitos funcionales y no funcionales, y el análisis de brechas</h2><div class="prose"><p>De los procesos salen los <b>requisitos</b> (<i>requirements</i>): frases cortas que dicen qué tiene que poder hacer el sistema. Hay dos clases. Los <b>requisitos funcionales</b> (<i>functional requirements</i>) dicen qué hace: «bloquear pedidos de un cliente que supera su límite de crédito». Los <b>requisitos no funcionales</b> (<i>non-functional requirements</i>) dicen cómo debe comportarse: cuántos usuarios aguanta a la vez, en qué idioma habla, qué pasa con los datos si se cae el servidor, qué tan seguro es, qué tan fácil es sacar los datos, quién lo opera. Se olvidan con facilidad y producen las peores sorpresas.</p><p>Cuando los requisitos están escritos, cada uno se compara con cada opción en un <b>análisis de brechas</b> (<i>fit-gap analysis</i>, «ajuste y brecha»). La pregunta para cada requisito es una sola: <b>¿cómo lo cubre el sistema?</b> Hay cuatro respuestas, de la más barata a la más cara:</p><ol class="steps"><li><span><b>Configuración</b> (<i>configuration</i>): ya viene hecho; se usa con datos y parámetros.</span></li><li><span><b>Módulo o campo propio</b>: se agrega un campo o un módulo pequeño que extiende el sistema sin tocar su núcleo (lo explican los capítulos <a href="https://aaramirez.github.io/sistemas-erp/12-construir-un-modulo.html" target="_blank" rel="noopener">12</a> y <a href="https://aaramirez.github.io/sistemas-erp/13-personalizar-sin-romper.html" target="_blank" rel="noopener">13</a>).</span></li><li><span><b>Conector o desarrollo</b>: no existe como función; se escribe un programa aparte que lo resuelve, como el conector EDI del <a href="https://aaramirez.github.io/sistemas-erp/14-integraciones.html" target="_blank" rel="noopener">capítulo 14</a>.</span></li><li><span><b>No existe</b>: ni función ni forma razonable de construirla; habría que cambiar de herramienta o vivir sin ella.</span></li></ol></div><figure class="fig fig-comparacion" id="15-diagrama-2"><div class="lienzo"><svg viewBox="0 0 960 470" style="min-width:900px" role="img" aria-label="La escalera del análisis de brechas con el resultado de erp-ejemplo para los diez requisitos de Muebles del Roble. Cuatro peldaños de izquierda a derecha, de lo más barato a lo más caro: se cubre con configuración, se cubre con un módulo o un campo propio, se cubre con un conector o desarrollo, no existe. En erp-ejemplo ocho requisitos son configuración: límite de crédito, dos monedas y dos empresas, lista de materiales y MRP, lotes y trazabilidad, costeo por categoría, aprobaciones por monto, proyectos por avance, hitos u horas, y nómina por reglas. Uno es desarrollo: recibir órdenes de compra por EDI. Uno no existe: vender en mostrador con lector de códigos de barras, que es el tema del curso Puntos de venta. Una flecha inferior indica que el costo y el riesgo de cada actualización crecen hacia la derecha.">
+  <defs><marker id="g152-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g152-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g152-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g152-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker><marker id="g152-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g152-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g152-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+  <rect x="20" y="60" width="220" height="250" rx="10" class="c-enl"/>
+  <text x="130.0" y="174.0" text-anchor="middle" class="t t-b">Configuración</text>
+  <text x="130.0" y="189.0" text-anchor="middle" class="t t-s t-m">se usa con datos</text>
+  <text x="130.0" y="204.0" text-anchor="middle" class="t t-s t-m">8 requisitos</text>
+  <rect x="250" y="100" width="220" height="210" rx="10" class="c-red"/>
+  <text x="360.0" y="194.0" text-anchor="middle" class="t t-b">Módulo o campo</text>
+  <text x="360.0" y="209.0" text-anchor="middle" class="t t-s t-m">extiende sin tocar</text>
+  <text x="360.0" y="224.0" text-anchor="middle" class="t t-s t-m">el núcleo</text>
+  <rect x="480" y="140" width="220" height="170" rx="10" class="c-tra"/>
+  <text x="590.0" y="214.0" text-anchor="middle" class="t t-b">Conector o</text>
+  <text x="590.0" y="229.0" text-anchor="middle" class="t t-s t-m">desarrollo</text>
+  <text x="590.0" y="244.0" text-anchor="middle" class="t t-s t-m">1 requisito: EDI</text>
+  <rect x="710" y="180" width="220" height="130" rx="10" class="c-apl"/>
+  <text x="820.0" y="234.0" text-anchor="middle" class="t t-b">No existe</text>
+  <text x="820.0" y="249.0" text-anchor="middle" class="t t-s t-m">hay que construirlo</text>
+  <text x="820.0" y="264.0" text-anchor="middle" class="t t-s t-m">1 requisito: mostrador</text>
+  <text x="480" y="30" text-anchor="middle" class="t t-b">De lo que ya viene hecho a lo que hay que construir</text>
+  <path d="M60 340 L900 340" class="ln" fill="none" style="stroke-width:3;stroke:var(--warm)" marker-end="url(#g152-warm)"/>
+  <text x="60" y="365" text-anchor="start" class="t t-s t-m">menos costo y menos riesgo al actualizar</text>
+  <text x="900" y="365" text-anchor="end" class="t t-s k-warm">más costo y más riesgo al actualizar</text>
+  <text x="480" y="410" text-anchor="middle" class="t t-s t-b">Cada brecha es un costo futuro: se paga al construirla y otra vez en cada versión nueva.</text>
+  <text x="480" y="435" text-anchor="middle" class="t t-s t-m">Odoo y ERPNext tendrían su propia columna: la llenas tú leyendo su documentación.</text>
+</svg></div><figcaption><b>La escalera del fit-gap con el resultado de <code>erp-ejemplo</code>.</b> Cuatro peldaños de izquierda a derecha, de lo más barato a lo más caro. De los diez requisitos de Muebles del Roble, ocho se cubren con configuración, uno pide desarrollo (recibir órdenes de compra por EDI) y uno no existe (vender en mostrador con lector de códigos de barras, que es el tema del curso «Puntos de venta»). Una flecha inferior recuerda que el costo y el riesgo al actualizar crecen hacia la derecha.</figcaption></figure><div class="prose"><p><i>Esta sección tiene código; si no programas, lee la tabla de abajo y salta a la práctica.</i> Estos son los diez requisitos de Muebles del Roble, cada uno con quien lo pide. El programa de la práctica <b>mira</b> modelos y archivos del proyecto (qué modelos y campos tiene, qué archivos de código existen); las respuestas posibles de cada uno de los diez requisitos están fijas en el programa, escritas de antemano, así que no es un detector general de brechas:</p><div class="tbl"><table><thead><tr><th>N.º</th><th>Requisito</th><th>Lo pide</th><th>En <code>erp-ejemplo</code></th></tr></thead><tbody><tr><td>1</td><td>Bloquear pedidos de un cliente que supera su límite de crédito</td><td>Abigail, ventas</td><td>configuración</td></tr><tr><td>2</td><td>Vender en dólares y en pesos, con tasas de cambio y dos empresas</td><td>Amalia, finanzas</td><td>configuración</td></tr><tr><td>3</td><td>Lista de materiales de varios niveles y plan de materiales (<b>MRP</b>, <i>material requirements planning</i>, planificación de necesidades de materiales)</td><td>Fermín, taller</td><td>configuración</td></tr><tr><td>4</td><td>Saber a qué clientes llegó un lote defectuoso de herrajes</td><td>Casimiro, almacén</td><td>configuración</td></tr><tr><td>5</td><td>Costear la madera por promedio, los herrajes por <b>PEPS</b> (primero en entrar, primero en salir; <i>FIFO</i>, <i>first in, first out</i>) y lo fabricado a costo estándar</td><td>Amalia, finanzas</td><td>configuración</td></tr><tr><td>6</td><td>Aprobar compras por monto y por categoría</td><td>Yolanda, compras</td><td>configuración</td></tr><tr><td>7</td><td>Facturar la instalación de una cocina por avance, por hitos o por horas</td><td>Wilmer, cuadrilla</td><td>configuración</td></tr><tr><td>8</td><td>Calcular la nómina con reglas ordenadas que dependen unas de otras</td><td>Fabiola, nómina</td><td>configuración</td></tr><tr><td>9</td><td>Recibir las órdenes de compra de una cadena de tiendas por EDI</td><td>Abigail, ventas</td><td>desarrollo</td></tr><tr><td>10</td><td>Vender en mostrador con pantalla táctil y lector de códigos de barras</td><td>Abigail, ventas</td><td>no existe</td></tr></tbody></table></div><p>Lo que mira es sencillo: si el modelo existe en el registro del ERP.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">def tiene_modelo(base, nombre, *campos):</span>
+<span class="ln">    clase = base.registro.modelos.get(nombre)</span>
+<span class="ln">    return clase is not None and all(c in clase._campos for c in campos)</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Lo que el programa no puede hacer es llenar las columnas de Odoo y de ERPNext, y eso es a propósito: <b>esa es la parte del análisis que sí hay que hacer a mano</b>, leyendo la documentación de cada producto y, mejor aún, probándolo.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>El análisis de brechas de diez requisitos</h3></div><p>Vas a correr el análisis contra <code>erp-ejemplo</code> y después a llenar a mano las columnas de Odoo y de ERPNext con su documentación pública. Necesitas el proyecto con su entorno virtual y la base creada (<code>python -m erp.iniciar</code>). Desde la raíz del proyecto, imprime la tabla y guárdala en un archivo que puedas abrir en una hoja de cálculo (<code>brecha.csv</code> queda en la carpeta del proyecto y se puede borrar al terminar):</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>python -m cap15.brecha</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m cap15.brecha --csv brecha.csv</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Abre <code>brecha.csv</code> en tu hoja de cálculo. Para cada uno de los diez requisitos, busca en la documentación pública de <a href="https://www.odoo.com/documentation/19.0/applications.html" target="_blank" rel="noopener">Odoo</a> y de <a href="https://docs.frappe.io/erpnext" target="_blank" rel="noopener">ERPNext</a> la función que lo cubre (por ejemplo, para el requisito 3, la sección de manufactura de <a href="https://www.odoo.com/documentation/19.0/applications/inventory_and_mrp/manufacturing.html" target="_blank" rel="noopener">Odoo</a> y la de <a href="https://docs.frappe.io/erpnext/user/manual/en/manufacturing" target="_blank" rel="noopener">ERPNext</a>) y escribe una de las cuatro respuestas: «configuración», «módulo o campo», «desarrollo» o «no existe». Si la documentación no lo dice con claridad, escribe «no se pudo comprobar»: eso también es un resultado y es el que se lleva a la prueba de concepto. Esto es solo lectura de documentación pública: no crees cuentas ni instales nada.</p><p><b>Qué observar:</b> en <code>erp-ejemplo</code> salen ocho requisitos por configuración, uno por desarrollo (el 9, EDI) y uno inexistente (el 10, mostrador), y la última línea del programa lo resume. Al llenar tus dos columnas, cuenta cuántos cubre cada producto con configuración y cuántos piden desarrollo: la diferencia entre esos dos números es el costo futuro de cada opción. Fíjate también cuántos requisitos no pudiste comprobar con la documentación y por qué.</p></div></section>
+<section><h2>Nube, local o híbrido; código abierto o propietario; un sistema o el mejor de cada área</h2><div class="prose"><p>Tres decisiones de arquitectura se cruzan y a veces se confunden, así que conviene separarlas.</p><p><b>¿Dónde corre?</b> En la <b>nube</b> (<i>cloud</i>), el proveedor opera el sistema y la empresa paga una suscripción: hay menos trabajo propio y menos control. <b>Local</b> (<i>on-premises</i>) significa en servidores de la empresa: más control y más trabajo (copias de seguridad, actualizaciones, seguridad). <b>Híbrido</b> significa una parte en cada lado, y duplica los problemas de ambos si no se diseña bien. S/4HANA (2015), de <b>SAP</b> (la empresa alemana de software), NetSuite (nacido en la nube en 1998 y comprado por Oracle en 2016), Microsoft Dynamics 365 (2016), Odoo y ERPNext se ofrecen hoy en más de una modalidad; cuáles, y a qué precio, es información que cambia y se verifica en la página del proveedor el mismo día de la decisión.</p><p><b>¿Código abierto o propietario?</b> En un ERP de <b>código abierto</b> (<i>open source</i>) el código se puede leer, cambiar y ejecutar con licencia libre. La edición Community de Odoo se publica con la licencia <a href="https://github.com/odoo/odoo/blob/master/LICENSE" target="_blank" rel="noopener">LGPLv3</a> (<i>GNU Lesser General Public License</i>, versión 3), y ERPNext, con la <a href="https://github.com/frappe/erpnext/blob/develop/license.txt" target="_blank" rel="noopener">GPLv3</a> (<i>GNU General Public License</i>, versión 3). <b>Abierto no es gratis</b>: la licencia no cuesta, pero la implantación, el soporte, el servidor y las actualizaciones se pagan igual, y a veces más. En uno <b>propietario</b> (<i>proprietary</i>), el código es del proveedor y no se puede tocar: la empresa compra el derecho de usarlo.</p><p><b>¿Un sistema o el mejor de cada área?</b> Un ERP único tiene un dato con un dueño y un solo mapa de permisos, pero algún módulo puede ser más flojo que el de un especialista. La alternativa es el <b>mejor de cada área</b> (<i>best of breed</i>): un sistema para el almacén, otro para la nómina, otro para el <b>CRM</b> (<i>Customer Relationship Management</i>, gestión de la relación con el cliente), unidos por integraciones. Cada área queda bien servida; a cambio hay un mapa de conectores que mantener y, cada vez que alguno se actualiza, el riesgo de que otro se rompa (<a href="https://aaramirez.github.io/sistemas-erp/14-integraciones.html" target="_blank" rel="noopener">capítulo 14</a>). En su historia, Muebles del Roble elige un ERP único y deja el CRM como vecino conectado.</p></div><figure class="fig fig-comparacion" id="15-diagrama-3"><div class="lienzo"><svg viewBox="0 0 960 470" style="min-width:900px" role="img" aria-label="Dos decisiones de arquitectura al elegir un ERP. A la izquierda, dónde corre: en la nube del proveedor, con menos trabajo propio y menos control; local, en servidores de la empresa, con más control y más trabajo; o híbrido, con una parte en cada lado. A la derecha, cuántos sistemas: un solo ERP con todos los módulos, con un dato y un dueño pero con módulos que a veces son flojos en un área; o el mejor sistema de cada área unido por integraciones, con cada área bien servida pero con un mapa de conectores que mantener. Muebles del Roble elige, en su historia, un ERP único con el CRM como vecino conectado.">
+  <defs><marker id="g154-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g154-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g154-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g154-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker><marker id="g154-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g154-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g154-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+  <text x="240" y="28" text-anchor="middle" class="t t-b">¿Dónde corre?</text>
+  <rect x="20" y="50" width="140" height="120" rx="10" class="c-red"/>
+  <text x="90.0" y="99.0" text-anchor="middle" class="t t-b">Nube</text>
+  <text x="90.0" y="114.0" text-anchor="middle" class="t t-s t-m">lo opera el proveedor</text>
+  <text x="90.0" y="129.0" text-anchor="middle" class="t t-s t-m">menos control, menos trabajo</text>
+  <rect x="170" y="50" width="140" height="120" rx="10" class="c-fis"/>
+  <text x="240.0" y="99.0" text-anchor="middle" class="t t-b">Local</text>
+  <text x="240.0" y="114.0" text-anchor="middle" class="t t-s t-m">servidores propios</text>
+  <text x="240.0" y="129.0" text-anchor="middle" class="t t-s t-m">más control, más trabajo</text>
+  <rect x="320" y="50" width="140" height="120" rx="10" class="c-tra"/>
+  <text x="390.0" y="99.0" text-anchor="middle" class="t t-b">Híbrido</text>
+  <text x="390.0" y="114.0" text-anchor="middle" class="t t-s t-m">una parte en cada lado</text>
+  <text x="390.0" y="129.0" text-anchor="middle" class="t t-s t-m">dos mundos que atar</text>
+  <text x="710" y="28" text-anchor="middle" class="t t-b">¿Cuántos sistemas?</text>
+  <rect x="500" y="50" width="210" height="120" rx="10" class="c-enl"/>
+  <text x="605.0" y="99.0" text-anchor="middle" class="t t-b">Un ERP único</text>
+  <text x="605.0" y="114.0" text-anchor="middle" class="t t-s t-m">un dato, un dueño</text>
+  <text x="605.0" y="129.0" text-anchor="middle" class="t t-s t-m">algún módulo flojo</text>
+  <rect x="730" y="50" width="210" height="120" rx="10" class="c-tra"/>
+  <text x="835.0" y="99.0" text-anchor="middle" class="t t-b">El mejor de cada área</text>
+  <text x="835.0" y="114.0" text-anchor="middle" class="t t-s t-m">cada área bien servida</text>
+  <text x="835.0" y="129.0" text-anchor="middle" class="t t-s t-m">muchos conectores</text>
+  <text x="480" y="215" text-anchor="middle" class="t t-b">Código abierto o propietario es una tercera pregunta, que cruza las dos de arriba</text>
+  <rect x="20" y="240" width="440" height="90" rx="10" class="c-enl"/>
+  <text x="240.0" y="274.0" text-anchor="middle" class="t t-b">Código abierto</text>
+  <text x="240.0" y="289.0" text-anchor="middle" class="t t-s t-m">el código se puede leer y cambiar (Odoo Community, ERPNext)</text>
+  <text x="240.0" y="304.0" text-anchor="middle" class="t t-s t-m">licencia libre; los servicios los pagas aparte</text>
+  <rect x="500" y="240" width="440" height="90" rx="10" class="c-red"/>
+  <text x="720.0" y="274.0" text-anchor="middle" class="t t-b">Propietario</text>
+  <text x="720.0" y="289.0" text-anchor="middle" class="t t-s t-m">el código es del proveedor (SAP, Oracle, Dynamics, NetSuite)</text>
+  <text x="720.0" y="304.0" text-anchor="middle" class="t t-s t-m">licencia o suscripción; el código no se toca</text>
+  <text x="480" y="372" text-anchor="middle" class="t t-s t-b">Muebles del Roble, en su historia: un ERP único; el CRM, vecino conectado.</text>
+  <text x="480" y="395" text-anchor="middle" class="t t-s t-m">No hay respuesta correcta en abstracto: depende de cuántos usuarios, cuánta personalización y quién sostiene el sistema.</text>
+</svg></div><figcaption><b>Tres preguntas que no son la misma.</b> A la izquierda, dónde corre el sistema: nube, local o híbrido. A la derecha, cuántos sistemas: un ERP único o el mejor de cada área con integraciones. Debajo, una tercera pregunta que cruza las dos: código abierto o propietario. Ninguna combinación es la correcta en abstracto: depende de cuántos usuarios, cuánta personalización y quién sostiene el sistema.</figcaption></figure><div class="lab" id="15-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Matriz de decisión</h3></div><p class="hint">Pondera seis criterios y mira cómo tres ERP ficticios se ordenan. Cambia los pesos o usa los repartos de ejemplo («manda el costo», «manda el ajuste», «manda no quedar atado») y mira cómo el mismo cuadro de puntajes da un ganador distinto.</p><style>
+[id="15-lab-1"] .e15a-tab{width:100%;border-collapse:collapse;font:500 .84rem var(--f-display)}
+[id="15-lab-1"] .e15a-tab th,[id="15-lab-1"] .e15a-tab td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:center}
+[id="15-lab-1"] .e15a-tab th:first-child,[id="15-lab-1"] .e15a-tab td:first-child{text-align:left}
+[id="15-lab-1"] .e15a-tab th{font:700 .74rem var(--f-display);color:var(--muted)}
+[id="15-lab-1"] .e15a-tab td.alto{background:var(--good-soft);font-weight:700}
+[id="15-lab-1"] .e15a-sw{overflow-x:auto}
+[id="15-lab-1"] .e15a-barra{display:grid;grid-template-columns:minmax(120px,170px) 1fr auto;gap:8px;align-items:center;font:500 .84rem var(--f-display)}
+[id="15-lab-1"] .e15a-barra i{display:block;height:16px;border-radius:5px;background:var(--accent)}
+[id="15-lab-1"] .e15a-barra.gana i{background:var(--good)}
+[id="15-lab-1"] .e15a-barra b{font-family:var(--f-mono);font-size:.82rem}
+[id="15-lab-1"] .e15a-pre{display:flex;flex-wrap:wrap;gap:6px}
+</style>
+<div class="e15a-pre">
+  <button type="button" data-p="base">Pesos de partida</button>
+  <button type="button" data-p="costo">Manda el costo</button>
+  <button type="button" data-p="ajuste">Manda el ajuste a los procesos</button>
+  <button type="button" data-p="libre">Manda no quedar atado</button>
+</div>
+<div class="ctls" id="e15a-ctls"></div>
+<div class="e15a-sw"><table class="e15a-tab" id="e15a-tab"></table></div>
+<div id="e15a-bars" style="display:grid;gap:6px"></div>
+<div class="readout texto" aria-live="polite" id="e15a-out"></div>
+<p class="hint">Las tres opciones son <b>ficticias</b> (no son productos reales) y los puntajes del 1 al 5 están <b>inventados para el laboratorio</b>: sirven para ver cómo se comporta una matriz, no para elegir un ERP. En una elección de verdad, los puntajes salen del análisis de brechas, de las demostraciones y de la prueba de concepto, y los pesos los fija quien paga y quien usa el sistema antes de ver los puntajes. Puntaje total = suma de peso × puntaje; se muestra sobre 100.</p></div></section>
+<section><h2>El costo total de propiedad</h2><div class="prose"><p>El precio de la licencia es la parte visible del costo. El <b>costo total de propiedad</b> (<i>total cost of ownership</i>, TCO) suma todo lo que se paga durante la vida del sistema, normalmente cinco años:</p><ul><li><b>Licencias o suscripción</b>: lo que se paga por usar el software.</li><li><b>Implantación</b> (<i>implementation</i>): configurar, migrar los datos, capacitar. Casi siempre cuesta tanto o más que la licencia del primer año.</li><li><b>Personalización</b> (<i>customization</i>): lo que se programa a la medida, y <b>mantenerlo</b> cuando llega una versión nueva (<a href="https://aaramirez.github.io/sistemas-erp/13-personalizar-sin-romper.html" target="_blank" rel="noopener">capítulo 13</a>).</li><li><b>Soporte e infraestructura</b>: quién atiende cuando algo falla, y los servidores en que corre.</li><li><b>Actualizaciones</b>: pasar a la versión siguiente es un proyecto, no un clic.</li></ul></div><figure class="fig fig-comparacion" id="15-diagrama-4"><div class="lienzo"><svg viewBox="0 0 960 520" style="min-width:900px" role="img" aria-label="Costo total de propiedad a cinco años de tres opciones ficticias, para 30 usuarios y 300 horas de personalización, con cifras inventadas del laboratorio. Cada barra apila cinco costos: licencias o suscripción, implantación, personalización (inicial y mantenerla), soporte e infraestructura, y actualizaciones. La nube por suscripción suma US$261.000, con la suscripción como parte más grande. El código abierto con un socio suma US$161.000, sin licencia pero con soporte y servidor. La licencia local suma US$277.300, con licencias, mantenimiento, personalización y una actualización mayor. La moraleja es que el precio de la licencia no es el costo, y que la personalización pesa en las tres.">
+  <defs><marker id="g153-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g153-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g153-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g153-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker><marker id="g153-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g153-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g153-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+  <rect x="90" y="241.8" width="150" height="178.2" class="c-fis"/>
+  <text x="165" y="334.9" text-anchor="middle" class="t t-s">162.000</text>
+  <rect x="90" y="212.1" width="150" height="29.7" class="c-red"/>
+  <text x="165" y="230.94999999999996" text-anchor="middle" class="t t-s">27.000</text>
+  <rect x="90" y="132.9" width="150" height="79.2" class="c-tra"/>
+  <text x="165" y="176.49999999999997" text-anchor="middle" class="t t-s">72.000</text>
+  <text x="165" y="124.89999999999998" text-anchor="middle" class="t t-b">US$261.000</text>
+  <text x="165" y="442" text-anchor="middle" class="t t-s t-b">Nube por suscripción</text>
+  <rect x="300" y="391.4" width="150" height="28.6" class="c-red"/>
+  <text x="375" y="409.7" text-anchor="middle" class="t t-s">26.000</text>
+  <rect x="300" y="332.0" width="150" height="59.4" class="c-tra"/>
+  <text x="375" y="365.7" text-anchor="middle" class="t t-s">54.000</text>
+  <rect x="300" y="256.1" width="150" height="75.9" class="c-enl"/>
+  <text x="375" y="298.05" text-anchor="middle" class="t t-s">69.000</text>
+  <rect x="300" y="242.9" width="150" height="13.2" class="c-apl"/>
+  <text x="375" y="234.90000000000003" text-anchor="middle" class="t t-b">US$161.000</text>
+  <text x="375" y="442" text-anchor="middle" class="t t-s t-b">Código abierto con socio</text>
+  <rect x="510" y="340.8" width="150" height="79.2" class="c-fis"/>
+  <text x="585" y="384.40000000000003" text-anchor="middle" class="t t-s">72.000</text>
+  <rect x="510" y="292.9" width="150" height="47.9" class="c-red"/>
+  <text x="585" y="320.875" text-anchor="middle" class="t t-s">43.500</text>
+  <rect x="510" y="198.6" width="150" height="94.4" class="c-tra"/>
+  <text x="585" y="249.76" text-anchor="middle" class="t t-s">85.800</text>
+  <rect x="510" y="137.0" width="150" height="61.6" class="c-enl"/>
+  <text x="585" y="171.77" text-anchor="middle" class="t t-s">56.000</text>
+  <rect x="510" y="115.0" width="150" height="22.0" class="c-apl"/>
+  <text x="585" y="129.97" text-anchor="middle" class="t t-s">20.000</text>
+  <text x="585" y="106.97" text-anchor="middle" class="t t-b">US$277.300</text>
+  <text x="585" y="442" text-anchor="middle" class="t t-s t-b">Licencia local</text>
+  <line x1="70" y1="420" x2="700" y2="420" class="ln"/>
+  <rect x="740" y="120" width="16" height="16" class="c-fis"/>
+  <text x="764" y="133" text-anchor="start" class="t t-s">Licencias o suscripción</text>
+  <rect x="740" y="150" width="16" height="16" class="c-red"/>
+  <text x="764" y="163" text-anchor="start" class="t t-s">Implantación</text>
+  <rect x="740" y="180" width="16" height="16" class="c-tra"/>
+  <text x="764" y="193" text-anchor="start" class="t t-s">Personalización</text>
+  <rect x="740" y="210" width="16" height="16" class="c-enl"/>
+  <text x="764" y="223" text-anchor="start" class="t t-s">Soporte e infraestructura</text>
+  <rect x="740" y="240" width="16" height="16" class="c-apl"/>
+  <text x="764" y="253" text-anchor="start" class="t t-s">Actualizaciones</text>
+  <text x="740" y="300" text-anchor="start" class="t t-s t-m">30 usuarios, 300 horas de</text>
+  <text x="740" y="316" text-anchor="start" class="t t-s t-m">personalización, 5 años.</text>
+  <text x="740" y="340" text-anchor="start" class="t t-s k-warm">Cifras inventadas para el curso.</text>
+  <text x="480" y="490" text-anchor="middle" class="t t-s t-b">El precio de la licencia no es el costo total: en las tres opciones la personalización pesa mucho.</text>
+</svg></div><figcaption><b>Costo a cinco años de tres opciones ficticias.</b> Para 30 usuarios y 300 horas de personalización, la nube por suscripción suma US$261.000; el código abierto con un socio, US$161.000; la licencia local, US$277.300. Cada barra apila cinco costos. Las cifras son inventadas para el laboratorio. Lo que sí es real es la forma: la suscripción domina en la primera barra, el soporte y el servidor en la segunda, y las licencias con su mantenimiento en la tercera; y en todas la personalización pesa.</figcaption></figure><div class="lab" id="15-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Costo total a cinco años</h3></div><p class="hint">Mueve los usuarios, las horas de personalización y el precio de la suscripción y compara las curvas acumuladas de las tres opciones. Mira en qué año se cruzan y qué parte del costo crece más rápido con cada decisión.</p><style>
+[id="15-lab-2"] .e15b-sw{overflow-x:auto}
+[id="15-lab-2"] svg{width:100%;height:auto;display:block;background:var(--card);border-radius:8px;font-family:var(--f-display);min-width:520px}
+[id="15-lab-2"] svg .tx{fill:var(--muted);font-size:11px}
+[id="15-lab-2"] svg .tn{fill:var(--ink);font-size:12px;font-weight:700}
+[id="15-lab-2"] .e15b-tab{width:100%;border-collapse:collapse;font:500 .84rem var(--f-display)}
+[id="15-lab-2"] .e15b-tab th,[id="15-lab-2"] .e15b-tab td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:right}
+[id="15-lab-2"] .e15b-tab th:first-child,[id="15-lab-2"] .e15b-tab td:first-child{text-align:left}
+[id="15-lab-2"] .e15b-tab th{font:700 .74rem var(--f-display);color:var(--muted)}
+[id="15-lab-2"] .e15b-tab tr.tot td{font-weight:700;border-top:2px solid var(--line)}
+[id="15-lab-2"] .e15b-tab tr.min td{background:var(--good-soft)}
+</style>
+<div class="ctls">
+  <label class="ctl">Usuarios del sistema <output id="e15b-uo">30</output><input type="range" id="e15b-u" min="5" max="200" step="5" value="30" aria-label="Número de usuarios"></label>
+  <label class="ctl">Horas de personalización <output id="e15b-ho">300</output><input type="range" id="e15b-h" min="0" max="1500" step="50" value="300" aria-label="Horas de personalización"></label>
+  <label class="ctl">Suscripción de la nube, US$ por usuario al mes <output id="e15b-po">90</output><input type="range" id="e15b-p" min="30" max="200" step="5" value="90" aria-label="Precio de la suscripción por usuario al mes"></label>
+</div>
+<div class="e15b-sw"><svg id="e15b-svg" viewBox="0 0 640 300" role="img" aria-label="Curvas del costo acumulado en cinco años de tres opciones: nube por suscripción, código abierto con socio y licencia local"></svg></div>
+<div class="e15b-sw"><table class="e15b-tab" id="e15b-tab"></table></div>
+<div class="readout texto" aria-live="polite" id="e15b-out"></div>
+<p class="hint">Todas las cifras de este laboratorio son <b>inventadas para el curso</b>; no son precios de ningún producto. Las tres opciones son ficticias. Suposiciones: implantación = base + costo por usuario (nube 18.000 + 300 por usuario; abierto 14.000 + 400; local 30.000 + 450); personalización a US$150, US$90 y US$130 la hora, y mantener lo personalizado cuesta cada año, desde el segundo, el 15 %, el 25 % y el 30 % de lo que costó hacerlo; abierto paga soporte (9.000 al año), servidor (4.800) y 6.000 por una actualización en los años 2 y 4; local paga licencia de 1.200 por usuario, mantenimiento del 20 % anual de esa licencia, soporte (4.000), servidores (7.200) y 20.000 por una actualización mayor en el año 3; la nube incluye soporte y actualizaciones.</p></div><div class="prose"><p>Hay una trampa clásica en el TCO: <b>la opción más barata el primer año rara vez es la más barata al quinto.</b> Una suscripción baja por usuario puede dar la curva más suave al comienzo y la más empinada al final si la empresa crece. Una licencia cara pesa al principio y se amortiza. Y la personalización es el costo que más se subestima: una hora de programación hoy son varias horas de mantenimiento en las próximas versiones.</p></div></section>
+<section><h2>La demostración guiada por guiones y la prueba de concepto</h2><div class="prose"><p>Una demostración normal sigue el guion del proveedor y muestra lo que el sistema hace mejor. La <b>demostración guiada por guiones</b> (<i>scripted demo</i>) la invierte: <b>la empresa escribe el guion</b> y el proveedor tiene que recorrerlo con los datos de la empresa, incluidas las partes difíciles. Un buen guion lleva casos reales, con sus excepciones. Los de Muebles del Roble fueron cuatro:</p><div class="tbl"><table><thead><tr><th>Guion</th><th>El caso</th><th>Qué se debe ver</th></tr></thead><tbody><tr><td>1</td><td>Las diez sillas de un cliente particular, con solo siete en el almacén</td><td>entrega parcial y factura por lo entregado</td></tr><tr><td>2</td><td>Un revendedor que supera su límite de crédito</td><td>el pedido queda bloqueado y lo libera la jefa de ventas</td></tr><tr><td>3</td><td>Un pedido de 20 mesas con lista de materiales de tres niveles</td><td>las órdenes de producción y de compra que propone el plan de materiales</td></tr><tr><td>4</td><td>Un lote de bisagras que se oxida</td><td>los clientes a los que llegó, hacia adelante</td></tr></tbody></table></div><p>Cada guion se puntúa con un criterio claro («lo hizo sin salirse del sistema», «necesitó un programa a la medida», «no pudo»). Las puntuaciones alimentan la matriz del laboratorio anterior.</p><p>Cuando quedan una o dos opciones, viene la <b>prueba de concepto</b> (<i>proof of concept</i>, POC): se monta el sistema con <b>datos reales de la empresa</b>, una parte pequeña pero suficiente, y se hace funcionar un ciclo completo. No es una demostración: la hace el equipo de la empresa, con apoyo del proveedor. Lo que más enseña es el ensayo de cargar los datos: cuántas filas rechaza el importador, qué maestros estaban sucios, cuánto tiempo toma. El <a href="https://aaramirez.github.io/sistemas-erp/16-implantar-y-migrar.html" target="_blank" rel="noopener">capítulo 16</a> muestra ese ensayo con las hojas de Muebles del Roble.</p></div></section>
+<section><h2>El socio implantador y el ecosistema</h2><div class="prose"><p>Un ERP casi nunca lo implanta quien lo fabrica. Lo implanta un <b>socio implantador</b> (<i>implementation partner</i>), una empresa de consultoría que configura, migra y capacita. En la historia de Muebles del Roble es <b>Implanta Consultores</b>, y su consultora funcional, <b>Trinidad Ugalde</b>, es la persona que traduce entre lo que Teodoro y sus jefes de área dicen y lo que el sistema puede hacer. Elegir el socio pesa tanto como elegir el producto, porque de él depende cómo sale el proyecto y quién responde después.</p><p>Se le pide al socio lo mismo que se le pidió al producto, con más énfasis en tres cosas. <b>Casos parecidos</b>: proyectos en empresas del mismo tamaño y rubro, con referencias que se pueden llamar. <b>Equipo estable</b>: quién va a trabajar de verdad en el proyecto, no solo quién vino a la venta. <b>Cómo sostiene el sistema después</b>: soporte, actualizaciones, qué pasa si el consultor clave se va.</p><p>Y se mira el <b>ecosistema</b> (<i>ecosystem</i>): cuántos socios hay en la región, cuántos desarrolladores conocen el sistema, qué módulos de terceros existen, cuánto tiempo lleva viva la comunidad. Un ERP excelente con tres consultores en todo el país es un riesgo. La pregunta de fondo es <b>quién sostiene este sistema dentro de diez años</b>, y tiene dos mitades: el proveedor del software y el socio que lo conoce. Esa dependencia se llama <b>atadura a un proveedor</b> (<i>vendor lock-in</i>): cuanto más personalizado el sistema y más cerrado su formato de datos, más caro es irse. Se reduce de tres maneras: datos que se pueden exportar en formatos abiertos, personalización que sigue las reglas del núcleo y un contrato que dice qué pasa al terminar.</p></div><div class="caso"><b>Un caso real</b><p>Un operador de <b>FTTH</b> (<i>Fiber To The Home</i>, fibra hasta el hogar) de la región eligió su sistema de gestión después de una demostración con los datos del proveedor, y firmó. Al ensayar la carga de sus propios datos descubrió que su manera de facturar planes con descuentos por permanencia no cabía en el producto sin programar, y que el socio que le habían recomendado tenía a una sola persona con experiencia en esa parte. El proyecto se retrasó varios meses y costó más que lo presupuestado. La siguiente vez que eligió, escribió sus casos más difíciles como guiones, exigió la prueba de concepto con una muestra de sus datos y pidió las referencias del equipo concreto que iba a trabajar.</p></div><div class="ml"><b>En la práctica</b><p>El mercado ofrece desde sistemas pensados para grandes corporaciones, como <a href="https://www.oracle.com/erp/" target="_blank" rel="noopener">Oracle</a> o SAP S/4HANA, hasta sistemas de código abierto como Odoo y ERPNext, pasando por Dynamics 365 y NetSuite. Ninguno es mejor en abstracto: se compara con los requisitos propios. <b>En otra empresa:</b> una distribuidora pesará más la logística y el volumen; un operador de internet, la facturación recurrente y la integración con su plataforma; una clínica, el registro de pacientes y las aseguradoras; una constructora, los presupuestos por obra. Todos los proveedores publican su documentación y casi todos permiten una prueba gratuita o una demostración: son la mejor fuente para el análisis de brechas.</p></div><div class="prose"><p>Lo que te llevas: <b>se elige el ERP que mejor cubre los procesos con configuración, no el que tiene más funciones: cada brecha es un costo futuro.</b></p></div><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué se parte de los procesos y no de las pantallas?</summary><p>Porque las pantallas de los ERP se parecen entre sí y lo que decide si sirve es si cubre los procesos propios: qué documentos nacen, quién participa, dónde hoy se pierde el dato.</p></details><details><summary>¿Qué diferencia hay entre un requisito funcional y uno no funcional? Da un ejemplo de cada uno.</summary><p>El funcional dice qué hace el sistema («bloquear pedidos por límite de crédito»); el no funcional dice cómo se comporta («aguantar 40 usuarios a la vez», «poder exportar los datos»).</p></details><details><summary>En el análisis de brechas, ¿por qué «configuración» es mejor respuesta que «desarrollo»?</summary><p>Porque lo que se configura viene con el sistema y sobrevive a las actualizaciones; lo que se programa se paga al hacerlo y otra vez en cada versión nueva.</p></details><details><summary>¿Por qué «código abierto» no significa «gratis»?</summary><p>Porque la licencia no cuesta, pero la implantación, el soporte, el servidor y las actualizaciones se pagan igual.</p></details><details><summary>¿Por qué la opción más barata el primer año puede no ser la más barata a cinco?</summary><p>Porque algunos costos crecen con el tiempo o con el tamaño de la empresa (la suscripción por usuario, el mantenimiento de lo personalizado) y otros pesan al inicio (la licencia): la curva acumulada decide, no el primer año.</p></details><details><summary>¿Qué diferencia hay entre una demostración y una prueba de concepto?</summary><p>La demostración la hace el proveedor con sus datos o con un guion; la prueba de concepto la hace el equipo de la empresa con datos reales y un ciclo completo, y revela problemas de datos y de ajuste que la demostración esconde.</p></details></div><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es el valor presente neto y por qué los costos de años futuros se «descuentan» al comparar opciones?<small>Pista: busca «net present value explained».</small></li><li>¿Qué diferencia hay entre las licencias GPL, LGPL y AGPL y por qué importa a quien programa sobre un ERP de código abierto?<small>Pista: busca «GPL vs LGPL vs AGPL».</small></li><li>¿Qué es la residencia de datos y por qué una empresa regulada puede no poder usar un ERP en la nube de otro país?<small>Pista: busca «data residency cloud».</small></li><li>¿Qué es la norma ISO/IEC 27001 y qué pide un comprador cuando exige que el proveedor la tenga?<small>Pista: busca «ISO 27001 certification what it means».</small></li></ol></div><div class="vids"><span>Para saber más</span><a class="vid" href="https://www.odoo.com/documentation/19.0/applications.html" target="_blank" rel="noopener">Documentación de aplicaciones de Odoo (inglés) <small>referencia</small></a><a class="vid" href="https://docs.frappe.io/erpnext" target="_blank" rel="noopener">Documentación de ERPNext (inglés) <small>referencia</small></a><a class="vid" href="https://github.com/odoo/odoo/blob/master/LICENSE" target="_blank" rel="noopener">Licencia de Odoo (LGPLv3) <small>referencia</small></a><a class="vid" href="https://github.com/frappe/erpnext/blob/develop/license.txt" target="_blank" rel="noopener">Licencia de ERPNext (GPLv3) <small>referencia</small></a><a class="vid" href="https://aaramirez.github.io/sistemas-erp/16-implantar-y-migrar.html" target="_blank" rel="noopener">«Implantar y migrar», capítulo 16 de este curso <small>lectura</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const R=document.querySelector('[id="15-lab-1"]');
+  const q=s=>R.querySelector(s);
+  const OP=['Nube Plena','Abierto Total','Clásico Corporativo'];
+  const C=[
+    ['Ajuste a los procesos sin programar',[4,3,5]],
+    ['Costo total a cinco años',[3,5,2]],
+    ['Facilidad de uso',[5,3,3]],
+    ['Ecosistema de socios y soporte local',[3,4,5]],
+    ['Libertad para cambiar de proveedor',[2,5,2]],
+    ['Rapidez de implantación',[5,3,2]]
+  ];
+  const PRE={base:[5,4,3,3,2,3],costo:[3,10,3,2,3,2],ajuste:[10,3,3,4,1,2],libre:[3,4,1,2,10,2]};
+  let w=PRE.base.slice();
+  q('#e15a-ctls').innerHTML=C.map((c,i)=>'<label class="ctl">'+c[0]+' <output id="e15a-o'+i+'"></output><input type="range" min="0" max="10" step="1" id="e15a-w'+i+'" aria-label="Peso de '+c[0]+'"></label>').join('');
+  function calc(){
+    const tot=OP.map((_,j)=>C.reduce((s,c,i)=>s+w[i]*c[1][j],0));
+    const suma=w.reduce((a,b)=>a+b,0);
+    const pct=tot.map(t=>suma?t/(5*suma)*100:0);
+    C.forEach((c,i)=>{q('#e15a-o'+i).textContent=w[i];q('#e15a-w'+i).value=w[i];});
+    q('#e15a-tab').innerHTML='<tr><th>Criterio</th><th>peso</th>'+OP.map(o=>'<th>'+o+'</th>').join('')+'</tr>'+C.map((c,i)=>{const mx=Math.max(...c[1]);return '<tr><td>'+c[0]+'</td><td>'+w[i]+'</td>'+c[1].map(v=>'<td'+(v===mx?' class="alto"':'')+'>'+v+'</td>').join('')+'</tr>';}).join('');
+    const orden=[0,1,2].sort((a,b)=>pct[b]-pct[a]);
+    const emp=suma>0&&Math.abs(pct[orden[0]]-pct[orden[1]])<0.05;
+    q('#e15a-bars').innerHTML=OP.map((o,j)=>'<div class="e15a-barra'+((suma&&(j===orden[0]||(emp&&j===orden[1])))?' gana':'')+'"><span>'+o+'</span><span style="background:var(--grid);border-radius:5px;display:block"><i style="width:'+pct[j].toFixed(1)+'%"></i></span><b>'+pct[j].toFixed(1).replace('.',',')+'</b></div>').join('');
+    let m;
+    if(!suma)m='Todos los pesos están en cero: sin criterios no hay forma de elegir.';
+    else{
+      const d=pct[orden[0]]-pct[orden[1]];
+      if(emp)m='<b>Empate</b> entre '+OP[orden[0]]+' y '+OP[orden[1]]+', con '+pct[orden[0]].toFixed(1).replace('.',',')+' sobre 100 cada uno. ';
+      else m='<b>Gana '+OP[orden[0]]+'</b> con '+pct[orden[0]].toFixed(1).replace('.',',')+' sobre 100, a '+d.toFixed(1).replace('.',',')+' puntos de '+OP[orden[1]]+'. ';
+      m+=d<4?'La diferencia es chica: con un peso movido un paso, el ganador podría cambiar. Cuando pasa eso, la matriz no decide: hay que ir a la demostración y a la prueba de concepto.':'La ventaja es amplia con estos pesos. Prueba los otros repartos: el mismo cuadro de puntajes da otro ganador cuando cambia lo que más importa.';
+    }
+    q('#e15a-out').innerHTML='<span>'+m+'</span>';
+  }
+  C.forEach((c,i)=>q('#e15a-w'+i).addEventListener('input',e=>{w[i]=+e.target.value;calc();}));
+  R.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{w=PRE[b.dataset.p].slice();calc();}));
+  calc();
+})();
+</script>
+<script>
+(function(){
+  const R=document.querySelector('[id="15-lab-2"]');
+  const q=s=>R.querySelector(s);
+  const NS='http://www.w3.org/2000/svg';
+  const NOM=['Nube por suscripción','Código abierto con socio','Licencia local'];
+  const COL=['--c-red','--c-enl','--c-fis'];
+  const f0=n=>Math.round(n).toLocaleString('es');
+  function costos(U,H,P){
+    const A={lic:P*12*U*5,imp:18000+300*U,per:H*150+0.15*H*150*4,sop:0,act:0};
+    const B={lic:0,imp:14000+400*U,per:H*90+0.25*H*90*4,sop:(9000+4800)*5,act:12000};
+    const C={lic:1200*U+0.2*1200*U*5,imp:30000+450*U,per:H*130+0.30*H*130*4,sop:(4000+7200)*5,act:20000};
+    return [A,B,C];
+  }
+  function curvas(U,H,P){
+    const a=[],b=[],c=[];
+    let sa=18000+300*U+H*150,sb=14000+400*U+H*90,sc=1200*U+30000+450*U+H*130;
+    a.push(sa);b.push(sb);c.push(sc);
+    for(let t=1;t<=5;t++){
+      sa+=P*12*U+(t>=2?0.15*H*150:0);
+      sb+=9000+4800+(t>=2?0.25*H*90:0)+((t===2||t===4)?6000:0);
+      sc+=0.2*1200*U+4000+7200+(t>=2?0.30*H*130:0)+(t===3?20000:0);
+      a.push(sa);b.push(sb);c.push(sc);
+    }
+    return [a,b,c];
+  }
+  function col(v){return getComputedStyle(R).getPropertyValue(v).trim()||'#888';}
+  function calc(){
+    const U=+q('#e15b-u').value,H=+q('#e15b-h').value,P=+q('#e15b-p').value;
+    q('#e15b-uo').textContent=U;q('#e15b-ho').textContent=H;q('#e15b-po').textContent=P;
+    const cv=curvas(U,H,P),cs=costos(U,H,P);
+    const tot=cv.map(c=>c[5]);
+    // gráfica
+    const svg=q('#e15b-svg');svg.innerHTML='';
+    const mx=Math.max(...tot)*1.08||1,L=60,Rr=620,T=20,B=260;
+    const X=t=>L+t/5*(Rr-L),Y=v=>B-v/mx*(B-T);
+    const mk=(tag,at,txt)=>{const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);if(txt!=null)e.textContent=txt;svg.appendChild(e);return e;};
+    for(let g=0;g<=4;g++){const v=mx*g/4;mk('line',{x1:L,x2:Rr,y1:Y(v),y2:Y(v),stroke:col('--line'),'stroke-width':1});mk('text',{x:L-6,y:Y(v)+4,'text-anchor':'end',class:'tx'},'US$'+f0(v/1000)+' mil');}
+    for(let t=0;t<=5;t++)mk('text',{x:X(t),y:B+16,'text-anchor':'middle',class:'tx'},t===0?'inicio':'año '+t);
+    cv.forEach((c,j)=>{
+      mk('polyline',{points:c.map((v,t)=>X(t)+','+Y(v)).join(' '),fill:'none',stroke:col(COL[j]),'stroke-width':3,'stroke-linejoin':'round'});
+      c.forEach((v,t)=>mk('circle',{cx:X(t),cy:Y(v),r:3.5,fill:col(COL[j])}));
+      mk('text',{x:Rr+0,y:Y(c[5])-6+j*0,'text-anchor':'end',class:'tn',fill:col(COL[j])},'');
+    });
+    NOM.forEach((n,j)=>{mk('rect',{x:L+10+j*190,y:4,width:12,height:12,fill:col(COL[j])});mk('text',{x:L+28+j*190,y:14,class:'tx'},n);});
+    // tabla
+    const min=Math.min(...tot);
+    q('#e15b-tab').innerHTML='<tr><th>Costo a cinco años (US$)</th>'+NOM.map(n=>'<th>'+n+'</th>').join('')+'</tr>'+
+      [['Licencias o suscripción','lic'],['Implantación','imp'],['Personalización (hacerla y mantenerla)','per'],['Soporte e infraestructura','sop'],['Actualizaciones','act']].map(r=>'<tr><td>'+r[0]+'</td>'+cs.map(c=>'<td>'+f0(c[r[1]])+'</td>').join('')+'</tr>').join('')+
+      '<tr class="tot"><td>Total</td>'+tot.map(t=>'<td>'+f0(t)+'</td>').join('')+'</tr>';
+    const ord=[0,1,2].sort((a,b)=>tot[a]-tot[b]);
+    // año del cruce entre la nube y la local
+    let m='<b>Cuesta menos '+NOM[ord[0]]+'</b>, con US$'+f0(tot[ord[0]])+' en cinco años; la más cara es '+NOM[ord[2]]+' (US$'+f0(tot[ord[2]])+'). ';
+    const porUsuario=cs[0].lic/5/12/U;
+    if(H>=900)m+='Con tanta personalización, su costo ya pesa más que la licencia: en las tres opciones es lo que más cuesta mantener cada año.';
+    else if(U>=100)m+='Con muchos usuarios, lo que se cobra por usuario (la suscripción y la licencia) crece más rápido que lo demás.';
+    else if(P>=150)m+='Con la suscripción cara, la nube pierde ventaja frente a las otras dos.';
+    else m+='Cambia los usuarios, las horas de personalización o el precio de la suscripción y mira cómo se cruzan las curvas: el que gana al principio no siempre gana al final.';
+    q('#e15b-out').innerHTML='<span>'+m+'</span>';
+  }
+  R.querySelectorAll('input').forEach(i=>i.addEventListener('input',calc));
+  calc();
+})();
+</script>
+</body>
+</html>

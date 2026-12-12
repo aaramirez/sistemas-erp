@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>De las hojas al sistema único · ERP: el sistema que lleva la empresa · ERP: el sistema que lleva la empresa</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Qué es un ERP y cómo funciona por dentro: los datos maestros, los procesos de la venta al cobro, de la compra al pago, el inventario, la manufactura y la nómina, la contabilidad que nace sola de cada operación, la arquitectura de módulos, ORM y permisos, las integraciones, cómo se construye un módulo y cómo se elige, se implanta y se migra un ERP sin que fracase.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="de-las-hojas-al-sistema-unico">
+<header class="topbar"><a class="brand" href="index.html"><b>ERP</b>: el sistema que lleva la empresa</a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 01 DE 16</span><h1>De las hojas sueltas al sistema único: qué es un ERP</h1><p class="lede">Muebles del Roble llevó durante años sus ventas, su almacén y su contabilidad en tres hojas de cálculo que nunca coincidían. Este capítulo cuenta qué es un ERP, de dónde viene, qué módulos tiene, qué no es y cómo se ve el mercado, y deja instalado en tu computadora el pequeño ERP con el que practicarás todo el curso.</p></header>
+<section><div class="prose"><p>Teodoro Arce, el fundador de <b>Muebles del Roble</b>, abrió la empresa en 2009 con un banco de carpintero y una libreta. En 2026 tiene 32 empleados, una tienda, un almacén, un taller, una cuadrilla que instala cocinas a domicilio y una tienda en línea. Y tiene un problema que no se ve desde afuera: cuando le pregunta a tres personas cuántas sillas se vendieron en el primer semestre, recibe tres respuestas. Este capítulo explica por qué pasa eso y qué es un <b>ERP</b> (<i>Enterprise Resource Planning</i>, planificación de recursos de la empresa), el tipo de sistema que Teodoro decidió comprar. Al final instalas en tu computadora el ERP pequeño del curso, <code>erp-ejemplo</code>, que usaremos capítulo tras capítulo.</p></div></section>
+<section><h2>La empresa como una cocina con un solo pizarrón</h2><div class="prose"><p>Imagina un restaurante con tres cocineros que no se hablan. Uno anota en su cuaderno los platos que salen, otro anota en el suyo lo que gasta de la despensa y el tercero, al final del día, copia los dos a un libro de cuentas. Si un plato sale dos veces, o si el segundo cocinero olvida anotar el aceite, los tres cuadernos dicen cosas distintas y nadie sabe cuál es la verdad. La solución no es un cocinero más cuidadoso: es <b>un solo pizarrón</b> donde cada cosa se anota una vez y todos la leen.</p></div><div class="analogia"><b>Imagínalo así</b><p>Una cocina con un solo pizarrón. Cuando sale un plato, alguien lo tacha de la lista de pedidos, y esa misma marca le dice al de la despensa que bajó el aceite y al de la caja que hay que cobrar. Nadie copia nada: el pizarrón es el único lugar donde existe el pedido. Un ERP es ese pizarrón para toda la empresa.</p></div><div class="prose"><p>Así vivió Muebles del Roble hasta el 30 de junio de 2026. La tienda llevaba una <b>hoja de cálculo</b> de ventas, el almacén otra con sus entradas y salidas, y la contabilidad una tercera con los totales de cada mes. Cada hoja era razonable por separado. Juntas no cuadraban, y no por descuido de nadie: cada vez que una venta pasaba de un departamento a otro, alguien tenía que <b>copiarla a mano</b>, y cada copia es una oportunidad de olvidar, de equivocarse al teclear o de copiar una versión que ya cambió.</p></div><figure class="fig fig-comparacion" id="01-diagrama-1"><div class="lienzo"><svg viewBox="0 0 920 380" style="min-width:720px" role="img" aria-label="Dos maneras de llevar Muebles del Roble. A la izquierda, tres hojas de cálculo sueltas: ventas, almacén y contabilidad, unidas por flechas punteadas que dicen «copiar a mano»; cada una guarda su propio total: la hoja de ventas dice 143 sillas vendidas, la del almacén anota 135 salidas y contabilidad suma otro total. A la derecha, una sola base de datos de la que leen y en la que escriben los módulos de ventas, almacén y contabilidad, de modo que el dato nace una vez.">
+  <defs><marker id="g011-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g011-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g011-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g011-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g011-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker><marker id="g011-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g011-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker><marker id="g011-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker><marker id="g011-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+  <text x="20" y="26" class="t t-xs t-b t-m">ANTES DEL 1 DE JULIO DE 2026: TRES HOJAS</text>
+  <text x="500" y="26" class="t t-xs t-b t-m">DESPUÉS: UNA SOLA BASE DE DATOS</text>
+  <rect x="30" y="50" width="220" height="70" rx="10" class="c-fis"/>
+  <text x="140" y="81.5" text-anchor="middle" class="t t-b">Hoja de ventas</text>
+  <text x="140" y="97.5" text-anchor="middle" class="t t-s">143 sillas vendidas</text>
+  <rect x="30" y="160" width="220" height="70" rx="10" class="c-fis"/>
+  <text x="140" y="191.5" text-anchor="middle" class="t t-b">Hoja del almacén</text>
+  <text x="140" y="207.5" text-anchor="middle" class="t t-s">135 salidas de sillas</text>
+  <rect x="30" y="270" width="220" height="70" rx="10" class="c-fis"/>
+  <text x="140" y="301.5" text-anchor="middle" class="t t-b">Hoja de contabilidad</text>
+  <text x="140" y="317.5" text-anchor="middle" class="t t-s">otro total por mes</text>
+  <line x1="140" y1="122" x2="140" y2="158" class="ln ln-d" style="stroke-width:1.8;" marker-end="url(#g011-muted)"/>
+  <line x1="140" y1="232" x2="140" y2="268" class="ln ln-d" style="stroke-width:1.8;" marker-end="url(#g011-muted)"/>
+  <text x="158" y="154" class="t t-s t-m">copiar a mano</text>
+  <text x="158" y="264" class="t t-s t-m">copiar a mano</text>
+  <rect x="290" y="70" width="150" height="54" rx="10" class="caja"/>
+  <text x="365" y="93.5" text-anchor="middle" class="t t-b">Abigail</text>
+  <text x="365" y="109.5" text-anchor="middle" class="t t-s">lleva ventas</text>
+  <rect x="290" y="180" width="150" height="54" rx="10" class="caja"/>
+  <text x="365" y="203.5" text-anchor="middle" class="t t-b">Casimiro</text>
+  <text x="365" y="219.5" text-anchor="middle" class="t t-s">lleva el almacén</text>
+  <rect x="290" y="290" width="150" height="54" rx="10" class="caja"/>
+  <text x="365" y="313.5" text-anchor="middle" class="t t-b">Amalia</text>
+  <text x="365" y="329.5" text-anchor="middle" class="t t-s">lleva la contabilidad</text>
+  <line x1="252" y1="95" x2="288" y2="97" class="ln ln-d"/>
+  <line x1="252" y1="205" x2="288" y2="207" class="ln ln-d"/>
+  <line x1="252" y1="315" x2="288" y2="317" class="ln ln-d"/>
+  <line x1="468" y1="20" x2="468" y2="360" class="vida"/>
+  <rect x="640" y="70" width="150" height="274" rx="10" class="c-red"/>
+  <text x="715" y="187.5" text-anchor="middle" class="t t-b">Una base de datos</text>
+  <text x="715" y="203.5" text-anchor="middle" class="t t-s">pedidos, entregas,</text>
+  <text x="715" y="219.5" text-anchor="middle" class="t t-s">facturas, asientos,</text>
+  <text x="715" y="235.5" text-anchor="middle" class="t t-s">existencias</text>
+  <rect x="500" y="70" width="100" height="54" rx="10" class="c-enl"/>
+  <text x="550" y="101.5" text-anchor="middle" class="t t-b">Ventas</text>
+  <line x1="602" y1="97" x2="638" y2="97" class="ln s-enl" style="stroke-width:2;" marker-end="url(#g011-good)"/>
+  <rect x="500" y="180" width="100" height="54" rx="10" class="c-enl"/>
+  <text x="550" y="211.5" text-anchor="middle" class="t t-b">Almacén</text>
+  <line x1="602" y1="207" x2="638" y2="207" class="ln s-enl" style="stroke-width:2;" marker-end="url(#g011-good)"/>
+  <rect x="500" y="290" width="100" height="54" rx="10" class="c-enl"/>
+  <text x="550" y="321.5" text-anchor="middle" class="t t-b">Contabilidad</text>
+  <line x1="602" y1="317" x2="638" y2="317" class="ln s-enl" style="stroke-width:2;" marker-end="url(#g011-good)"/>
+  <text x="815" y="150" class="t t-b">un dato</text>
+  <text x="815" y="168" class="t t-b">nace una vez</text>
+  <text x="815" y="190" class="t t-s t-m">y todos</text>
+  <text x="815" y="205" class="t t-s t-m">lo ven igual</text>
+</svg></div><figcaption><b>Tres hojas contra una base de datos.</b> A la izquierda, las tres hojas de Muebles del Roble: ventas, almacén y contabilidad, cada una con su dueño (Abigail, Casimiro y Amalia) y unidas por flechas punteadas que dicen «copiar a mano». Cada hoja guarda su propio total: ventas dice 143 sillas, el almacén anota 135 salidas y contabilidad suma otro valor por mes. A la derecha, los mismos tres equipos leen y escriben en una sola base de datos, donde un dato nace una vez y todos lo ven igual.</figcaption></figure><div class="prose"><p>Los números de las hojas reales del ejemplo lo muestran. La hoja de ventas del primer semestre dice que se vendieron <b>143 sillas</b>; la del almacén anota <b>135 salidas</b> de sillas, ocho menos. En enero, ventas suma US$37.331,00 y contabilidad registra US$38.812,72, y en junio US$27.782,00 contra US$27.087,81. En todo el semestre, la hoja de ventas suma US$158.650,00 y la de contabilidad US$160.934,21. Ninguna de las dos tiene necesariamente la razón: lo que falta es <b>un lugar único</b> donde mirar. El primer laboratorio te deja probarlo con una venta inventada.</p></div><div class="lab" id="01-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Tres hojas sueltas contra un ERP</h3></div><p class="hint">Una venta inventada de sillas Roble. A la izquierda, tecléala hoja por hoja, como se hacía antes del 1 de julio de 2026, y mira cuántas copias del dato existen y cuáles quedan desactualizadas (con un error de dedo opcional en el almacén). A la derecha, confírmala una sola vez en el ERP y mira cómo las tres áreas leen el mismo registro.</p><style>
+[id="01-lab-1"] .e1a-ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+[id="01-lab-1"] .e1a-par{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:10px}
+@media (max-width:720px){[id="01-lab-1"] .e1a-par{grid-template-columns:minmax(0,1fr)}}
+[id="01-lab-1"] .e1a-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;display:grid;gap:8px;align-content:start;min-width:0}
+[id="01-lab-1"] .e1a-caja h4{margin:0;font:700 .72rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="01-lab-1"] .e1a-hoja{border:1px solid var(--line);border-left:4px solid var(--muted);border-radius:8px;padding:6px 10px;display:grid;gap:4px;background:var(--paper)}
+[id="01-lab-1"] .e1a-hoja.al{border-left-color:var(--good)}
+[id="01-lab-1"] .e1a-hoja.viejo{border-left-color:var(--warm)}
+[id="01-lab-1"] .e1a-hoja b{font:700 .86rem var(--f-display)}
+[id="01-lab-1"] .e1a-hoja .m{display:flex;justify-content:space-between;gap:8px;font:500 .78rem var(--f-display);color:var(--muted)}
+[id="01-lab-1"] .e1a-hoja .m span:last-child{font-family:var(--f-mono);color:var(--ink)}
+[id="01-lab-1"] .e1a-hoja .est{font:700 .72rem var(--f-display);letter-spacing:.06em;text-transform:uppercase}
+[id="01-lab-1"] .e1a-hoja.al .est{color:var(--good)}
+[id="01-lab-1"] .e1a-hoja.viejo .est{color:var(--warm)}
+[id="01-lab-1"] .e1a-hoja button{justify-self:start;font-size:.78rem}
+[id="01-lab-1"] .e1a-cuent{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+[id="01-lab-1"] .e1a-cuent div{border:1px solid var(--line);border-radius:8px;padding:4px 8px;text-align:center;background:var(--paper)}
+[id="01-lab-1"] .e1a-cuent b{display:block;font:700 1.2rem var(--f-mono)}
+[id="01-lab-1"] .e1a-cuent span{font:500 .68rem var(--f-display);color:var(--muted)}
+[id="01-lab-1"] .e1a-cuent .mal b{color:var(--warm)}
+[id="01-lab-1"] .e1a-cuent .bien b{color:var(--good)}
+[id="01-lab-1"] .e1a-reg{border:1px solid var(--accent);border-radius:8px;padding:6px 10px;background:var(--accent-soft);display:grid;gap:2px;font:500 .8rem var(--f-display)}
+[id="01-lab-1"] .e1a-reg code{font-size:.78rem}
+[id="01-lab-1"] .e1a-vista{border:1px solid var(--line);border-left:4px solid var(--good);border-radius:8px;padding:6px 10px;display:grid;gap:3px;background:var(--paper)}
+[id="01-lab-1"] .e1a-vista b{font:700 .86rem var(--f-display)}
+[id="01-lab-1"] .e1a-vista div{font:500 .78rem var(--f-mono)}
+[id="01-lab-1"] .e1a-vacio{color:var(--muted);font:italic .8rem var(--f-display)}
+</style>
+<div class="e1a-ctl">
+  <label class="ctl">Sillas Roble que compra el cliente
+    <input type="range" id="e1a-n" min="1" max="10" value="4"><output id="e1a-nv">4</output></label>
+  <label><input type="checkbox" id="e1a-err"> Un error de dedo en la hoja del almacén (anota una silla de menos)</label>
+  <button id="e1a-reset" type="button">Reiniciar</button>
+</div>
+<div class="e1a-par">
+  <div class="e1a-caja" aria-live="polite">
+    <h4>Con tres hojas sueltas</h4>
+    <div id="e1a-hojas" style="display:grid;gap:8px"></div>
+    <div class="e1a-cuent" id="e1a-cuh"></div>
+  </div>
+  <div class="e1a-caja" aria-live="polite">
+    <h4>Con un ERP</h4>
+    <div><button class="primary" id="e1a-conf" type="button">Confirmar la venta en el sistema</button></div>
+    <div id="e1a-erp" style="display:grid;gap:8px"></div>
+    <div class="e1a-cuent" id="e1a-cue"></div>
+  </div>
+</div>
+<div class="readout texto" aria-live="polite" id="e1a-out"></div>
+<p class="hint">La venta es <b>inventada para este laboratorio</b>: un cliente de la tienda compra sillas (<code>MUE-001</code>) a US$85,00 más IVA del 15 %. Las cifras de partida sí son las reales de las hojas de Muebles del Roble de enero a junio de 2026 (<code>hojas/</code> en <code>erp-ejemplo</code>): la hoja de ventas dice 143 sillas vendidas en el semestre, el almacén anota 135 salidas, y en junio la hoja de ventas suma US$27.782,00 contra US$27.087,81 de contabilidad. Antes de que anotes nada, las hojas ya no cuadraban.</p></div><div class="prose"><p><i>En otra empresa pasa lo mismo:</i> una distribuidora de alimentos con una hoja de pedidos, otra de bodega y otra de cobranza; un operador de internet con la lista de instalaciones en una hoja y la facturación en otra; una clínica con la agenda de citas, el inventario de medicamentos y los cobros en tres sitios. La falla no está en la hoja de cálculo, que es una herramienta excelente: está en que <b>el mismo hecho vive en varios lugares</b>.</p></div></section>
+<section><h2>De MRP a MRP II y a ERP: la historia</h2><div class="prose"><p>El ERP no se inventó de golpe: nació en las fábricas y fue creciendo hacia el resto de la empresa. Conviene conocer los pasos porque explican por qué un ERP todavía se parece a una fábrica, incluso cuando lo usa un hotel.</p><ul><li><b>MRP</b> (<i>Material Requirements Planning</i>, planificación de requerimientos de materiales). A mediados de los años sesenta, Joseph Orlicky, con computadores de IBM, formalizó una idea simple: si sé qué muebles voy a fabricar, qué lleva cada uno y cuánto tengo en el almacén, puedo <b>calcular</b> qué materiales comprar y cuándo. Su libro <i>Material Requirements Planning</i> (1975) la dejó escrita. El capítulo 6 muestra ese cálculo con las mesas de Muebles del Roble.</li><li><b>MRP II</b> (<i>Manufacturing Resource Planning</i>, planificación de recursos de manufactura). Oliver Wight, a comienzos de los años ochenta (su libro <i>MRP II: Unlocking America's Productivity Potential</i> es de 1981), amplió el MRP: además de los materiales, planifica la capacidad de las máquinas y las personas, y conecta el plan con el dinero.</li><li><b>ERP.</b> En 1990 la firma de análisis Gartner usó la sigla <i>ERP</i> para describir lo que venía después del MRP II: ya no solo la fábrica, sino también las finanzas, las compras, las ventas y las personas, todo sobre una base de datos común. SAP (empresa alemana de software, cuyo nombre empezó como <i>Systeme, Anwendungen und Produkte</i>, «sistemas, aplicaciones y productos»), que existe desde 1972, lanzó R/2 en 1979 para computadores centrales y R/3 en 1992, con la arquitectura de cliente y servidor.</li><li><b>Nube.</b> Desde finales de los noventa el ERP empezó a venderse como servicio por internet: NetSuite nació en 1998 y fue de las primeras empresas de aplicaciones de negocio en la nube. SAP presentó S/4HANA en 2015, y Microsoft reunió sus productos en Dynamics 365 en 2016.</li></ul></div><figure class="fig fig-esquema" id="01-diagrama-2"><div class="lienzo"><svg viewBox="0 0 960 450" style="min-width:860px" role="img" aria-label="Línea de tiempo de 1964 a 2026. Franja uno, fábricas: 1964 Joseph Orlicky desarrolla la planificación de requerimientos de materiales (MRP) con computadores de IBM; 1979 SAP lanza R/2; a comienzos de los ochenta Oliver Wight describe el MRP II. Franja dos, ERP en servidores: 1990 Gartner usa el término ERP; 1992 SAP R/3; 1998 nace NetSuite, de las primeras en la nube. Franja tres, del servidor a la nube: 2005 PeopleSoft pasa a Oracle y nace TinyERP, que luego será Odoo; 2008 ERPNext, de Frappe; 2015 SAP S/4HANA; 2016 Microsoft lanza Dynamics 365 y Oracle compra NetSuite.">
+  <defs><marker id="g012-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g012-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g012-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g012-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g012-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker><marker id="g012-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g012-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker><marker id="g012-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker><marker id="g012-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+  <rect x="60" y="16" width="390" height="22" rx="6" class="c-fis"/>
+  <text x="255" y="31" text-anchor="middle" class="t t-s t-b">Fábricas: MRP y MRP II</text>
+  <rect x="450" y="16" width="195" height="22" rx="6" class="c-red"/>
+  <text x="547.5" y="31" text-anchor="middle" class="t t-s t-b">ERP en servidores</text>
+  <rect x="645" y="16" width="273" height="22" rx="6" class="c-enl"/>
+  <text x="781.5" y="31" text-anchor="middle" class="t t-s t-b">Del servidor a la nube</text>
+  <line x1="60" y1="262" x2="918" y2="262" class="ln" style="stroke-width:2.4;"/>
+  <line x1="60" y1="258" x2="60" y2="266" class="ln"/>
+  <text x="60" y="282" text-anchor="middle" class="t t-xs t-m">1960</text>
+  <line x1="190" y1="258" x2="190" y2="266" class="ln"/>
+  <text x="190" y="282" text-anchor="middle" class="t t-xs t-m">1970</text>
+  <line x1="320" y1="258" x2="320" y2="266" class="ln"/>
+  <text x="320" y="282" text-anchor="middle" class="t t-xs t-m">1980</text>
+  <line x1="450" y1="258" x2="450" y2="266" class="ln"/>
+  <text x="450" y="282" text-anchor="middle" class="t t-xs t-m">1990</text>
+  <line x1="580" y1="258" x2="580" y2="266" class="ln"/>
+  <text x="580" y="282" text-anchor="middle" class="t t-xs t-m">2000</text>
+  <line x1="710" y1="258" x2="710" y2="266" class="ln"/>
+  <text x="710" y="282" text-anchor="middle" class="t t-xs t-m">2010</text>
+  <line x1="840" y1="258" x2="840" y2="266" class="ln"/>
+  <text x="840" y="282" text-anchor="middle" class="t t-xs t-m">2020</text>
+  <line x1="112" y1="262" x2="112" y2="230" class="ln" style="stroke-width:1.2;"/>
+  <circle cx="112" cy="262" r="4" class="c-fis"/>
+  <rect x="42" y="176" width="140" height="54" rx="8" class="c-fis"/>
+  <text x="112" y="192" text-anchor="middle" class="t t-s t-b t-m">1964</text>
+  <text x="112" y="208" text-anchor="middle" class="t t-s t-b">MRP</text>
+  <text x="112" y="222" text-anchor="middle" class="t t-s">Orlicky, con IBM</text>
+  <line x1="307" y1="262" x2="307" y2="150" class="ln" style="stroke-width:1.2;"/>
+  <circle cx="307" cy="262" r="4" class="c-fis"/>
+  <rect x="237" y="96" width="140" height="54" rx="8" class="c-fis"/>
+  <text x="307" y="112" text-anchor="middle" class="t t-s t-b t-m">1979</text>
+  <text x="307" y="128" text-anchor="middle" class="t t-s t-b">SAP R/2</text>
+  <text x="307" y="142" text-anchor="middle" class="t t-s">para mainframes</text>
+  <line x1="359" y1="262" x2="359" y2="296" class="ln" style="stroke-width:1.2;"/>
+  <circle cx="359" cy="262" r="4" class="c-fis"/>
+  <rect x="289" y="296" width="140" height="54" rx="8" class="c-fis"/>
+  <text x="359" y="312" text-anchor="middle" class="t t-s t-b t-m">años 80</text>
+  <text x="359" y="328" text-anchor="middle" class="t t-s t-b">MRP II</text>
+  <text x="359" y="342" text-anchor="middle" class="t t-s">Oliver Wight</text>
+  <line x1="450" y1="262" x2="450" y2="230" class="ln" style="stroke-width:1.2;"/>
+  <circle cx="450" cy="262" r="4" class="c-red"/>
+  <rect x="380" y="176" width="140" height="54" rx="8" class="c-red"/>
+  <text x="450" y="192" text-anchor="middle" class="t t-s t-b t-m">1990</text>
+  <text x="450" y="208" text-anchor="middle" class="t t-s t-b">Se acuña «ERP»</text>
+  <text x="450" y="222" text-anchor="middle" class="t t-s">Gartner</text>
+  <line x1="476" y1="262" x2="476" y2="366" class="ln" style="stroke-width:1.2;"/>
+  <circle cx="476" cy="262" r="4" class="c-red"/>
+  <rect x="406" y="366" width="140" height="54" rx="8" class="c-red"/>
+  <text x="476" y="382" text-anchor="middle" class="t t-s t-b t-m">1992</text>
+  <text x="476" y="398" text-anchor="middle" class="t t-s t-b">SAP R/3</text>
+  <text x="476" y="412" text-anchor="middle" class="t t-s">cliente y servidor</text>
+  <line x1="554" y1="262" x2="554" y2="150" class="ln" style="stroke-width:1.2;"/>
+  <circle cx="554" cy="262" r="4" class="c-red"/>
+  <rect x="484" y="96" width="140" height="54" rx="8" class="c-red"/>
+  <text x="554" y="112" text-anchor="middle" class="t t-s t-b t-m">1998</text>
+  <text x="554" y="128" text-anchor="middle" class="t t-s t-b">NetSuite</text>
+  <text x="554" y="142" text-anchor="middle" class="t t-s">pionera de la nube</text>
+  <line x1="645" y1="262" x2="645" y2="230" class="ln" style="stroke-width:1.2;"/>
+  <circle cx="645" cy="262" r="4" class="c-enl"/>
+  <rect x="575" y="176" width="140" height="54" rx="8" class="c-enl"/>
+  <text x="645" y="192" text-anchor="middle" class="t t-s t-b t-m">2005</text>
+  <text x="645" y="208" text-anchor="middle" class="t t-s t-b">Oracle y PeopleSoft</text>
+  <text x="645" y="222" text-anchor="middle" class="t t-s">y nace TinyERP</text>
+  <line x1="684" y1="262" x2="684" y2="296" class="ln" style="stroke-width:1.2;"/>
+  <circle cx="684" cy="262" r="4" class="c-enl"/>
+  <rect x="614" y="296" width="140" height="54" rx="8" class="c-enl"/>
+  <text x="684" y="312" text-anchor="middle" class="t t-s t-b t-m">2008</text>
+  <text x="684" y="328" text-anchor="middle" class="t t-s t-b">ERPNext</text>
+  <text x="684" y="342" text-anchor="middle" class="t t-s">Frappe, abierto</text>
+  <line x1="775" y1="262" x2="775" y2="366" class="ln" style="stroke-width:1.2;"/>
+  <circle cx="775" cy="262" r="4" class="c-enl"/>
+  <rect x="705" y="366" width="140" height="54" rx="8" class="c-enl"/>
+  <text x="775" y="382" text-anchor="middle" class="t t-s t-b t-m">2015</text>
+  <text x="775" y="398" text-anchor="middle" class="t t-s t-b">SAP S/4HANA</text>
+  <text x="775" y="412" text-anchor="middle" class="t t-s">suite actual de SAP</text>
+  <line x1="788" y1="262" x2="788" y2="230" class="ln" style="stroke-width:1.2;"/>
+  <circle cx="788" cy="262" r="4" class="c-enl"/>
+  <rect x="718" y="176" width="140" height="54" rx="8" class="c-enl"/>
+  <text x="788" y="192" text-anchor="middle" class="t t-s t-b t-m">2016</text>
+  <text x="788" y="208" text-anchor="middle" class="t t-s t-b">Dynamics 365</text>
+  <text x="788" y="222" text-anchor="middle" class="t t-s">Oracle compra NetSuite</text>
+</svg></div><figcaption><b>De la fábrica a la nube, 1964 a 2026.</b> Una línea de tiempo con tres franjas de color: fábricas (MRP y MRP II, hasta 1990), ERP en servidores (de 1990 a 2005) y del servidor a la nube (de 2005 en adelante). Arriba y abajo de la línea están los hitos: 1964 MRP de Orlicky con IBM; 1979 SAP R/2; a comienzos de los ochenta, MRP II de Oliver Wight; 1990 Gartner acuña el término ERP; 1992 SAP R/3; 1998 NetSuite; 2005 Oracle compra PeopleSoft y nace TinyERP; 2008 ERPNext; 2015 SAP S/4HANA; 2016 Dynamics 365 y la compra de NetSuite por Oracle.</figcaption></figure><div class="prose"><p>Entre medias hubo compras que reordenaron el mercado: PeopleSoft compró a J.D. Edwards en 2003 y Oracle compró a PeopleSoft en 2005; Microsoft se hizo con Great Plains y Navision a comienzos de los años 2000, y Oracle compró NetSuite en 2016. También nacieron alternativas abiertas: <b>Odoo</b> empezó en 2005 como TinyERP, se llamó OpenERP desde 2008 y Odoo desde 2014, y <b>ERPNext</b> salió en 2008 de la empresa india Frappe. Una advertencia sobre las fechas: salen de fuentes públicas (Wikipedia y la documentación de cada producto, que enlazamos al final) y conviene confirmarlas en la página oficial antes de citarlas en un documento formal.</p></div></section>
+<section><h2>Los módulos de un ERP y lo que no es un ERP</h2><div class="prose"><p>Un ERP se arma con <b>módulos</b> (<i>modules</i>): piezas que cubren una función de la empresa y que comparten la misma base de datos. Los de Muebles del Roble son los de casi cualquier ERP:</p><div class="tbl"><table><thead><tr><th>Módulo</th><th>Qué lleva</th><th>Capítulo</th></tr></thead><tbody><tr><td>Datos maestros</td><td>productos, clientes, proveedores, plan de cuentas</td><td>2</td></tr><tr><td>Ventas</td><td>cotizaciones, pedidos, entregas, facturas, cobros</td><td>3</td></tr><tr><td>Compras</td><td>solicitudes, órdenes de compra, recepciones</td><td>4</td></tr><tr><td>Inventario</td><td>movimientos, ubicaciones, lotes, valor del almacén</td><td>5</td></tr><tr><td>Manufactura</td><td>listas de materiales, órdenes de producción, MRP</td><td>6</td></tr><tr><td>Proyectos</td><td>tareas, partes de horas, facturación por avance</td><td>7</td></tr><tr><td>Nómina</td><td>empleados, recibos, asiento y archivo de pago</td><td>8</td></tr><tr><td>Contabilidad</td><td>asientos, impuestos, factura electrónica</td><td>9</td></tr><tr><td>Reportes</td><td>informes y analítica</td><td>10</td></tr></tbody></table></div><p>Lo importante no es la lista sino lo que une a los módulos: <b>no son programas separados que se mandan archivos</b>, son partes de uno solo que leen y escriben las mismas tablas. Por eso el pedido de ventas puede mover el inventario y dejar un asiento sin que ningún humano copie nada.</p><p>Igual de importante es saber qué <b>no</b> es un ERP, porque en una empresa grande conviven varios sistemas y se confunden fácilmente:</p><ul><li><b>CRM</b> (<i>Customer Relationship Management</i>, gestión de la relación con el cliente): conoce a la persona y su historia antes de que compre: prospectos, oportunidades, atención. El ERP recibe el pedido ya ganado. Está en el curso <a href="https://aaramirez.github.io/sistemas-crm/" target="_blank" rel="noopener">«CRM»</a>, y el paso del pedido de uno a otro, en <a href="https://aaramirez.github.io/sistemas-crm/07-de-la-venta-a-la-activacion.html" target="_blank" rel="noopener">«De la venta a la activación»</a>.</li><li><b>BSS</b> (<i>Business Support Systems</i>, sistemas de soporte del negocio): la facturación recurrente de un operador de telecomunicaciones, con millones de cobros pequeños cada mes. Un ERP puede llevar suscripciones, pero no está hecho para ese volumen (<a href="https://aaramirez.github.io/bss/07-facturacion.html" target="_blank" rel="noopener">«Facturación»</a> en el curso de BSS).</li><li><b>Punto de venta</b> (<i>point of sale</i>, POS) y tienda en línea: la caja y el carrito, donde la venta se hace en segundos. Alimentan al ERP con ventas y existencias (<a href="https://aaramirez.github.io/puntos-de-venta/temario.html" target="_blank" rel="noopener">«Puntos de venta»</a>, en preparación).</li><li><b>WMS</b> (<i>Warehouse Management System</i>, sistema de gestión de almacén): el ERP sabe que hay 7 sillas en el almacén; un WMS sabe en qué pasillo, estante y nivel, y dirige al montacargas. El capítulo 5 explica cuándo el ERP ya no alcanza.</li></ul></div><figure class="fig fig-arquitectura" id="01-diagrama-3"><div class="lienzo"><svg viewBox="0 0 960 430" style="min-width:800px" role="img" aria-label="Mapa de un ERP y de sus vecinos. En el centro, una caja grande con los módulos del ERP de Muebles del Roble: ventas, compras, inventario, manufactura, proyectos, nómina, contabilidad y reportes, todos sobre una base de datos común. Alrededor, cuatro sistemas vecinos que no son el ERP: el CRM, que entrega el pedido ganado; el punto de venta y la tienda en línea, que mandan ventas; el sistema de almacén (WMS), que detalla los movimientos del depósito; y el BSS de un operador de telecomunicaciones, que factura servicios recurrentes. Más afuera, el fisco y el banco. Las flechas dicen qué dato pasa de un lado a otro.">
+  <defs><marker id="g013-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g013-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g013-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g013-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g013-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker><marker id="g013-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g013-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker><marker id="g013-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker><marker id="g013-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+  <rect x="290" y="60" width="380" height="300" rx="14" class="c-red"/>
+  <text x="480" y="86" text-anchor="middle" class="t t-b">ERP de Muebles del Roble</text>
+  <rect x="312" y="102" width="158" height="40" rx="8" class="caja"/>
+  <text x="391" y="126.5" text-anchor="middle" class="t t-b">Ventas</text>
+  <rect x="480" y="102" width="158" height="40" rx="8" class="caja"/>
+  <text x="559" y="126.5" text-anchor="middle" class="t t-b">Compras</text>
+  <rect x="312" y="154" width="158" height="40" rx="8" class="caja"/>
+  <text x="391" y="178.5" text-anchor="middle" class="t t-b">Inventario</text>
+  <rect x="480" y="154" width="158" height="40" rx="8" class="caja"/>
+  <text x="559" y="178.5" text-anchor="middle" class="t t-b">Manufactura</text>
+  <rect x="312" y="206" width="158" height="40" rx="8" class="caja"/>
+  <text x="391" y="230.5" text-anchor="middle" class="t t-b">Proyectos</text>
+  <rect x="480" y="206" width="158" height="40" rx="8" class="caja"/>
+  <text x="559" y="230.5" text-anchor="middle" class="t t-b">Nómina</text>
+  <rect x="312" y="258" width="158" height="40" rx="8" class="caja"/>
+  <text x="391" y="282.5" text-anchor="middle" class="t t-b">Contabilidad</text>
+  <rect x="480" y="258" width="158" height="40" rx="8" class="caja"/>
+  <text x="559" y="282.5" text-anchor="middle" class="t t-b">Reportes</text>
+  <rect x="312" y="312" width="336" height="36" rx="8" class="caja"/>
+  <text x="480" y="334.5" text-anchor="middle" class="t t-s t-b">una base de datos común</text>
+  <rect x="20" y="60" width="240" height="70" rx="10" class="c-fis"/>
+  <text x="140" y="91.5" text-anchor="middle" class="t t-b">CRM</text>
+  <text x="140" y="107.5" text-anchor="middle" class="t t-s t-m">clientes y oportunidades</text>
+  <line x1="260" y1="95" x2="290" y2="130" class="ln" style="stroke-width:1.8;stroke-dasharray:0;" marker-end="url(#g013-muted)"/>
+  <text x="140" y="148" text-anchor="middle" class="t t-s">pedido ganado</text>
+  <rect x="20" y="250" width="240" height="70" rx="10" class="c-fis"/>
+  <text x="140" y="281.5" text-anchor="middle" class="t t-b">Punto de venta y tienda</text>
+  <text x="140" y="297.5" text-anchor="middle" class="t t-s t-m">caja y pedidos en línea</text>
+  <line x1="260" y1="285" x2="290" y2="290" class="ln" style="stroke-width:1.8;stroke-dasharray:0;" marker-start="url(#g013-muted)" marker-end="url(#g013-muted)"/>
+  <text x="140" y="338" text-anchor="middle" class="t t-s">ventas y existencias</text>
+  <rect x="700" y="60" width="240" height="70" rx="10" class="c-fis"/>
+  <text x="820" y="91.5" text-anchor="middle" class="t t-b">WMS</text>
+  <text x="820" y="107.5" text-anchor="middle" class="t t-s t-m">almacén grande</text>
+  <line x1="700" y1="95" x2="670" y2="130" class="ln" style="stroke-width:1.8;stroke-dasharray:0;" marker-start="url(#g013-muted)" marker-end="url(#g013-muted)"/>
+  <text x="820" y="148" text-anchor="middle" class="t t-s">movimientos y ubicaciones</text>
+  <rect x="700" y="250" width="240" height="70" rx="10" class="c-fis"/>
+  <text x="820" y="281.5" text-anchor="middle" class="t t-b">BSS de un operador</text>
+  <text x="820" y="297.5" text-anchor="middle" class="t t-s t-m">facturación recurrente</text>
+  <line x1="700" y1="285" x2="670" y2="290" class="ln" style="stroke-width:1.8;stroke-dasharray:0;" marker-end="url(#g013-muted)"/>
+  <text x="820" y="338" text-anchor="middle" class="t t-s">facturas y cobros</text>
+  <rect x="20" y="372" width="200" height="40" rx="8" class="d-inet"/>
+  <text x="120" y="396.5" text-anchor="middle" class="t t-s t-b">Fisco: factura electrónica</text>
+  <rect x="740" y="372" width="200" height="40" rx="8" class="d-inet"/>
+  <text x="840" y="396.5" text-anchor="middle" class="t t-s t-b">Banco: pagos y extracto</text>
+  <line x1="220" y1="392" x2="290" y2="345" class="ln ln-d" marker-end="url(#g013-muted)"/>
+  <line x1="740" y1="392" x2="670" y2="345" class="ln ln-d" marker-end="url(#g013-muted)"/>
+</svg></div><figcaption><b>El ERP y sus vecinos.</b> En el centro, una caja con los módulos de Muebles del Roble sobre una base de datos común: ventas, compras, inventario, manufactura, proyectos, nómina, contabilidad y reportes. A los lados, cuatro sistemas que <b>no son</b> el ERP: el CRM (entrega el pedido ganado), el punto de venta y la tienda en línea (mandan ventas y reciben existencias), el WMS (detalla los movimientos del almacén) y el BSS de un operador (factura servicios recurrentes). Más abajo, el fisco (recibe la factura electrónica) y el banco (recibe pagos y devuelve el extracto).</figcaption></figure></section>
+<section><h2>Una sola base de datos, un solo documento que pasa de mano en mano</h2><div class="prose"><p>La idea que lo explica todo cabe en una frase: <b>un dato nace una vez</b>. Cuando la tienda confirma el pedido de un cliente, el ERP no manda un aviso al almacén: <b>crea la entrega</b> en la misma base de datos, y el almacén la ve porque mira la misma tabla. Cuando el almacén entrega, la factura puede salir de lo entregado, y cuando se factura, el asiento contable nace de la factura. Cada paso toma el <b>documento</b> anterior y lo transforma en el siguiente, con su número, su estado y su dueño.</p><p>Los números de los documentos llevan un prefijo que dice qué son: <b>PV</b> (pedido de venta), <b>ENT</b> (entrega), <b>FAC</b> (factura) y <b>PAG</b> (pago o cobro), seguido del año y de un consecutivo.</p></div><figure class="fig fig-flujo" id="01-diagrama-4"><div class="lienzo"><svg viewBox="0 0 960 340" style="min-width:840px" role="img" aria-label="Un pedido de Muebles del Roble pasa de mano en mano sobre una sola base de datos. Cuatro documentos en fila, cada uno con su número y su dueño: el pedido de venta PV/2026/0477 en la tienda, la entrega ENT/2026/0476 en el almacén, la factura FAC/2026/0478 en administración y finanzas, y el cobro PAG/2026/0536, también en finanzas. Cada documento nace del anterior y todos se guardan en la misma base de datos, de la que cuelgan sus asientos contables.">
+  <defs><marker id="g014-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g014-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g014-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g014-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g014-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker><marker id="g014-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g014-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker><marker id="g014-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker><marker id="g014-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+  <rect x="30" y="40" width="180" height="80" rx="10" class="c-apl"/>
+  <text x="120" y="68.5" text-anchor="middle" class="t t-b">Pedido de venta</text>
+  <text x="120" y="84.5" text-anchor="middle" class="t t-s t-b t-mono">PV/2026/0477</text>
+  <text x="120" y="100.5" text-anchor="middle" class="t t-s t-m">Tienda (Lorena)</text>
+  <line x1="212" y1="80" x2="268" y2="80" class="ln" style="stroke-width:2.2;" marker-end="url(#g014-muted)"/>
+  <text x="240" y="70" text-anchor="middle" class="t t-xs t-m">confirmar</text>
+  <line x1="120" y1="122" x2="120" y2="214" class="ln ln-d s-red" style="stroke-width:1.8;" marker-end="url(#g014-accent)"/>
+  <rect x="270" y="40" width="180" height="80" rx="10" class="c-fis"/>
+  <text x="360" y="68.5" text-anchor="middle" class="t t-b">Entrega</text>
+  <text x="360" y="84.5" text-anchor="middle" class="t t-s t-b t-mono">ENT/2026/0476</text>
+  <text x="360" y="100.5" text-anchor="middle" class="t t-s t-m">Almacén (Casimiro)</text>
+  <line x1="452" y1="80" x2="508" y2="80" class="ln" style="stroke-width:2.2;" marker-end="url(#g014-muted)"/>
+  <text x="480" y="70" text-anchor="middle" class="t t-xs t-m">entregar</text>
+  <line x1="360" y1="122" x2="360" y2="214" class="ln ln-d s-red" style="stroke-width:1.8;" marker-end="url(#g014-accent)"/>
+  <rect x="510" y="40" width="180" height="80" rx="10" class="c-enl"/>
+  <text x="600" y="68.5" text-anchor="middle" class="t t-b">Factura</text>
+  <text x="600" y="84.5" text-anchor="middle" class="t t-s t-b t-mono">FAC/2026/0478</text>
+  <text x="600" y="100.5" text-anchor="middle" class="t t-s t-m">Finanzas (Amalia)</text>
+  <line x1="692" y1="80" x2="748" y2="80" class="ln" style="stroke-width:2.2;" marker-end="url(#g014-muted)"/>
+  <text x="720" y="70" text-anchor="middle" class="t t-xs t-m">facturar</text>
+  <line x1="600" y1="122" x2="600" y2="214" class="ln ln-d s-red" style="stroke-width:1.8;" marker-end="url(#g014-accent)"/>
+  <rect x="750" y="40" width="180" height="80" rx="10" class="c-red"/>
+  <text x="840" y="68.5" text-anchor="middle" class="t t-b">Cobro</text>
+  <text x="840" y="84.5" text-anchor="middle" class="t t-s t-b t-mono">PAG/2026/0536</text>
+  <text x="840" y="100.5" text-anchor="middle" class="t t-s t-m">Finanzas (Amalia)</text>
+  <line x1="840" y1="122" x2="840" y2="214" class="ln ln-d s-red" style="stroke-width:1.8;" marker-end="url(#g014-accent)"/>
+  <rect x="30" y="216" width="900" height="60" rx="10" class="c-red"/>
+  <text x="480" y="242.5" text-anchor="middle" class="t t-b">Una sola base de datos</text>
+  <text x="480" y="258.5" text-anchor="middle" class="t t-s">el pedido, la entrega, la factura y el cobro se guardan una vez y se enlazan entre sí</text>
+  <text x="30" y="306" class="t t-s t-m">Cada documento tiene estado (borrador, confirmado, hecho, pagado) y deja su rastro: quién lo hizo y cuándo.</text>
+</svg></div><figcaption><b>Un pedido pasa de mano en mano.</b> Cuatro documentos en fila, con sus números reales de Muebles del Roble: el pedido de venta PV/2026/0477 (tienda), la entrega ENT/2026/0476 (almacén), la factura FAC/2026/0478 y el cobro PAG/2026/0536 (finanzas). Las flechas entre ellos dicen la acción que hace nacer al siguiente: confirmar, entregar, facturar. Debajo, una sola base de datos en la que se guardan los cuatro, enlazados entre sí.</figcaption></figure><div class="prose"><p>Los números de la figura son los del caso de Benjamín Escalante, un cliente que compró 10 sillas en octubre de 2026 (el pedido lo tomó Lorena Mora, vendedora de la tienda que dirige Abigail); el capítulo 3 lo sigue paso a paso. Lo que importa aquí es que el <b>mismo pedido</b> aparece, con distinto rostro, en la pantalla de cada departamento, y que ninguno tiene su propia copia. El segundo laboratorio recorre ese viaje.</p></div><div class="lab" id="01-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>El viaje de un pedido</h3></div><p class="hint">Elige un departamento (tienda, almacén, taller, compras, finanzas, gerencia) y mira qué documento recibe, qué hace con él, a quién se lo pasa y qué ve del pedido. Alterna entre «hojas sueltas» y «ERP» para comparar la misma tarea en los dos mundos.</p><style>
+[id="01-lab-2"] .e1b-ctl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+[id="01-lab-2"] .e1b-ruta{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch;margin-top:10px}
+[id="01-lab-2"] .e1b-ruta .fl{align-self:center;color:var(--muted);font:700 1rem var(--f-mono)}
+[id="01-lab-2"] .e1b-dep{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 10px;cursor:pointer;display:grid;gap:1px;text-align:left;min-width:104px;font:600 .84rem var(--f-display)}
+[id="01-lab-2"] .e1b-dep small{font:500 .7rem var(--f-display);color:var(--muted)}
+[id="01-lab-2"] .e1b-dep.vis{border-color:var(--good);background:var(--good-soft)}
+[id="01-lab-2"] .e1b-dep[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 2px var(--accent)}
+[id="01-lab-2"] .e1b-pan{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+@media (max-width:680px){[id="01-lab-2"] .e1b-pan{grid-template-columns:minmax(0,1fr)}}
+[id="01-lab-2"] .e1b-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;display:grid;gap:6px;align-content:start;min-width:0}
+[id="01-lab-2"] .e1b-caja h4{margin:0;font:700 .72rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="01-lab-2"] .e1b-caja.doc{border-left:4px solid var(--accent)}
+[id="01-lab-2"] .e1b-fila{display:grid;gap:1px;font:500 .84rem var(--f-display)}
+[id="01-lab-2"] .e1b-fila span:first-child{font:700 .68rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+[id="01-lab-2"] .e1b-fila code{font-size:.78rem}
+[id="01-lab-2"] .e1b-prog{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+[id="01-lab-2"] .e1b-prog i{display:block;height:100%;background:var(--good);transition:width .25s}
+@media (prefers-reduced-motion: reduce){[id="01-lab-2"] .e1b-prog i{transition:none}}
+</style>
+<div class="e1b-ctl">
+  <span class="hint" style="margin:0">Cómo trabaja la empresa:</span>
+  <div class="btns" role="group" aria-label="Modo de trabajo">
+    <button id="e1b-hojas" type="button" aria-pressed="false">Con hojas sueltas</button>
+    <button id="e1b-erp" type="button" aria-pressed="true">Con un ERP</button>
+  </div>
+</div>
+<div class="e1b-ruta" id="e1b-ruta" role="group" aria-label="Departamentos por los que pasa el pedido"></div>
+<div class="e1b-prog" aria-hidden="true"><i id="e1b-bar" style="width:0"></i></div>
+<div class="e1b-pan" id="e1b-pan" aria-live="polite"></div>
+<div class="readout texto" aria-live="polite" id="e1b-out"></div>
+<p class="hint">El recorrido sigue el pedido real de <b>Benjamín Escalante</b> en <code>erp-ejemplo</code> (PV/2026/0477, 10 sillas, 14-10-2026): el almacén tenía solo 7, el taller entregó 10 sillas terminadas el 17-10 y el resto salió el 19-10. Lo que cada departamento hace con las hojas es la descripción de cómo trabajaba Muebles del Roble antes de julio de 2026; lo del compras es el caso general (cuando el taller gasta madera), no de este pedido.</p></div><div class="prose"><p>Esa base de datos no es mágica: es una <b>base de datos relacional</b> (<i>relational database</i>), la misma tecnología que usa casi cualquier sistema de negocio, con tablas enlazadas por identificadores. Cómo se diseñan esas tablas está en el curso <a href="https://aaramirez.github.io/bases-de-datos/" target="_blank" rel="noopener">«Bases de datos»</a>; aquí basta con saber que el pedido, la entrega y la factura son <b>filas</b> de tablas distintas que se apuntan entre sí.</p></div></section>
+<section><h2>El mercado: SAP, Oracle, Microsoft, NetSuite, Odoo y ERPNext</h2><div class="prose"><p>Un ERP se compra, se alquila o se descarga, y casi todos los productos tienen una misma estructura de módulos con diferencias de tamaño, precio y manera de adaptarlos. Estos seis aparecen en el curso solo como <b>ejemplos del mercado</b>, junto a muchos otros:</p><div class="tbl"><table><thead><tr><th>Producto</th><th>Fabricante</th><th>Modelo</th><th>Para quién se suele usar</th></tr></thead><tbody><tr><td>SAP S/4HANA</td><td>SAP</td><td>propietario; nube o instalado en la empresa</td><td>grandes empresas y grupos multinacionales</td></tr><tr><td>Oracle (Fusion Cloud ERP, JD Edwards, PeopleSoft)</td><td>Oracle</td><td>propietario; nube o instalado</td><td>grandes y medianas</td></tr><tr><td>Microsoft Dynamics 365 (Business Central, Finance)</td><td>Microsoft</td><td>propietario; nube</td><td>medianas y grandes, sobre todo en el mundo Microsoft</td></tr><tr><td>NetSuite</td><td>Oracle</td><td>propietario; nube</td><td>medianas y en crecimiento</td></tr><tr><td>Odoo</td><td>Odoo S.A.</td><td>núcleo abierto (Community) y versión comercial (Enterprise); nube o propio</td><td>pequeñas y medianas</td></tr><tr><td>ERPNext</td><td>Frappe</td><td>abierto; nube propia o instalado</td><td>pequeñas y medianas</td></tr></tbody></table></div><p>Los precios y las versiones cambian cada año, por eso este curso no los cita: la fuente de verdad es la página de cada producto. A la fecha de este curso, Odoo documenta varias versiones activas y ERPNext publica sus versiones en GitHub. Para saber qué tan grande es cada uno, y qué cubre sin programar, hay un capítulo entero, el <a href="https://aaramirez.github.io/sistemas-erp/15-elegir-un-erp.html" target="_blank" rel="noopener">15</a>.</p></div><div class="ml"><b>En la práctica</b><p>Casi todos estos productos cubren lo mismo (ventas, compras, inventario, contabilidad) y se diferencian por <b>cómo se adaptan</b> y <b>quién los sostiene</b>. SAP y Oracle se implantan con equipos especializados y se personalizan con herramientas propias. Dynamics 365 se integra con las demás herramientas de Microsoft. Odoo y ERPNext se pueden descargar y modificar porque su código es abierto, y por eso son buenos para aprender cómo funciona un ERP por dentro.</p></div></section>
+<section><h2>Código abierto, licencia y nube: qué cambia</h2><div class="prose"><p>Hay dos preguntas independientes que a veces se mezclan: <b>quién puede ver y cambiar el código</b> y <b>dónde corre el sistema</b>.</p><ul><li><b>Código abierto</b> (<i>open source</i>) quiere decir que el código se puede leer, y que una licencia dice qué se puede hacer con él. El núcleo de <b>Odoo Community</b> se publica bajo la licencia <b>LGPLv3</b> (<i>GNU Lesser General Public License</i>, licencia pública general menor de GNU), que permite usarlo y construir módulos propios; la versión <b>Enterprise</b> de Odoo agrega funciones con licencia comercial. <b>ERPNext</b> se publica bajo <b>GPLv3</b> (<i>GNU General Public License</i>), una licencia que obliga a publicar bajo la misma licencia lo que se derive del código que se distribuya. Para quien <b>programa</b>, lo abierto permite leer cómo funciona algo y hacerle cambios. Para quien <b>usa</b>, lo que cambia es el costo de licencia y quién puede ayudarle, no la calidad.</li><li><b>Nube</b> (<i>cloud</i>) o <b>SaaS</b> (<i>Software as a Service</i>, software como servicio) significa que el proveedor lo ejecuta en sus servidores y se paga una suscripción. Lo contrario es instalarlo en servidores propios (<i>on-premises</i>). Una empresa pequeña suele elegir la nube porque no tiene quien mantenga servidores; una con reglas estrictas sobre sus datos puede preferir instalarlo ella.</li></ul><p>Las dos preguntas se combinan: hay ERP abierto en la nube (Odoo y ERPNext tienen servicio alojado) y ERP propietario instalado en servidores propios. Lo que <b>cambia para quien lo usa</b> son tres cosas concretas: cada cuánto se actualiza el sistema (en la nube lo decide el proveedor), cuánto se puede personalizar (más cerca del código, más libertad y más costo de mantenimiento, tema del capítulo 13) y dónde viven los datos de la empresa (tema de <a href="https://aaramirez.github.io/proteccion-de-datos/" target="_blank" rel="noopener">«Protección de datos»</a>).</p></div></section>
+<section><h2>Muebles del Roble y sus hojas de cálculo: el ejemplo del curso</h2><div class="prose"><p><b>Muebles del Roble S.A.</b> es un fabricante ficticio de muebles de madera, fundado en 2009 por Teodoro, un carpintero. Tiene una tienda con sala de exhibición, un almacén, un taller con dos centros de trabajo (<b>Corte y armado</b> y <b>Lijado y barniz</b>), una cuadrilla que instala cocinas a domicilio y una tienda en línea. Factura en dólares (USD) con un impuesto al valor agregado (<b>IVA</b>) del 15 %, inventado para el curso. Las personas que la mueven son diez:</p><div class="tbl"><table><thead><tr><th>Quién</th><th>Qué hace</th></tr></thead><tbody><tr><td>Teodoro Arce</td><td>fundador y gerente general; decide comprar el ERP</td></tr><tr><td>Amalia Cifuentes</td><td>administración y finanzas: contabilidad, impuestos, cierre</td></tr><tr><td>Abigail Cordero</td><td>jefa de la tienda y de ventas</td></tr><tr><td>Yolanda Peralta</td><td>compradora</td></tr><tr><td>Casimiro Zúñiga</td><td>jefe del almacén</td></tr><tr><td>Fermín Maldonado</td><td>jefe del taller</td></tr><tr><td>Wilmer Bustamante</td><td>jefe de la cuadrilla de instalación</td></tr><tr><td>Fabiola Escobar</td><td>recursos humanos y nómina</td></tr><tr><td>Hernán Villalobos</td><td>administrador y desarrollador del ERP</td></tr><tr><td>Trinidad Ugalde</td><td>consultora funcional del socio implantador, Implanta Consultores</td></tr></tbody></table></div><p>Hasta el 30 de junio de 2026 todo vivía en hojas. El <b>miércoles 1 de julio de 2026</b> la empresa empezó a usar su ERP, con los saldos iniciales cargados al 30 de junio. El curso cuenta el sistema ya funcionando (capítulos 1 a 14) y el <a href="https://aaramirez.github.io/sistemas-erp/16-implantar-y-migrar.html" target="_blank" rel="noopener">capítulo 16</a> reconstruye cómo se hizo la migración. Los datos de los capítulos llegan hasta el <b>lunes 30 de noviembre de 2026</b>.</p><p>Y hay algo que hace el curso distinto de uno que solo mire pantallas: <b>el ERP de Muebles del Roble existe</b>. Es <code>erp-ejemplo</code>, un ERP pequeño escrito en <b>Python</b> (un lenguaje de programación) y <b>SQLite</b> (una base de datos que vive en un solo archivo), cuya arquitectura imita la de Odoo: modelos que se heredan entre módulos, un <b>ORM</b> (<i>Object-Relational Mapping</i>, el traductor entre objetos de Python y tablas), permisos por registro. Corre en tu computadora, sin Docker y sin cuentas, y trae toda la historia de la empresa de julio a noviembre de 2026: 69 productos, 171 clientes, 15 proveedores, 697 pedidos de venta, 175 órdenes de compra y 48 órdenes de producción. Cada asiento y cada movimiento de inventario <b>nació de una operación</b>, no se escribió a mano: la simulación llamó a los mismos métodos que usarías tú (confirmar, entregar, facturar, cobrar). Por eso <code>erp-ejemplo</code> sirve para mirar un ERP por dentro. Las hojas viejas también están, en <code>hojas/</code>, para el «antes» (ventas, almacén y contabilidad de enero a junio, más la lista de clientes con duplicados y el catálogo con errores del capítulo 2).</p><p><i>Esta sección tiene código; si no programas, lee el primer párrafo de la práctica y salta al laboratorio.</i> El código del proyecto está en <code>nucleo/</code> (el marco: ORM, módulos, permisos), <code>modulos/</code> (el negocio), <code>datos/</code> (los maestros y la simulación) y <code>api/</code>, <code>servicios/</code> e <code>integraciones/</code> (la <b>API</b>, <i>Application Programming Interface</i>, es la puerta por la que un programa le habla a otro; y los simuladores del fisco, el banco y la tienda en línea). El <code>README.md</code> del proyecto manda: si algún capítulo y él difieren, vale el README. En cada módulo, un archivo <code>__manifiesto__.py</code> dice de quién depende:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">{</span>
+<span class="ln">    "nombre": "ventas",</span>
+<span class="ln">    "version": "1.0",</span>
+<span class="ln">    "depende": ["inventario"],</span>
+<span class="ln">    "seguridad": ["seguridad/acceso.csv", "seguridad/reglas.csv"],</span>
+<span class="ln">    "vistas": ["vistas/pedido.xml"],</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><figure class="fig fig-esquema" id="01-diagrama-5"><div class="lienzo"><svg viewBox="0 0 1000 430" style="min-width:900px" role="img" aria-label="Dependencias de los módulos de erp-ejemplo, de izquierda a derecha. base_roble no depende de nadie; producto depende de base_roble; contabilidad, de base_roble y producto. De contabilidad cuelgan inventario, nómina y las dos localizaciones, l10n_ejemplo y l10n_co_simple. De inventario cuelgan ventas y compras. Manufactura depende de ventas y compras; proyectos, de ventas y nómina. Reportes depende de ventas, compras, manufactura, proyectos y nómina, y por eso instalarlo trae diez módulos.">
+  <defs><marker id="g015-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g015-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g015-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g015-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g015-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker><marker id="g015-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g015-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker><marker id="g015-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker><marker id="g015-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+  <line x1="131" y1="230" x2="138" y2="230" class="ln" style="stroke-width:1.8;" marker-end="url(#g015-muted)"/>
+  <line x1="261" y1="230" x2="278" y2="230" class="ln" style="stroke-width:1.8;" marker-end="url(#g015-muted)"/>
+  <line x1="401" y1="230" x2="428" y2="130" class="ln" style="stroke-width:1.8;" marker-end="url(#g015-muted)"/>
+  <line x1="401" y1="230" x2="428" y2="300" class="ln" style="stroke-width:1.8;" marker-end="url(#g015-muted)"/>
+  <line x1="551" y1="130" x2="578" y2="70" class="ln" style="stroke-width:1.8;" marker-end="url(#g015-muted)"/>
+  <line x1="551" y1="130" x2="578" y2="190" class="ln" style="stroke-width:1.8;" marker-end="url(#g015-muted)"/>
+  <line x1="701" y1="70" x2="728" y2="130" class="ln" style="stroke-width:1.8;" marker-end="url(#g015-muted)"/>
+  <line x1="701" y1="190" x2="728" y2="130" class="ln" style="stroke-width:1.8;" marker-end="url(#g015-muted)"/>
+  <line x1="701" y1="70" x2="728" y2="290" class="ln" style="stroke-width:1.8;" marker-end="url(#g015-muted)"/>
+  <line x1="551" y1="300" x2="728" y2="290" class="ln" style="stroke-width:1.8;" marker-end="url(#g015-muted)"/>
+  <path d="M70 212 C70 150 340 150 340 212" class="ln ln-d" style="fill:none;" marker-end="url(#g015-muted)"/>
+  <text x="205" y="160" text-anchor="middle" class="t t-s t-m">contabilidad también depende de base_roble</text>
+  <line x1="340" y1="248" x2="290" y2="342" class="ln" style="stroke-width:1.8;" marker-end="url(#g015-muted)"/>
+  <line x1="350" y1="248" x2="405" y2="377" class="ln" style="stroke-width:1.8;" marker-end="url(#g015-muted)"/>
+  <line x1="699" y1="70" x2="860" y2="70" class="ln ln-d"/>
+  <line x1="699" y1="190" x2="860" y2="190" class="ln ln-d"/>
+  <line x1="849" y1="130" x2="860" y2="130" class="ln ln-d"/>
+  <line x1="849" y1="290" x2="860" y2="290" class="ln ln-d"/>
+  <path d="M490 318 L490 340 L860 340" class="ln ln-d" style="fill:none;"/>
+  <line x1="860" y1="70" x2="860" y2="340" class="ln ln-d"/>
+  <line x1="860" y1="210" x2="877" y2="210" class="ln" style="stroke-width:2;" marker-end="url(#g015-muted)"/>
+  <rect x="11" y="212" width="118" height="36" rx="8" class="c-fis"/>
+  <text x="70" y="234.5" text-anchor="middle" class="t t-s t-b t-mono">base_roble</text>
+  <rect x="141" y="212" width="118" height="36" rx="8" class="c-fis"/>
+  <text x="200" y="234.5" text-anchor="middle" class="t t-s t-b t-mono">producto</text>
+  <rect x="281" y="212" width="118" height="36" rx="8" class="c-red"/>
+  <text x="340" y="234.5" text-anchor="middle" class="t t-s t-b t-mono">contabilidad</text>
+  <rect x="431" y="112" width="118" height="36" rx="8" class="c-enl"/>
+  <text x="490" y="134.5" text-anchor="middle" class="t t-s t-b t-mono">inventario</text>
+  <rect x="431" y="282" width="118" height="36" rx="8" class="c-apl"/>
+  <text x="490" y="304.5" text-anchor="middle" class="t t-s t-b t-mono">nomina</text>
+  <rect x="206" y="342" width="118" height="36" rx="8" class="d-inet"/>
+  <text x="265" y="364.5" text-anchor="middle" class="t t-s t-b t-mono">l10n_ejemplo</text>
+  <rect x="345" y="377" width="130" height="36" rx="8" class="d-inet"/>
+  <text x="410" y="399.5" text-anchor="middle" class="t t-s t-b t-mono">l10n_co_simple</text>
+  <rect x="581" y="52" width="118" height="36" rx="8" class="c-enl"/>
+  <text x="640" y="74.5" text-anchor="middle" class="t t-s t-b t-mono">ventas</text>
+  <rect x="581" y="172" width="118" height="36" rx="8" class="c-enl"/>
+  <text x="640" y="194.5" text-anchor="middle" class="t t-s t-b t-mono">compras</text>
+  <rect x="731" y="112" width="118" height="36" rx="8" class="c-tra"/>
+  <text x="790" y="134.5" text-anchor="middle" class="t t-s t-b t-mono">manufactura</text>
+  <rect x="731" y="272" width="118" height="36" rx="8" class="c-apl"/>
+  <text x="790" y="294.5" text-anchor="middle" class="t t-s t-b t-mono">proyectos</text>
+  <rect x="881" y="192" width="118" height="36" rx="8" class="caja"/>
+  <text x="940" y="214.5" text-anchor="middle" class="t t-s t-b t-mono">reportes</text>
+  <text x="790" y="380" text-anchor="middle" class="t t-s t-m">reportes lee de los cinco módulos</text>
+  <text x="500" y="22" text-anchor="middle" class="t t-s t-m">Cada flecha va del módulo que hay que instalar antes al que lo necesita</text>
+</svg></div><figcaption><b>Las dependencias de los módulos de <code>erp-ejemplo</code>.</b> De izquierda a derecha: <code>base_roble</code> (sin dependencias), <code>producto</code>, <code>contabilidad</code> (que también depende de <code>base_roble</code>, flecha punteada), y de ella cuelgan <code>inventario</code>, <code>nomina</code> y las localizaciones <code>l10n_ejemplo</code> y <code>l10n_co_simple</code>. De <code>inventario</code> cuelgan <code>ventas</code> y <code>compras</code>; <code>manufactura</code> depende de las dos, y <code>proyectos</code> de <code>ventas</code> y <code>nomina</code>. <code>reportes</code> lee de cinco módulos por un colector (líneas punteadas) y por eso instalarlo trae diez.</figcaption></figure><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Instala erp-ejemplo, crea la base de Muebles del Roble y lista sus módulos</h3></div><p>Necesitas Python 3.11 o más nuevo. Descarga <a href="https://aaramirez.github.io/sistemas-erp/erp-ejemplo.zip" target="_blank" rel="noopener"><code>erp-ejemplo.zip</code></a>, descomprímelo y abre una terminal dentro de la carpeta <code>erp-ejemplo</code>. Primero el entorno virtual y los paquetes (<code>fastapi</code>, <code>uvicorn</code>, <code>httpx</code>, <code>pandas</code>, <code>pytest</code>; nada más):</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>python -m venv .venv</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>.venv\Scripts\Activate.ps1</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m pip install -r requirements.txt</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>python3 -m venv .venv</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>source .venv/bin/activate</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m pip install -r requirements.txt</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Después, con el entorno activado, crea la base (tarda unos diez segundos) y mira sus cifras y sus módulos:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>python -m erp.iniciar</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.resumen</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.modulos</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m cap01.dependencias manufactura</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Para ver qué se instala solo, crea una base <b>vacía</b> aparte (en <code>vacia.db</code>) y pide solo un módulo:</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>$env:ERP_DB = "vacia.db"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.instalar manufactura</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.modulos</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>Remove-Item Env:ERP_DB</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>ERP_DB=vacia.db python -m erp.instalar manufactura</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>ERP_DB=vacia.db python -m erp.modulos</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Con <code>erp.resumen</code>, anota cuántos productos, clientes y pedidos de venta tiene la base y cuánto vendió Muebles del Roble en octubre de 2026.</span></li><li><span>Con <code>erp.modulos</code>, anota qué módulos hay y de cuáles depende cada uno.</span></li><li><span>En la base vacía, pediste <b>un</b> módulo (<code>manufactura</code>). Mira la línea «Instalados ahora» y la segunda tabla.</span></li></ol><p><b>Qué observar:</b> al pedir <code>manufactura</code>, el sistema instaló siete módulos y no uno: <code>base_roble</code>, <code>producto</code>, <code>contabilidad</code>, <code>inventario</code>, <code>ventas</code>, <code>compras</code> y <code>manufactura</code>, en ese orden, porque cada uno necesita a los anteriores. Quedaron como «disponible» las localizaciones, la nómina, los proyectos y los reportes, que nadie pidió. En la base completa, <code>erp.resumen</code> muestra 69 productos, 171 clientes, 697 pedidos de venta y ventas de US$78.315,00 en octubre (sin impuesto, con un margen de 48,2 %). Si tus cifras difieren, el proyecto cambió: manda lo que imprime <code>erp.resumen</code>.</p></div><div class="prose"><p>Las respuestas de la práctica y un pequeño programa para ver las dependencias de cualquier módulo están en <code>cap01/</code> (con su <code>README.md</code>).</p><p>Lo que te llevas: <b>un ERP no es un programa por departamento: es una base de datos compartida donde cada documento nace una vez y todos lo ven.</b></p></div><div class="quiz"><h3>Pruébate</h3><details><summary>La hoja de ventas dice 143 sillas vendidas y la del almacén anota 135 salidas. ¿Cuál es la verdad?</summary><p>Ninguna se puede dar por verdadera sin revisar: cada hoja la teclea una persona distinta y el dato vive copiado en varios sitios. Un ERP evita la pregunta porque la venta, la entrega y el asiento salen del mismo registro.</p></details><details><summary>¿Por qué un ERP todavía se parece a una fábrica aunque lo use un hotel?</summary><p>Porque nació en las fábricas con el MRP y el MRP II (planificar materiales y recursos) y fue sumando finanzas, compras, ventas y personas sobre la misma idea: documentos enlazados en una base común.</p></details><details><summary>¿En qué se diferencia un ERP de un CRM?</summary><p>El CRM conoce a la persona antes de la venta (prospectos, oportunidades, atención); el ERP lleva lo que sigue: el pedido, el inventario, la factura y el dinero. El pedido ganado pasa del CRM al ERP.</p></details><details><summary>¿Qué dos preguntas distintas se mezclan al hablar de «ERP abierto» y «ERP en la nube»?</summary><p>Quién puede ver y modificar el código (licencia) y dónde corre el sistema (servidores del proveedor o propios). Se combinan: hay abiertos en la nube y propietarios instalados en casa.</p></details><details><summary>En <code>erp-ejemplo</code>, ¿qué módulos se instalan al pedir solo <code>manufactura</code>?</summary><p>Siete: <code>base_roble</code>, <code>producto</code>, <code>contabilidad</code>, <code>inventario</code>, <code>ventas</code>, <code>compras</code> y <code>manufactura</code>, porque cada módulo declara de quién depende y el instalador pone primero las dependencias.</p></details></div><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es el <b><i>copyleft</b></i> y por qué la licencia <b>AGPL</b> lo extiende al software que se ofrece como servicio por internet, aunque nunca se entregue una copia?<small>Pista: busca «AGPL network copyleft SaaS».</small></li><li>¿Qué es un <b>sistema central</b> (<i>mainframe</i>) y por qué SAP R/2 se escribió para ellos?<small>Pista: busca «SAP R/2 mainframe 1979».</small></li><li>¿Qué es <b>cliente y servidor</b> y por qué el SAP R/3 de 1992 fue un cambio de arquitectura?<small>Pista: busca «arquitectura cliente-servidor tres capas».</small></li><li>¿Qué significa <b>multiinquilino</b> (<i>multi-tenant</i>) en un ERP en la nube?<small>Pista: busca «multi-tenant SaaS architecture».</small></li><li>¿Qué es <b>SQLite</b> y por qué sirve para un ejemplo, pero un ERP grande usa otra base de datos?<small>Pista: busca «SQLite vs PostgreSQL».</small></li></ol></div><div class="vids"><span>Para saber más</span><a class="vid" href="https://en.wikipedia.org/wiki/Enterprise_resource_planning" target="_blank" rel="noopener">Enterprise resource planning (inglés) <small>lectura</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Material_requirements_planning" target="_blank" rel="noopener">Material requirements planning (inglés) <small>lectura</small></a><a class="vid" href="https://www.odoo.com/documentation/19.0/" target="_blank" rel="noopener">Documentación de Odoo <small>referencia</small></a><a class="vid" href="https://docs.frappe.io/framework/user/en/api/rest" target="_blank" rel="noopener">Documentación del marco Frappe, el de ERPNext (inglés) <small>referencia</small></a><a class="vid" href="https://raw.githubusercontent.com/frappe/erpnext/develop/license.txt" target="_blank" rel="noopener">Licencia de ERPNext (GPLv3) <small>referencia</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const R=document.querySelector('[id="01-lab-1"]');
+  const q=s=>R.querySelector(s);
+  function f2(n){const s=Math.abs(n).toFixed(2);const [e,d]=s.split('.');return e.replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+d;}
+  const BASE={vent:143,alm:135,jv:27782.00,jc:27087.81,iva:4167.30};
+  let n=4,hecho={v:false,a:false,c:false},erp=false;
+  const hojas=[
+    {k:'v',nombre:'Hoja de ventas',quien:'Abigail, en la tienda'},
+    {k:'a',nombre:'Hoja del almacén',quien:'Casimiro, en el almacén'},
+    {k:'c',nombre:'Hoja de contabilidad',quien:'Amalia, a fin de mes'}
+  ];
+  const precio=85,pbase=()=>n*precio,iva=()=>Math.round(pbase()*15)/100;
+  function qa(){return q('#e1a-err').checked?Math.max(0,n-1):n;}
+  function metrica(k){
+    if(k==='v')return [['Sillas vendidas (semestre)',BASE.vent+(hecho.v?n:0)],['Ventas de junio sin IVA','US$'+f2(BASE.jv+(hecho.v?pbase():0))]];
+    if(k==='a')return [['Salidas de sillas (semestre)',BASE.alm+(hecho.a?qa():0)],['Fila nueva en la hoja',hecho.a?'sí':'no']];
+    return [['Ventas de junio sin IVA','US$'+f2(BASE.jc+(hecho.c?pbase():0))],['IVA de junio','US$'+f2(BASE.iva+(hecho.c?iva():0))]];
+  }
+  function pintarHojas(){
+    const c=q('#e1a-hojas');c.textContent='';
+    hojas.forEach(h=>{
+      const d=document.createElement('div');d.className='e1a-hoja '+(hecho[h.k]?'al':'viejo');
+      const m=metrica(h.k);
+      d.innerHTML='<b>'+h.nombre+'</b><div class="m"><span>La lleva</span><span>'+h.quien+'</span></div>'+
+        m.map(x=>'<div class="m"><span>'+x[0]+'</span><span>'+x[1]+'</span></div>').join('')+
+        '<div class="est">'+(hecho[h.k]?'anotada a mano':'sin esta venta: desactualizada')+'</div>';
+      if(!hecho[h.k]){const b=document.createElement('button');b.type='button';b.textContent='Teclear la venta en esta hoja';b.addEventListener('click',()=>{hecho[h.k]=true;pintar();});d.appendChild(b);}
+      c.appendChild(d);
+    });
+    const hechas=Object.values(hecho).filter(Boolean).length;
+    const dif=(hecho.v?n:0)-(hecho.a?qa():0);
+    q('#e1a-cuh').innerHTML='<div><b>'+hechas+'</b><span>copias tecleadas</span></div>'+
+      '<div class="'+(hechas<3?'mal':'bien')+'"><b>'+(3-hechas)+'</b><span>hojas desactualizadas</span></div>'+
+      '<div class="'+(hecho.v&&hecho.a&&dif!==0?'mal':'')+'"><b>'+(hecho.v&&hecho.a?dif:'—')+'</b><span>sillas de diferencia ventas–almacén</span></div>';
+  }
+  function pintarErp(){
+    const c=q('#e1a-erp');
+    if(!erp){c.innerHTML='<div class="e1a-vacio">La venta todavía no existe. Un clic la confirma, y las tres áreas la ven al instante.</div>';
+      q('#e1a-cue').innerHTML='<div><b>0</b><span>copias</span></div><div><b>0</b><span>desactualizadas</span></div><div><b>0</b><span>diferencias</span></div>';return;}
+    c.innerHTML='<div class="e1a-reg"><b>Un solo registro: pedido de venta</b><span>'+n+' × Silla Roble a US$85,00 · base US$'+f2(pbase())+' · IVA US$'+f2(iva())+' · total US$'+f2(pbase()+iva())+'</span></div>'+
+      '<div class="e1a-vista"><b>Ventas ve</b><div>Pedido confirmado, '+n+' sillas, total US$'+f2(pbase()+iva())+'</div></div>'+
+      '<div class="e1a-vista"><b>Almacén ve</b><div>Entrega nacida del pedido: '+n+' sillas por entregar</div></div>'+
+      '<div class="e1a-vista"><b>Contabilidad ve</b><div>Al facturar: 1205 Clientes debe '+f2(pbase()+iva())+' · 4135 Ventas haber '+f2(pbase())+' · 2408 IVA haber '+f2(iva())+'</div></div>';
+    q('#e1a-cue').innerHTML='<div><b>1</b><span>registro, escrito una vez</span></div><div class="bien"><b>0</b><span>áreas desactualizadas</span></div><div class="bien"><b>0</b><span>diferencias</span></div>';
+  }
+  function leer(){
+    const hechas=Object.values(hecho).filter(Boolean).length;
+    const dif=(hecho.v?n:0)-(hecho.a?qa():0);
+    let t;
+    if(!hechas&&!erp)t='<b>Dos maneras de registrar la misma venta.</b> A la izquierda, cada persona teclea la venta en su hoja. A la derecha, el sistema la registra una vez.';
+    else{
+      t='';
+      if(hechas)t+='<b>Hojas:</b> '+(hechas===3?'las tres hojas ya tienen la venta, pero se tecleó <b>tres veces</b> y cada copia pudo salir distinta.':'<b>'+(3-hechas)+' hoja'+(3-hechas>1?'s siguen':' sigue')+' sin la venta</b>: quien las lea hoy verá un número viejo.')+' ';
+      if(hecho.v&&hecho.a&&dif!==0)t+='<span class="warn">La hoja de ventas y la del almacén ya difieren en '+dif+' silla'+(dif>1?'s':'')+': el error de dedo no lo detecta nadie hasta el inventario físico.</span> ';
+      if(erp)t+='<b>ERP:</b> el pedido existe una vez; la entrega, la factura y el asiento nacen de él, y por eso no hay nada que copiar ni que pueda quedar viejo. ';
+    }
+    q('#e1a-out').innerHTML='<span>'+t+'</span>';
+  }
+  function pintar(){pintarHojas();pintarErp();leer();q('#e1a-conf').disabled=erp;}
+  q('#e1a-n').addEventListener('input',e=>{n=+e.target.value;q('#e1a-nv').textContent=n;pintar();});
+  q('#e1a-err').addEventListener('change',pintar);
+  q('#e1a-conf').addEventListener('click',()=>{erp=true;pintar();});
+  q('#e1a-reset').addEventListener('click',()=>{hecho={v:false,a:false,c:false};erp=false;pintar();});
+  pintar();
+})();
+</script>
+<script>
+(function(){
+  const R=document.querySelector('[id="01-lab-2"]');
+  const q=s=>R.querySelector(s);
+  const D=[
+    {id:'t',n:'Tienda',q:'Lorena, de la tienda de Abigail',
+      doc:{h:'Una frase del cliente y una fila en la hoja de ventas',e:'Pedido de venta PV/2026/0477, en borrador y luego confirmado'},
+      haz:{h:'Anota la venta en su hoja y avisa al almacén por mensaje.',e:'Cotiza, confirma el pedido y revisa el límite de crédito del cliente. No avisa a nadie: al confirmar, la entrega nace sola.'},
+      pasa:{h:'Al almacén, con un mensaje: «sacar 10 sillas para Benjamín».',e:'Al almacén, por el mismo sistema: la entrega ENT/2026/0476 ya está creada.'},
+      ve:{h:'Su hoja de ventas. No sabe si el almacén tiene las sillas.',e:'El pedido y, en la misma pantalla, cuánto se entregó y cuánto se facturó.'}},
+    {id:'a',n:'Almacén',q:'Casimiro',
+      doc:{h:'El mensaje de la tienda, anotado en su hoja',e:'Entrega ENT/2026/0476, con 7 de las 10 sillas reservadas'},
+      haz:{h:'Busca sillas, entrega 7 y anota una salida de 7 en su hoja. Se acuerda de avisar que faltan 3.',e:'Entrega las 7 que hay. El sistema deja la entrega pendiente ENT/2026/0477 por 3 sillas y mueve el inventario.'},
+      pasa:{h:'A la tienda y al taller, con otro mensaje.',e:'Al taller y a finanzas: el faltante y la entrega quedan en el sistema, sin mensajes.'},
+      ve:{h:'Su hoja del almacén: 135 salidas de sillas en el semestre contra 143 vendidas en la de ventas.',e:'Las existencias, que no se guardan: se calculan sumando los movimientos.'}},
+    {id:'f',n:'Taller',q:'Fermín',
+      doc:{h:'Un recado: «faltan sillas»',e:'Orden de producción, que sale de la regla de existencias mínimas'},
+      haz:{h:'Fabrica cuando se acuerda o cuando le insisten, y anota «producción del taller» en la hoja del almacén.',e:'Fabrica contra la orden. Al terminar, las 10 sillas pasan del taller al almacén el 17-10 y la entrega pendiente se reserva sola.'},
+      pasa:{h:'Las sillas al almacén; el aviso, a mano.',e:'Las sillas al almacén, por un movimiento de inventario.'},
+      ve:{h:'Lo que le contaron.',e:'Qué tiene que fabricar y qué materiales faltan para hacerlo.'}},
+    {id:'c',n:'Compras',q:'Yolanda',
+      doc:{h:'Una llamada del taller: «se acabó el tablero»',e:'Solicitud de compra, generada por la regla de reabastecimiento'},
+      haz:{h:'Llama a Maderas del Sur, pide precio y anota la orden en su cuaderno.',e:'Convierte la solicitud aprobada en orden de compra; cuando llega el material, se recibe contra la orden.'},
+      pasa:{h:'La orden al proveedor; el costo, a finanzas, cuando se acuerda.',e:'La orden al proveedor y la factura de proveedor a finanzas, para compararla con lo recibido.'},
+      ve:{h:'Su cuaderno de pedidos.',e:'Lo pedido, lo recibido y lo facturado de cada orden.'}},
+    {id:'z',n:'Finanzas',q:'Amalia',
+      doc:{h:'Una copia de la hoja de ventas, a fin de mes',e:'Factura FAC/2026/0478 y su asiento, ya hechos'},
+      haz:{h:'Reteclea las ventas, calcula el IVA (impuesto al valor agregado) y compara con lo que le dice el almacén. Cada mes encuentra diferencias.',e:'Revisa la factura (684,25 por las 7 sillas), el cobro PAG/2026/0536 y cierra el mes. Nadie le pasó nada: nació del pedido.'},
+      pasa:{h:'Un informe a la gerencia, armado a mano.',e:'Los asientos al libro mayor y los totales a la gerencia: ya están.'},
+      ve:{h:'Su hoja de contabilidad: en junio, US$27.087,81 de ventas contra US$27.782,00 de la hoja de ventas.',e:'Todos los documentos del pedido enlazados y sus asientos.'}},
+    {id:'g',n:'Gerencia',q:'Teodoro',
+      doc:{h:'Tres informes que pide por separado',e:'Un reporte sobre la misma base de datos'},
+      haz:{h:'Compara tres números que no coinciden y pregunta cuál es el bueno.',e:'Mira ventas, existencias y saldos por cobrar de un tablero; si dos números difieren, es porque cuentan cosas distintas, no porque estén mal copiados.'},
+      pasa:{h:'Preguntas a los jefes, para que expliquen las diferencias.',e:'Decisiones: qué comprar, qué producir, a quién cobrar.'},
+      ve:{h:'Lo que cada jefe le entrega, ya interpretado.',e:'El dato original, sin intermediarios.'}}
+  ];
+  let modo='e',sel=null,vis=new Set();
+  function pintarRuta(){
+    const c=q('#e1b-ruta');c.textContent='';
+    D.forEach((d,i)=>{
+      if(i){const s=document.createElement('span');s.className='fl';s.textContent='›';c.appendChild(s);}
+      const b=document.createElement('button');b.type='button';b.className='e1b-dep'+(vis.has(d.id)?' vis':'');
+      b.setAttribute('aria-pressed',String(sel===d.id));
+      b.innerHTML=d.n+'<small>'+d.q+'</small>';
+      b.addEventListener('click',()=>{sel=d.id;vis.add(d.id);pintar();});
+      c.appendChild(b);
+    });
+    q('#e1b-bar').style.width=(100*vis.size/D.length)+'%';
+  }
+  function pintarPanel(){
+    const p=q('#e1b-pan');
+    if(!sel){p.innerHTML='<div class="e1b-caja" style="grid-column:1/-1"><div class="e1b-fila"><span>Empieza aquí</span><span>Pulsa un departamento para ver qué documento recibe, qué hace con él y a quién se lo pasa. Cambia entre «hojas» y «ERP» para comparar.</span></div></div>';return;}
+    const d=D.find(x=>x.id===sel),m=modo;
+    p.innerHTML='<div class="e1b-caja doc"><h4>'+d.n+' · '+d.q+'</h4>'+
+      '<div class="e1b-fila"><span>Documento que recibe</span><span>'+d.doc[m]+'</span></div>'+
+      '<div class="e1b-fila"><span>Qué hace</span><span>'+d.haz[m]+'</span></div></div>'+
+      '<div class="e1b-caja"><h4>'+(m==='h'?'Con hojas sueltas':'Con un ERP')+'</h4>'+
+      '<div class="e1b-fila"><span>A quién se lo pasa</span><span>'+d.pasa[m]+'</span></div>'+
+      '<div class="e1b-fila"><span>Qué ve del pedido</span><span>'+d.ve[m]+'</span></div></div>';
+  }
+  function leer(){
+    const o=q('#e1b-out');
+    const n=vis.size;
+    if(!n){o.innerHTML='<span><b>Un pedido, seis departamentos.</b> Recórrelos en el orden que quieras y alterna entre los dos modos.</span>';return;}
+    let t='<b>Visitados: '+n+' de '+D.length+'.</b> ';
+    t+=modo==='h'?'Con hojas, cada paso es una <b>copia</b> hecha a mano y un <b>aviso</b> por otro canal: dos oportunidades por paso de equivocarse o de olvidar.':'Con un ERP, cada paso <b>lee y escribe el mismo pedido</b>: lo que cambia es el estado del documento y los documentos que nacen de él, no una copia.';
+    if(n===D.length)t+=' Ya recorriste todo: en un caso hay cinco hojas y mensajes cruzados; en el otro, una cadena de documentos en una sola base de datos.';
+    o.innerHTML='<span>'+t+'</span>';
+  }
+  function pintar(){
+    pintarRuta();pintarPanel();leer();
+    q('#e1b-hojas').setAttribute('aria-pressed',String(modo==='h'));
+    q('#e1b-erp').setAttribute('aria-pressed',String(modo==='e'));
+  }
+  q('#e1b-hojas').addEventListener('click',()=>{modo='h';pintar();});
+  q('#e1b-erp').addEventListener('click',()=>{modo='e';pintar();});
+  pintar();
+})();
+</script>
+</body>
+</html>

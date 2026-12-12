@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Construir un módulo · ERP: el sistema que lleva la empresa · ERP: el sistema que lleva la empresa</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Qué es un ERP y cómo funciona por dentro: los datos maestros, los procesos de la venta al cobro, de la compra al pago, el inventario, la manufactura y la nómina, la contabilidad que nace sola de cada operación, la arquitectura de módulos, ORM y permisos, las integraciones, cómo se construye un módulo y cómo se elige, se implanta y se migra un ERP sin que fracase.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="construir-un-modulo">
+<header class="topbar"><a class="brand" href="index.html"><b>ERP</b>: el sistema que lleva la empresa</a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 12 DE 16</span><h1>Construir un módulo paso a paso</h1><p class="lede">Abigail Cordero, la jefa de la tienda de Muebles del Roble, quiere que cada entrega deje registrada su garantía sin que nadie la anote. Hernán Villalobos, el administrador del ERP, lo resuelve con un módulo nuevo. Este capítulo lo construye pieza por pieza: manifiesto, modelos, vistas, permisos, lógica, la herencia que hace nacer la garantía al entregar el pedido y las pruebas que lo cuidan.</p></header>
+<section><div class="prose"><p>Hasta aquí el curso usó el <b>ERP</b> (<i>enterprise resource planning</i>, el sistema que lleva la empresa) como usuario: vendió, compró, fabricó y pagó. En este capítulo y el siguiente se abre el taller. Muebles del Roble tiene un problema concreto: los clientes reclaman por una silla o una mesa y nadie sabe, sin buscar en tres hojas, si todavía está en garantía. El ERP no trae esa función como la necesita la empresa, y construirla es un buen ejemplo de cómo crece sin romperse: <b>agregando un módulo, no cambiando los que ya existen</b>.</p><p><i>Esta sección y las siguientes tienen código; si no programas, lee el primer párrafo de cada una y salta a los laboratorios: son los que muestran las ideas sin una línea de Python.</i> El <a href="https://aaramirez.github.io/sistemas-erp/11-arquitectura-de-un-erp.html" target="_blank" rel="noopener">capítulo 11</a> explica por dentro el núcleo (el <b>ORM</b>, <i>object-relational mapping</i>, la capa que traduce las clases de Python a tablas; el registro de modelos, la herencia, los permisos); aquí solo se usa. El módulo completo está en <code>codigo/erp-ejemplo/cap12/garantias/</code> del proyecto, y todos los fragmentos de abajo salen de ahí.</p></div></section>
+<section><h2>El encargo: registrar las garantías de los muebles vendidos</h2><div class="prose"><p>Imagina que compras una casa y al año se hunde un escalón. Llamas al constructor y él pregunta: ¿cuándo se entregó, qué cubre el contrato, quién lo firmó? Si la respuesta está en tres carpetas distintas, el reclamo se pierde en papeles. Ahora imagina que cada casa trae su <b>carpeta de garantía</b> que se arma sola el día que se entrega. Eso es lo que Abigail pide para los muebles: que el día que Casimiro Zúñiga, el jefe del almacén, entregue un pedido, nazca una garantía con su fecha de inicio, su fecha de fin y su estado.</p></div><div class="analogia"><b>Imagínalo así</b><p>Un módulo es un <b>anexo que se construye al lado de la casa</b>, con su propia puerta hacia adentro. No se derriban las paredes de la cocina (ventas, inventario) para meter el cuarto nuevo: se agrega una puerta donde hace falta y la casa sigue en pie. Si algún día ya no se quiere el cuarto, se cierra la puerta y se demuele el anexo sin tocar la cocina.</p></div><div class="prose"><p>Los requisitos de Abigail, ya traducidos, son cinco:</p><ul><li>Una garantía por cada producto de cada <b>entrega</b>, no por cada pedido: si Benjamín Escalante recibe 7 sillas el 14 de octubre y las otras 3 el 19, cada grupo tiene su propia fecha de vencimiento.</li><li>La duración sale de la categoría del producto (12 meses para los muebles terminados, 3 para los accesorios de reventa), y un producto puede traer su propia duración. Estas políticas son inventadas para el curso.</li><li>La garantía pasa por estados: vigente, en reclamo, resuelta o rechazada; y si nadie reclama, vence sola.</li><li>Solo el jefe de ventas administra las políticas; cada vendedor ve las garantías de <b>sus</b> pedidos y puede registrar un reclamo.</li><li>La pantalla del pedido muestra cuántas garantías tiene y un botón para abrirlas.</li></ul></div><figure class="fig fig-esquema" id="12-diagrama-1"><div class="lienzo"><svg viewBox="0 0 960 430" style="min-width:760px" role="img" aria-label="Línea de tiempo del encargo de garantías. Abigail pide que cada entrega deje su garantía sin que nadie la anote, y Hernán la construye como un módulo. Ejemplo con las sillas de Benjamín Escalante: el 14 de octubre de 2026 salen 7 sillas (entrega ENT/2026/0476) y su garantía de 12 meses vence el 14 de octubre de 2027; el 19 de octubre salen las otras 3 (ENT/2026/0477) y su garantía vence el 19 de octubre de 2027. En el camino puede haber un reclamo, que se resuelve o se rechaza, y si nadie reclama la garantía vence sola. Abajo, las políticas: 12 meses para muebles terminados y 3 para accesorios de reventa.">
+  <defs><marker id="e12a-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker></defs>
+  <text x="28" y="26" class="t t-xs t-b t-m">EL ENCARGO: UNA GARANTÍA POR CADA ENTREGA, CONTADA DESDE EL DÍA QUE EL MUEBLE SALIÓ</text>
+  <rect x="28" y="44" width="430" height="56" rx="8" class="c-apl"/>
+  <text x="243.0" y="68.0" text-anchor="middle" class="t t-s t-b">Abigail Cordero, jefa de la tienda, pide:</text>
+  <text x="243.0" y="84.0" text-anchor="middle" class="t t-s">«que cada entrega deje su garantía y nadie tenga que anotarla»</text>
+  <rect x="500" y="44" width="430" height="56" rx="8" class="c-red"/>
+  <text x="715.0" y="68.0" text-anchor="middle" class="t t-s t-b">Hernán Villalobos lo construye como un módulo nuevo:</text>
+  <text x="715.0" y="84.0" text-anchor="middle" class="t t-s">garantias, que depende de ventas y no cambia ninguna línea de ventas</text>
+  <line x1="458" y1="72" x2="498" y2="72" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#e12a-muted)"/>
+  <line x1="60" y1="150" x2="920" y2="150" class="ln" style="stroke-width:2"/>
+  <line x1="60.0" y1="144" x2="60.0" y2="156" class="ln" style="stroke-width:1"/>
+  <text x="60.0" y="172" text-anchor="middle" class="t t-xs t-m">oct</text>
+  <line x1="127.3" y1="144" x2="127.3" y2="156" class="ln" style="stroke-width:1"/>
+  <text x="127.3" y="172" text-anchor="middle" class="t t-xs t-m">nov</text>
+  <line x1="192.5" y1="144" x2="192.5" y2="156" class="ln" style="stroke-width:1"/>
+  <text x="192.5" y="172" text-anchor="middle" class="t t-xs t-m">dic</text>
+  <line x1="259.8" y1="144" x2="259.8" y2="156" class="ln" style="stroke-width:1"/>
+  <text x="259.8" y="172" text-anchor="middle" class="t t-xs t-m">ene</text>
+  <line x1="327.1" y1="144" x2="327.1" y2="156" class="ln" style="stroke-width:1"/>
+  <text x="327.1" y="172" text-anchor="middle" class="t t-xs t-m">feb</text>
+  <line x1="387.9" y1="144" x2="387.9" y2="156" class="ln" style="stroke-width:1"/>
+  <text x="387.9" y="172" text-anchor="middle" class="t t-xs t-m">mar</text>
+  <line x1="455.3" y1="144" x2="455.3" y2="156" class="ln" style="stroke-width:1"/>
+  <text x="455.3" y="172" text-anchor="middle" class="t t-xs t-m">abr</text>
+  <line x1="520.4" y1="144" x2="520.4" y2="156" class="ln" style="stroke-width:1"/>
+  <text x="520.4" y="172" text-anchor="middle" class="t t-xs t-m">may</text>
+  <line x1="587.7" y1="144" x2="587.7" y2="156" class="ln" style="stroke-width:1"/>
+  <text x="587.7" y="172" text-anchor="middle" class="t t-xs t-m">jun</text>
+  <line x1="652.9" y1="144" x2="652.9" y2="156" class="ln" style="stroke-width:1"/>
+  <text x="652.9" y="172" text-anchor="middle" class="t t-xs t-m">jul</text>
+  <line x1="720.2" y1="144" x2="720.2" y2="156" class="ln" style="stroke-width:1"/>
+  <text x="720.2" y="172" text-anchor="middle" class="t t-xs t-m">ago</text>
+  <line x1="787.5" y1="144" x2="787.5" y2="156" class="ln" style="stroke-width:1"/>
+  <text x="787.5" y="172" text-anchor="middle" class="t t-xs t-m">sep</text>
+  <line x1="852.7" y1="144" x2="852.7" y2="156" class="ln" style="stroke-width:1"/>
+  <text x="852.7" y="172" text-anchor="middle" class="t t-xs t-m">oct</text>
+  <line x1="920.0" y1="144" x2="920.0" y2="156" class="ln" style="stroke-width:1"/>
+  <text x="920.0" y="172" text-anchor="middle" class="t t-xs t-m">nov</text>
+  <text x="60.0" y="188" text-anchor="middle" class="t t-s t-b t-m">2026</text>
+  <text x="259.8" y="188" text-anchor="middle" class="t t-s t-b t-m">2027</text>
+  <rect x="88.2" y="214" width="792.7" height="34" rx="8" class="c-red"/>
+  <text x="484.6" y="235" text-anchor="middle" class="t t-b">garantía de 7 sillas: 12 meses (vigente)</text>
+  <text x="88.2" y="208" class="t t-s t-b">entrega ENT/2026/0476: 14 oct 2026</text>
+  <text x="880.9" y="208" text-anchor="end" class="t t-s t-b">vence el 14 oct 2027</text>
+  <line x1="88.2" y1="212" x2="88.2" y2="248" class="ln" style="stroke-width:3;stroke:var(--warm)"/>
+  <rect x="99.1" y="284" width="792.7" height="34" rx="8" class="c-fis"/>
+  <text x="495.4" y="305" text-anchor="middle" class="t t-b">garantía de 3 sillas: 12 meses (vigente)</text>
+  <text x="99.1" y="278" class="t t-s t-b">entrega ENT/2026/0477: 19 oct 2026</text>
+  <text x="891.8" y="278" text-anchor="end" class="t t-s t-b">vence el 19 oct 2027</text>
+  <line x1="99.1" y1="282" x2="99.1" y2="318" class="ln" style="stroke-width:3;stroke:var(--warm)"/>
+  <text x="500" y="330" text-anchor="middle" class="t t-s t-m">Si hay un reclamo en el camino: «en reclamo», y después «resuelta» o «rechazada».</text>
+  <text x="500" y="346" text-anchor="middle" class="t t-s t-m">Si nadie reclama, al llegar la fecha de fin pasa sola a «vencida».</text>
+  <rect x="28" y="366" width="904" height="48" rx="8" class="c-apl"/>
+  <text x="480.0" y="386.0" text-anchor="middle" class="t t-s t-b">Cada entrega tiene su propia garantía y su propia fecha: las 3 sillas del 19 de octubre vencen cinco días después que las 7 del 14.</text>
+  <text x="480.0" y="402.0" text-anchor="middle" class="t t-s">La política sale de la categoría del producto (12 meses los muebles terminados, 3 los accesorios de reventa); el producto puede traer la suya.</text>
+</svg></div><figcaption><b>El encargo: una garantía por cada entrega.</b> Arriba, quién pide (Abigail Cordero) y quién construye (Hernán Villalobos, con un módulo nuevo llamado <code>garantias</code> que depende de <code>ventas</code>). En el centro, una línea de tiempo de octubre de 2026 a noviembre de 2027 con las sillas de Benjamín Escalante: la entrega <code>ENT/2026/0476</code> del 14 de octubre (7 sillas) abre una garantía de 12 meses que vence el 14 de octubre de 2027, y la entrega <code>ENT/2026/0477</code> del 19 de octubre (3 sillas) abre otra que vence el 19. Debajo, una nota dice que un reclamo la pasa a «en reclamo» y que si nadie reclama vence sola.</figcaption></figure><div class="prose"><p>En otra empresa el encargo cambia de nombre y no de forma. Un <b>operador de internet</b> registra la garantía de los equipos que instala (la <b>ONT</b>, <i>optical network terminal</i>, el aparato que lleva la fibra al interior de la casa, y el router) desde la visita; una <b>distribuidora</b> la lleva por lote o por número de serie; una <b>clínica</b> por procedimiento; una <b>constructora</b> como posventa de cada obra. Cada una necesita algo que su ERP no trae tal cual, y cada una tiene que decidir cómo agregarlo. Para los equipos devueltos existe la <b>RMA</b> (<i>return merchandise authorization</i>, la autorización para devolver un equipo): <a href="https://aaramirez.github.io/gestion-de-servicio-en-campo/12-garantias-y-rma.html" target="_blank" rel="noopener">«Garantías y RMA»</a>, del curso de gestión de servicio en campo, cuenta el lado del taller; <a href="https://aaramirez.github.io/sistemas-crm/10-ordenes-garantia-y-reincidencias.html" target="_blank" rel="noopener">«Órdenes, garantía y reincidencias»</a>, del curso de <b>CRM</b> o <i>customer relationship management</i>, el sistema de clientes, cuenta el lado del cliente).</p></div></section>
+<section><h2>La estructura de un módulo: manifiesto, modelos, vistas, seguridad y datos</h2><div class="prose"><p>Un <b>módulo</b> (<i>module</i>, en Odoo también «addon») es una carpeta con un archivo que dice quién es y varias carpetas con lo que aporta. El módulo de garantías se ve así:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">garantias/</span>
+<span class="ln">  __manifiesto__.py             nombre, versión, dependencias y la lista de archivos</span>
+<span class="ln">  __init__.py                   importa modelos.py</span>
+<span class="ln">  modelos.py                    los modelos y las extensiones, en Python</span>
+<span class="ln">  seguridad/acceso.csv          qué grupo puede leer, crear, escribir o borrar cada modelo</span>
+<span class="ln">  seguridad/reglas.csv          qué registros ve cada grupo</span>
+<span class="ln">  vistas/garantia.xml           formulario, lista y búsqueda de las garantías</span>
+<span class="ln">  vistas/extensiones.xml        cambios a las pantallas de ventas y de producto</span>
+<span class="ln">  datos/garantias.politica.csv  datos iniciales: los meses de cada categoría</span>
+<span class="ln">  tests/                        las pruebas</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El archivo que manda es el <b>manifiesto</b> (<i>manifest</i>): un diccionario de Python sin lógica. Dice cómo se llama el módulo, de quién depende y qué archivos debe cargar el instalador:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">{</span>
+<span class="ln">    "nombre": "garantias",</span>
+<span class="ln">    "version": "1.0",</span>
+<span class="ln">    "resumen": "Garantías de los muebles vendidos: nacen al entregar el pedido, vencen solas y pasan por reclamo, resolución o rechazo.",</span>
+<span class="ln">    "depende": ["ventas"],</span>
+<span class="ln">    "seguridad": ["seguridad/acceso.csv", "seguridad/reglas.csv"],</span>
+<span class="ln">    "vistas": ["vistas/garantia.xml", "vistas/extensiones.xml"],</span>
+<span class="ln">    "datos": ["datos/garantias.politica.csv"],</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Dos de esos campos cargan casi todo el peso. <b><code>depende</code></b> (<i>dependencies</i>) dice qué módulos deben estar instalados antes: garantías extiende el producto, el traslado de inventario y el pedido de venta, y los tres llegan con <code>ventas</code>, así que basta nombrar a <code>ventas</code>; el instalador trae el resto en orden. Y las listas de archivos son una <b>promesa</b>: si el manifiesto lista <code>vistas/garantia.xml</code> y el archivo no existe, la instalación se detiene con un error que lo nombra. Odoo usa la misma idea en su <code>__manifest__.py</code>, con las claves <code>depends</code> y <code>data</code> (y <code>demo</code> para datos de demostración); la <a href="https://www.odoo.com/documentation/19.0/developer/reference/backend/module.html" target="_blank" rel="noopener">referencia de manifiestos</a> las describe.</p></div><figure class="fig fig-esquema" id="12-diagrama-2"><div class="lienzo"><svg viewBox="0 0 960 520" style="min-width:820px" role="img" aria-label="Estructura de la carpeta del módulo garantias y el orden en que el ERP la carga al instalarla. En la carpeta: el manifiesto (nombre, versión, dependencias y la lista de archivos), el código Python con los modelos (modelos.py), la seguridad (acceso.csv con los derechos por grupo y reglas.csv con las reglas por registro), las vistas XML (garantia.xml y extensiones.xml), los datos iniciales (la política de garantía por categoría) y las pruebas. Al instalar, el ERP primero resuelve las dependencias y lee el manifiesto, después importa el código y construye el registro de modelos, crea las tablas y columnas que faltan, carga la seguridad, las vistas y por último los datos.">
+  <defs><marker id="e12b-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker></defs>
+  <text x="28" y="26" class="t t-xs t-b t-m">UN MÓDULO ES UNA CARPETA: CADA ARCHIVO DECLARA UNA COSA DISTINTA</text>
+  <text x="28" y="56" class="t t-mono t-b">garantias/</text>
+  <rect x="44" y="66" width="220" height="34" rx="8" class="c-red"/>
+  <text x="154.0" y="87.0" text-anchor="middle" class="t t-mono t-s t-b">__manifiesto__.py</text>
+  <text x="278" y="87" class="t t-s">El carnet del módulo: nombre, versión, de quién depende y qué archivos carga</text>
+  <rect x="44" y="110" width="220" height="34" rx="8" class="caja"/>
+  <text x="154.0" y="131.0" text-anchor="middle" class="t t-mono t-s t-b">__init__.py</text>
+  <text x="278" y="131" class="t t-s">Una línea: importa modelos.py para que sus clases entren al registro</text>
+  <rect x="44" y="154" width="220" height="34" rx="8" class="c-apl"/>
+  <text x="154.0" y="175.0" text-anchor="middle" class="t t-mono t-s t-b">modelos.py</text>
+  <text x="278" y="175" class="t t-s">Los modelos nuevos y las extensiones (_nombre y _hereda), con su lógica en Python</text>
+  <rect x="44" y="198" width="220" height="34" rx="8" class="c-tra"/>
+  <text x="154.0" y="219.0" text-anchor="middle" class="t t-mono t-s t-b">seguridad/acceso.csv</text>
+  <text x="278" y="219" class="t t-s">Qué grupo puede leer, crear, escribir y borrar cada modelo</text>
+  <rect x="44" y="242" width="220" height="34" rx="8" class="c-tra"/>
+  <text x="154.0" y="263.0" text-anchor="middle" class="t t-mono t-s t-b">seguridad/reglas.csv</text>
+  <text x="278" y="263" class="t t-s">Qué registros ve cada grupo (un vendedor, solo los suyos)</text>
+  <rect x="44" y="286" width="220" height="34" rx="8" class="c-enl"/>
+  <text x="154.0" y="307.0" text-anchor="middle" class="t t-mono t-s t-b">vistas/garantia.xml</text>
+  <text x="278" y="307" class="t t-s">Formulario, lista y búsqueda de las garantías, con sus botones</text>
+  <rect x="44" y="330" width="220" height="34" rx="8" class="c-enl"/>
+  <text x="154.0" y="351.0" text-anchor="middle" class="t t-mono t-s t-b">vistas/extensiones.xml</text>
+  <text x="278" y="351" class="t t-s">Cambios a pantallas ajenas (pedido, producto) con xpath</text>
+  <rect x="44" y="374" width="220" height="34" rx="8" class="c-fis"/>
+  <text x="154.0" y="395.0" text-anchor="middle" class="t t-mono t-s t-b">datos/garantias.politica.csv</text>
+  <text x="278" y="395" class="t t-s">Datos iniciales: 12 meses para muebles, 3 para accesorios</text>
+  <rect x="44" y="418" width="220" height="34" rx="8" class="caja"/>
+  <text x="154.0" y="439.0" text-anchor="middle" class="t t-mono t-s t-b">tests/</text>
+  <text x="278" y="439" class="t t-s">Pruebas con pytest sobre una base en memoria</text>
+  <text x="712" y="56" class="t t-xs t-b t-m">ORDEN AL INSTALAR</text>
+  <circle cx="728" cy="92" r="14" class="c-red"/>
+  <text x="728" y="97" text-anchor="middle" class="t t-b">1</text>
+  <text x="754" y="90" class="t t-s t-b">Dependencias y manifiesto</text>
+  <text x="754" y="106" class="t t-s t-m">orden topológico; si falta una, error</text>
+  <line x1="728" y1="108" x2="728" y2="124" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#e12b-muted)"/>
+  <circle cx="728" cy="162" r="14" class="c-red"/>
+  <text x="728" y="167" text-anchor="middle" class="t t-b">2</text>
+  <text x="754" y="160" class="t t-s t-b">Código y registro</text>
+  <text x="754" y="176" class="t t-s t-m">se importan las clases y se combinan</text>
+  <line x1="728" y1="178" x2="728" y2="194" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#e12b-muted)"/>
+  <circle cx="728" cy="232" r="14" class="c-red"/>
+  <text x="728" y="237" text-anchor="middle" class="t t-b">3</text>
+  <text x="754" y="230" class="t t-s t-b">Tablas y columnas</text>
+  <text x="754" y="246" class="t t-s t-m">las que faltan, también en modelos ajenos</text>
+  <line x1="728" y1="248" x2="728" y2="264" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#e12b-muted)"/>
+  <circle cx="728" cy="302" r="14" class="c-red"/>
+  <text x="728" y="307" text-anchor="middle" class="t t-b">4</text>
+  <text x="754" y="300" class="t t-s t-b">Seguridad</text>
+  <text x="754" y="316" class="t t-s t-m">derechos y reglas</text>
+  <line x1="728" y1="318" x2="728" y2="334" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#e12b-muted)"/>
+  <circle cx="728" cy="372" r="14" class="c-red"/>
+  <text x="728" y="377" text-anchor="middle" class="t t-b">5</text>
+  <text x="754" y="370" class="t t-s t-b">Vistas</text>
+  <text x="754" y="386" class="t t-s t-m">base primero, herencias después</text>
+  <line x1="728" y1="388" x2="728" y2="404" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#e12b-muted)"/>
+  <circle cx="728" cy="442" r="14" class="c-red"/>
+  <text x="728" y="447" text-anchor="middle" class="t t-b">6</text>
+  <text x="754" y="440" class="t t-s t-b">Datos</text>
+  <text x="754" y="456" class="t t-s t-m">los CSV, uno por modelo</text>
+  <rect x="28" y="484" width="904" height="28" rx="8" class="caja"/>
+  <text x="480.0" y="502.0" text-anchor="middle" class="t t-s t-b">Si algo falla en cualquier paso, el error nombra el archivo o el módulo que lo causó; nada queda a medio instalar sin avisar.</text>
+</svg></div><figcaption><b>Cada archivo declara una cosa.</b> A la izquierda, la carpeta <code>garantias/</code> con sus nueve piezas (con archivos <b>CSV</b>, <i>comma-separated values</i>, texto con valores separados por comas, y vistas <b>XML</b>, <i>Extensible Markup Language</i>, texto con etiquetas anidadas) y una línea que dice qué declara cada una (el manifiesto en rojo, el código en azul, la seguridad en amarillo, las vistas en celeste y los datos en verde). A la derecha, seis pasos numerados con el orden en que el ERP instala el módulo: dependencias y manifiesto; código y registro de modelos; tablas y columnas; seguridad; vistas; datos. Una franja final dice que si algo falla, el error nombra el archivo o el módulo que lo causó.</figcaption></figure><div class="prose"><p>El orden de la derecha importa y explica errores reales. Primero el instalador resuelve las dependencias (si falta una, se detiene), después <b>importa el código</b> para que los modelos entren al registro, crea las <b>tablas y columnas</b> que falten (también en modelos ajenos: garantías le agrega una columna a <code>producto_producto</code>), y solo entonces carga la seguridad, las vistas y los datos. Por eso un archivo de datos que apunta a una categoría que todavía no existe falla al final, no al principio.</p></div><div class="lab" id="12-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Arma un manifiesto</h3></div><p class="hint">Cambia la lista de dependencias y los archivos del módulo de garantías, elige en qué base lo instalas (la de Muebles del Roble o una base nueva) y pulsa «Instalar»: mira qué paso del instalador falla, con qué mensaje, y qué queda instalado cuando sí funciona.</p><style>
+[id="12-lab-1"] .e121-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px}
+@media (max-width:760px){[id="12-lab-1"] .e121-grid{grid-template-columns:minmax(0,1fr)}}
+[id="12-lab-1"] .e121-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;display:grid;gap:6px;align-content:start;min-width:0}
+[id="12-lab-1"] .e121-caja h4{margin:0;font:700 .72rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="12-lab-1"] .e121-ck{display:flex;align-items:center;gap:8px;font:500 .86rem var(--f-display);color:var(--ink);cursor:pointer;min-width:0}
+[id="12-lab-1"] .e121-ck code{font:600 .8rem var(--f-mono);overflow-wrap:anywhere}
+[id="12-lab-1"] .e121-ck small{color:var(--muted);font:500 .74rem var(--f-display)}
+[id="12-lab-1"] .e121-ck input{accent-color:var(--accent);flex:none;width:16px;height:16px}
+[id="12-lab-1"] .e121-arch{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 12px;align-items:center}
+[id="12-lab-1"] .e121-arch .e121-h{font:700 .68rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:center}
+[id="12-lab-1"] .e121-arch code{font:600 .78rem var(--f-mono);overflow-wrap:anywhere}
+[id="12-lab-1"] .e121-arch input{accent-color:var(--accent);justify-self:center;width:16px;height:16px}
+[id="12-lab-1"] .e121-pasos{display:grid;gap:5px}
+[id="12-lab-1"] .e121-p{border:1.5px solid var(--line);border-radius:8px;padding:6px 9px;background:var(--paper);display:grid;gap:1px;min-width:0}
+[id="12-lab-1"] .e121-p b{font:700 .82rem var(--f-display);color:var(--ink)}
+[id="12-lab-1"] .e121-p span{font:500 .78rem var(--f-mono);color:var(--muted);overflow-wrap:anywhere}
+[id="12-lab-1"] .e121-p.ok{background:var(--good-soft);border-color:var(--good)}
+[id="12-lab-1"] .e121-p.ok b{color:var(--good)}
+[id="12-lab-1"] .e121-p.err{background:var(--warm-soft);border-color:var(--warm);border-style:dashed}
+[id="12-lab-1"] .e121-p.err b,[id="12-lab-1"] .e121-p.err span{color:var(--warm)}
+[id="12-lab-1"] .e121-p.pend{opacity:.55}
+</style>
+<div class="opciones">
+  <label>Base donde se instala<select id="e121-base" aria-label="Base donde se instala el módulo"><option value="roble">Muebles del Roble (ya tiene todos los módulos)</option><option value="nueva">Una base nueva, sin módulos de negocio (otro cliente)</option></select></label>
+  <span class="btns"><button type="button" id="e121-ir">Instalar el módulo</button><button type="button" id="e121-ini">Volver al manifiesto bueno</button></span>
+</div>
+<div class="e121-grid">
+  <div class="e121-caja">
+    <h4>depende (en el manifiesto)</h4>
+    <div id="e121-deps"></div>
+    <h4>archivos del módulo</h4>
+    <div class="e121-arch" id="e121-arch"></div>
+  </div>
+  <div class="e121-caja" aria-live="polite">
+    <h4>qué hace el instalador, paso a paso</h4>
+    <div class="e121-pasos" id="e121-pasos"></div>
+  </div>
+</div>
+<div class="readout texto" aria-live="polite" id="e121-out"></div>
+<p class="hint">Las reglas y los mensajes son los del instalador de <code>erp-ejemplo</code> (<code>nucleo/modulos.py</code> y <code>nucleo/registro.py</code>). «Existe en la carpeta» simula borrar o no haber escrito el archivo. Las dependencias entre módulos son las reales del proyecto: ventas depende de inventario, inventario de contabilidad, y contabilidad de base_roble y producto.</p></div><div class="prose"><p>El laboratorio enseña dos cosas que se olvidan al programar. Una: una dependencia sin declarar <b>no se nota en tu base</b>, porque los módulos ya están instalados, y explota el día que alguien lo instala en una base nueva. Otra: los datos de un módulo viven aparte de los datos de la empresa; las categorías de producto son de la empresa, no del módulo, y el archivo de políticas las necesita.</p></div></section>
+<section><h2>Modelos y campos en Python, con restricciones y campos calculados</h2><div class="prose"><p>Un <b>modelo</b> (<i>model</i>) es una clase de Python que describe una tabla y sus reglas. Garantías declara dos: la política (cuántos meses por categoría) y la garantía. Esta es la política completa:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">class Politica(Modelo):</span>
+<span class="ln">    """Cuántos meses de garantía da una categoría de productos."""</span>
+<span class="ln">    _nombre = "garantias.politica"</span>
+<span class="ln">    _descripcion = "la política de garantía"</span>
+<span class="ln">    _unicos = (("categoria_id",),)</span>
+<span class="ln">    categoria_id = Muchos2Uno("producto.categoria", requerido=True, etiqueta="Categoría")</span>
+<span class="ln">    meses = Entero(requerido=True, etiqueta="Meses de garantía")</span>
+<span class="ln">    cubre = Caracter(etiqueta="Qué cubre")</span>
+<span class="ln"></span>
+<span class="ln">    def crear(self, vals):</span>
+<span class="ln">        if isinstance(vals, dict) and int(vals.get("meses") or 0) &lt;= 0:</span>
+<span class="ln">            raise ErrorValidacion("los meses de una política de garantía deben ser mayores que cero")</span>
+<span class="ln">        return super().crear(vals)</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Cada línea tiene un trabajo. <code>_nombre</code> crea el modelo. <code>Muchos2Uno</code> (<i>many-to-one</i>) es una flecha hacia un registro de otro modelo, aquí la categoría. <code>requerido=True</code> hace que el ORM rechace un registro sin ese dato. <code>_unicos</code> pide que no haya dos políticas para la misma categoría: el ERP crea un índice único en la base de datos. Y la <b>restricción</b> (<i>constraint</i>) de los meses es código común: se sobrescribe <code>crear</code>, se valida y se llama a <code>super()</code> para que el ORM haga el resto. Odoo hace lo mismo con el decorador <code>@api.constrains</code>; el proyecto lo hace en <code>crear</code> y en <code>escribir</code>, que es más explícito.</p><p>El modelo de la garantía tiene más campos. Estos son los que muestran ideas distintas:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">class Garantia(Modelo):</span>
+<span class="ln">    _nombre = "garantias.garantia"</span>
+<span class="ln">    _descripcion = "la garantía"</span>
+<span class="ln">    _campo_nombre = "numero"</span>
+<span class="ln">    _auditar = True                                           # el rastro guarda quién y cuándo</span>
+<span class="ln">    _unicos = (("traslado_id", "producto_id"),)               # una entrega no repite la garantía de un producto</span>
+<span class="ln">    ...</span>
+<span class="ln">    cantidad = Decimal(requerido=True)</span>
+<span class="ln">    fecha_inicio = Fecha(requerido=True, etiqueta="Fecha de entrega (inicio)")</span>
+<span class="ln">    meses = Entero(requerido=True, etiqueta="Meses de garantía")   # se copian al emitir</span>
+<span class="ln">    fecha_fin = Calculado(Fecha(), "calcular_fin", almacenado=True, etiqueta="Vence el")</span>
+<span class="ln">    dias_restantes = Calculado(Entero(), "calcular_dias", etiqueta="Días que le quedan")</span>
+<span class="ln"></span>
+<span class="ln">    @depende("fecha_inicio", "meses")</span>
+<span class="ln">    def calcular_fin(self):</span>
+<span class="ln">        return sumar_meses(self.fecha_inicio, self.meses) if self.fecha_inicio else None</span>
+<span class="ln"></span>
+<span class="ln">    def calcular_dias(self):</span>
+<span class="ln">        return (self.fecha_fin - self.env.fecha).days if self.fecha_fin else 0</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Hay dos campos <b>calculados</b> (<i>computed</i>) y no son iguales. <code>fecha_fin</code> es <b>almacenado</b>: se guarda en la tabla y el ORM lo recalcula solo cuando cambia algo de lo que marca <code>@depende</code> (la fecha de inicio o los meses), así se puede buscar y ordenar por él. <code>dias_restantes</code> no se guarda: depende de <b>hoy</b>, que cambia cada día, y se calcula al leerlo con la fecha del entorno. Regla práctica: lo que depende solo de otros campos se puede almacenar; lo que depende del reloj, no.</p><p>Dos decisiones merecen una frase. Los <code>meses</code> se <b>copian</b> a la garantía al emitirla, no se leen siempre de la política: si en 2027 Abigail cambia la política de 12 a 6 meses, las garantías ya emitidas siguen valiendo 12, porque eso fue lo que se le prometió al cliente. Y la fecha de fin usa una función propia, <code>sumar_meses</code>, porque sumar meses a un 31 de agosto no es sumar 30 días: el 31 de agosto más seis meses cae el 28 de febrero (o el 29, en año bisiesto), no en un día que no existe.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">def sumar_meses(fecha, meses):</span>
+<span class="ln">    """``fecha`` más ``meses`` meses; si el día no existe en el mes de llegada, el último día (31-08 + 6 meses = 28-02)."""</span>
+<span class="ln">    cuenta = fecha.month - 1 + meses</span>
+<span class="ln">    ano, mes = fecha.year + cuenta // 12, cuenta % 12 + 1</span>
+<span class="ln">    return date(ano, mes, min(fecha.day, calendar.monthrange(ano, mes)[1]))</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La <b>seguridad</b> del módulo es de datos, no de código. <code>seguridad/acceso.csv</code> dice qué puede hacer cada grupo, y <code>seguridad/reglas.csv</code> qué registros ve:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">modelo,grupo,leer,crear,escribir,borrar</span>
+<span class="ln">garantias.*,ventas_jefe,1,1,1,1</span>
+<span class="ln">garantias.garantia,ventas_vendedor,1,0,1,0</span>
+<span class="ln">garantias.politica,ventas_vendedor,1,0,0,0</span>
+<span class="ln">garantias.*,almacen,1,0,0,0</span>
+<span class="ln">garantias.*,contabilidad,1,0,0,0</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El vendedor puede leer y escribir garantías (registrar un reclamo es escribir) pero no crearlas ni borrarlas, y solo lee las políticas. Y su regla por registro, en <code>reglas.csv</code>, es <code>[('pedido_id.vendedor_id','=',$usuario)]</code>: ve las garantías de pedidos suyos. Es el mismo patrón que ya usa <code>ventas</code> para los pedidos, y el equivalente de los archivos <code>ir.model.access.csv</code> y las reglas de registro de Odoo (<a href="https://www.odoo.com/documentation/19.0/developer/reference/backend/security.html" target="_blank" rel="noopener">seguridad</a>).</p></div></section>
+<section><h2>Vistas, menús y acciones en XML</h2><div class="prose"><p>Una <b>vista</b> (<i>view</i>) describe una pantalla como datos: qué campos, en qué orden y con qué botones. El ERP las lee de archivos XML, no de código. El formulario de la garantía, resumido:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">&lt;vista id="garantias.garantia_formulario" modelo="garantias.garantia" tipo="formulario" nombre="Garantía"&gt;</span>
+<span class="ln">  &lt;formulario&gt;</span>
+<span class="ln">    &lt;cabecera&gt;</span>
+<span class="ln">      &lt;boton nombre="reclamar" texto="Reclamar" estados="vigente"/&gt;</span>
+<span class="ln">      &lt;boton nombre="resolver" texto="Resolver" estados="en_reclamo"/&gt;</span>
+<span class="ln">      &lt;boton nombre="rechazar" texto="Rechazar" estados="en_reclamo"/&gt;</span>
+<span class="ln">    &lt;/cabecera&gt;</span>
+<span class="ln">    &lt;grupo titulo="Garantía"&gt;</span>
+<span class="ln">      &lt;campo nombre="numero"/&gt;&lt;campo nombre="estado"/&gt;&lt;campo nombre="cliente_id"/&gt;</span>
+<span class="ln">      ...</span>
+<span class="ln">    &lt;/grupo&gt;</span>
+<span class="ln">    &lt;grupo titulo="Vigencia"&gt;</span>
+<span class="ln">      &lt;campo nombre="fecha_inicio"/&gt;&lt;campo nombre="meses"/&gt;&lt;campo nombre="fecha_fin"/&gt;&lt;campo nombre="dias_restantes"/&gt;</span>
+<span class="ln">    &lt;/grupo&gt;</span>
+<span class="ln">  &lt;/formulario&gt;</span>
+<span class="ln">&lt;/vista&gt;</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Cada <code>&lt;boton&gt;</code> nombra un método del modelo (<code>reclamar</code>, <code>resolver</code>) y dice en qué estados se muestra con <code>estados</code>. Además del formulario hay una lista y una búsqueda con filtros («Vigentes», «En reclamo»). Dos aclaraciones honestas sobre el proyecto: <code>erp-ejemplo</code> no tiene <b>menús</b> ni <b>acciones de ventana</b>, que en Odoo son archivos <code>&lt;menuitem&gt;</code> y registros de acción que dicen «al pulsar este menú, abre esta lista»; aquí el botón del pedido devuelve esa misma información como un resultado (lo vemos más abajo). Y el comando <code>python -m erp.vista</code>, que dibuja una vista en texto, solo pinta campos y grupos: los botones se ven en el XML final, que es lo que imprime el comando de apoyo del capítulo, <code>python -m cap12.arch</code>.</p></div><div class="lab" id="12-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Ciclo de vida de la garantía</h3></div><p class="hint">Dibuja los estados y las transiciones de la garantía y prueba qué botón aparece en cada estado. Hay dos cuadros que no tienen por qué coincidir: dónde se ve cada botón (la pantalla) y qué pasos permite el modelo. Marca un botón donde el modelo no deja el paso, púlsalo y lee el error.</p><style>
+[id="12-lab-2"] .e122-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media (max-width:800px){[id="12-lab-2"] .e122-grid{grid-template-columns:minmax(0,1fr)}}
+[id="12-lab-2"] .e122-caja{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;display:grid;gap:6px;align-content:start;min-width:0}
+[id="12-lab-2"] .e122-caja h4{margin:0;font:700 .72rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="12-lab-2"] .e122-caja p{margin:0;font:500 .8rem var(--f-display);color:var(--muted)}
+[id="12-lab-2"] table.e122-t{border-collapse:collapse;width:100%;font:500 .76rem var(--f-display)}
+[id="12-lab-2"] .e122-t th{font:700 .6rem var(--f-display);letter-spacing:0;color:var(--muted);padding:2px 3px;text-align:center;vertical-align:bottom}
+[id="12-lab-2"] .e122-t th:first-child,[id="12-lab-2"] .e122-t td:first-child{text-align:left;font-family:var(--f-mono);font-weight:600;color:var(--ink);padding-right:6px}
+[id="12-lab-2"] .e122-t td{text-align:center;padding:2px 3px;border-top:1px solid var(--line)}
+[id="12-lab-2"] .e122-t input{accent-color:var(--accent);width:16px;height:16px}
+[id="12-lab-2"] .e122-t td.no{background:var(--paper)}
+[id="12-lab-2"] .e122-form{border:1.5px solid var(--line);border-radius:10px;background:var(--paper);padding:10px 12px;display:grid;gap:8px}
+[id="12-lab-2"] .e122-cab{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:34px}
+[id="12-lab-2"] .e122-cab button{font:700 .82rem var(--f-display)}
+[id="12-lab-2"] .e122-barra{display:flex;flex-wrap:wrap;gap:4px}
+[id="12-lab-2"] .e122-barra span{border:1.5px solid var(--line);border-radius:999px;padding:2px 9px;font:600 .74rem var(--f-display);color:var(--muted);background:var(--card)}
+[id="12-lab-2"] .e122-barra span.act{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+[id="12-lab-2"] .e122-datos{font:500 .82rem var(--f-display);color:var(--ink)}
+[id="12-lab-2"] .e122-datos code{font:600 .78rem var(--f-mono)}
+[id="12-lab-2"] .e122-in{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 8px;align-items:center;font:500 .8rem var(--f-display);color:var(--muted)}
+[id="12-lab-2"] .e122-in input[type=text]{font:500 .82rem var(--f-display);padding:4px 7px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);min-width:0}
+[id="12-lab-2"] .e122-msg{border-radius:8px;padding:6px 9px;font:600 .8rem var(--f-mono);overflow-wrap:anywhere}
+[id="12-lab-2"] .e122-msg.mal{background:var(--warm-soft);color:var(--warm)}
+[id="12-lab-2"] .e122-msg.bien{background:var(--good-soft);color:var(--good)}
+[id="12-lab-2"] .e122-msg.neutro{background:var(--card);color:var(--muted);border:1px solid var(--line)}
+[id="12-lab-2"] svg.e122-svg{width:100%;max-width:640px;height:auto;display:block}
+[id="12-lab-2"] .e122-svg .nodo{fill:var(--card);stroke:var(--line);stroke-width:1.5}
+[id="12-lab-2"] .e122-svg .nodo.act{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2.5}
+[id="12-lab-2"] .e122-svg text{font:600 12px var(--f-display);fill:var(--ink)}
+[id="12-lab-2"] .e122-svg .flecha{stroke:var(--muted);stroke-width:2;fill:none}
+</style>
+<div class="btns"><button type="button" id="e122-rein">Volver a una garantía vigente</button><button type="button" id="e122-orig">Restaurar el diseño original</button></div>
+<div class="e122-grid">
+  <div class="e122-caja">
+    <h4>la pantalla (XML): dónde se ve cada botón</h4>
+    <table class="e122-t" id="e122-a"></table>
+    <h4>el modelo (<code>_transiciones</code>): qué pasos permite</h4>
+    <p>Marca los pasos permitidos: de la fila hacia la columna.</p>
+    <table class="e122-t" id="e122-b"></table>
+  </div>
+  <div class="e122-caja">
+    <h4>el diagrama que resulta</h4>
+    <svg class="e122-svg" id="e122-svg" viewBox="0 0 640 250" role="img" aria-label="Diagrama de estados de la garantía con los pasos que el modelo permite; el estado actual aparece resaltado"></svg>
+  </div>
+</div>
+<div class="e122-caja" style="margin-top:12px">
+  <h4>el formulario de la garantía (de las 7 sillas de Benjamín Escalante)</h4>
+  <div class="e122-form">
+    <div class="e122-cab" id="e122-cab"></div>
+    <div class="e122-barra" id="e122-barra"></div>
+    <div class="e122-datos">Garantía <code>GAR/2026/0001</code> (número de ejemplo) · 7 sillas · entregadas el 14-10-2026 · vence el <code>14-10-2027</code></div>
+    <div class="e122-in">
+      <label for="e122-fecha">Hoy es</label>
+      <select id="e122-fecha"><option value="a">20-02-2027 (dentro del plazo)</option><option value="b">02-11-2027 (ya pasó el 14-10-2027)</option></select>
+      <label for="e122-motivo">Motivo o resolución</label>
+      <input type="text" id="e122-motivo" placeholder="Por ejemplo: la pata trasera se separó" autocomplete="off">
+    </div>
+    <div class="btns"><button type="button" id="e122-cron">Correr la tarea programada (vencer_vencidas)</button></div>
+    <div class="e122-msg neutro" id="e122-msg" aria-live="polite">Pulsa un botón del encabezado.</div>
+  </div>
+</div>
+<div class="readout texto" aria-live="polite" id="e122-out"></div>
+<p class="hint">El botón solo decide si se ve; quien decide si el paso se hace es el modelo. Por eso los dos cuadros son independientes: marca un botón en un estado donde el modelo no deja el paso y mira qué responde. Los mensajes son los del módulo <code>cap12/garantias</code>.</p></div></section>
+<section><h2>Lógica de negocio: botones, cambios de estado y validaciones</h2><div class="prose"><p>Un botón de un ERP no hace nada por sí mismo: llama a un <b>método</b> del modelo, que contiene la lógica. Los tres botones de la garantía son tres métodos, y los tres siguen el mismo patrón: validar lo que escribió el usuario, comprobar que el paso está permitido y recién entonces escribir.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">@publico</span>
+<span class="ln">def reclamar(self, motivo):</span>
+<span class="ln">    """El cliente reclama: solo una garantía vigente y dentro de su plazo."""</span>
+<span class="ln">    if not (motivo or "").strip():</span>
+<span class="ln">        raise ErrorValidacion("el reclamo necesita un motivo")</span>
+<span class="ln">    for g in self:</span>
+<span class="ln">        estados.comprobar(g, "en_reclamo", "reclamar")</span>
+<span class="ln">        if g.fecha_fin &lt; self.env.fecha:</span>
+<span class="ln">            raise ErrorValidacion(f"la garantía {g.numero} venció el {g.fecha_fin}: ya no se puede reclamar")</span>
+<span class="ln">        g.escribir({"estado": "en_reclamo", "motivo_reclamo": motivo})</span>
+<span class="ln">    return True</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>@publico</code> marca el método como llamable desde fuera: la <b>API</b> (<i>application programming interface</i>, la puerta por la que otros programas usan el ERP) lo ofrece como <code>/api/metodo/garantias.garantia.reclamar</code>, y quien lo llama necesita el derecho de escribir en el modelo, como en Odoo. <code>estados.comprobar</code> consulta la <b>máquina de estados</b> del modelo, que es una tabla:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">_transiciones = {"vigente": ("en_reclamo", "vencida"), "en_reclamo": ("resuelta", "rechazada"),</span>
+<span class="ln">                 "resuelta": (), "rechazada": (), "vencida": ()}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Si alguien intenta resolver una garantía vigente, el error está escrito con palabras del negocio: <code>TransicionProhibida: no se puede resolver la garantía en vigente</code>. Y como <code>_estados_bloqueados</code> lista <code>resuelta</code>, <code>rechazada</code> y <code>vencida</code>, una garantía en esos estados ya no se edita: es un documento cerrado, como una factura confirmada. El rastro de auditoría (<code>_auditar = True</code>) guarda quién y cuándo hizo cada cambio.</p></div><figure class="fig fig-flujo" id="12-diagrama-3"><div class="lienzo"><svg viewBox="0 0 960 430" style="min-width:800px" role="img" aria-label="Diagrama de estados de una garantía. Nace «vigente». Desde vigente, el botón Reclamar la pasa a «en reclamo»; si llega su fecha de fin sin reclamo, la tarea programada vencer_vencidas la pasa a «vencida». Desde «en reclamo», el botón Resolver la pasa a «resuelta» y el botón Rechazar a «rechazada». Resuelta, rechazada y vencida son estados finales y ya no se editan. Debajo de cada estado se ven los botones que muestra el formulario: en vigente, Reclamar; en reclamo, Resolver y Rechazar; en los demás, ninguno.">
+  <defs><marker id="e12c-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="e12c-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+  <text x="28" y="26" class="t t-xs t-b t-m">LA GARANTÍA COMO MÁQUINA DE ESTADOS: CADA FLECHA ES UN MÉTODO DEL MODELO</text>
+  <rect x="40" y="120" width="170" height="64" rx="8" class="c-apl"/>
+  <text x="125.0" y="148.0" text-anchor="middle" class="t t-b">vigente</text>
+  <text x="125.0" y="164.0" text-anchor="middle" class="t t-s t-m">nace al entregar</text>
+  <rect x="330" y="120" width="170" height="64" rx="8" class="c-tra"/>
+  <text x="415.0" y="148.0" text-anchor="middle" class="t t-b">en reclamo</text>
+  <text x="415.0" y="164.0" text-anchor="middle" class="t t-s t-m">hay un motivo escrito</text>
+  <rect x="660" y="50" width="200" height="64" rx="8" class="c-fis"/>
+  <text x="760.0" y="78.0" text-anchor="middle" class="t t-b">resuelta</text>
+  <text x="760.0" y="94.0" text-anchor="middle" class="t t-s t-m">se arregló o se repuso</text>
+  <rect x="660" y="190" width="200" height="64" rx="8" class="caja"/>
+  <text x="760.0" y="218.0" text-anchor="middle" class="t t-b">rechazada</text>
+  <text x="760.0" y="234.0" text-anchor="middle" class="t t-s t-m">no la cubre la garantía</text>
+  <rect x="330" y="300" width="170" height="64" rx="8" class="caja"/>
+  <text x="415.0" y="328.0" text-anchor="middle" class="t t-b">vencida</text>
+  <text x="415.0" y="344.0" text-anchor="middle" class="t t-s t-m">pasó la fecha de fin</text>
+  <line x1="210" y1="152" x2="328" y2="152" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#e12c-muted)"/>
+  <text x="269" y="142" text-anchor="middle" class="t t-s t-b t-mono">reclamar()</text>
+  <line x1="500" y1="140" x2="658" y2="92" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#e12c-muted)"/>
+  <text x="568" y="104" text-anchor="middle" class="t t-s t-b t-mono">resolver()</text>
+  <line x1="500" y1="166" x2="658" y2="214" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#e12c-muted)"/>
+  <text x="568" y="204" text-anchor="middle" class="t t-s t-b t-mono">rechazar()</text>
+  <line x1="170" y1="184" x2="328" y2="326" class="ln ln-d" style="stroke-width:2;stroke:var(--warm)" marker-end="url(#e12c-warm)"/>
+  <text x="120" y="270" class="t t-s t-b t-mono k-warm">vencer_vencidas()</text>
+  <text x="120" y="286" class="t t-s k-warm">(tarea programada)</text>
+  <text x="40" y="82" class="t t-xs t-b t-m">ESTADOS Y SUS BOTONES (en rojo, los que muestra el formulario)</text>
+  <rect x="40" y="194" width="90" height="26" rx="13" class="c-red"/>
+  <text x="85.0" y="211.0" text-anchor="middle" class="t t-s t-b">Reclamar</text>
+  <rect x="330" y="194" width="80" height="26" rx="13" class="c-red"/>
+  <text x="370.0" y="211.0" text-anchor="middle" class="t t-s t-b">Resolver</text>
+  <rect x="418" y="194" width="82" height="26" rx="13" class="c-red"/>
+  <text x="459.0" y="211.0" text-anchor="middle" class="t t-s t-b">Rechazar</text>
+  <text x="760" y="134" text-anchor="middle" class="t t-s t-m">sin botones: estado final</text>
+  <text x="760" y="274" text-anchor="middle" class="t t-s t-m">sin botones: estado final</text>
+  <text x="415" y="384" text-anchor="middle" class="t t-s t-m">sin botones: estado final</text>
+  <rect x="28" y="400" width="904" height="20" rx="6" class="caja"/>
+  <text x="480.0" y="414.0" text-anchor="middle" class="t t-s t-b">«Estado final» quiere decir bloqueado: el modelo ya no deja editar la garantía, solo leerla.</text>
+</svg></div><figcaption><b>La garantía como máquina de estados.</b> Cinco estados: <code>vigente</code> (nace al entregar), <code>en reclamo</code>, <code>resuelta</code>, <code>rechazada</code> y <code>vencida</code>. De <code>vigente</code> sale <code>reclamar()</code> hacia <code>en reclamo</code>, y una flecha punteada, <code>vencer_vencidas()</code> (una tarea programada), hacia <code>vencida</code>. De <code>en reclamo</code> salen <code>resolver()</code> hacia <code>resuelta</code> y <code>rechazar()</code> hacia <code>rechazada</code>. Bajo cada estado, los botones que muestra el formulario (en vigente, Reclamar; en reclamo, Resolver y Rechazar). Resuelta, rechazada y vencida son estados finales: el modelo ya no deja editar la garantía.</figcaption></figure><div class="prose"><p>Queda una pieza: el vencimiento. Nadie pulsa un botón para que una garantía venza; lo hace el paso del tiempo. Ese es el trabajo de una <b>tarea programada</b> (<i>scheduled job</i>): un método que alguien llama cada noche y que pasa a «vencida» toda garantía vigente cuya fecha de fin ya pasó. En el módulo es <code>vencer_vencidas()</code>; en Odoo se declara como una acción planificada y en Frappe en la clave <code>scheduler_events</code> de <code>hooks.py</code> (las dos las verás en la última sección). Un detalle del modelo: lo que simplifica esta versión es que un reclamo <b>cierra</b> la garantía. En un ERP real habría varios reclamos por garantía, cada uno con su historia; aquí un reclamo resuelto es el final, para que el ejemplo quepa en una página.</p></div></section>
+<section><h2>Extender un modelo existente: la garantía nace al entregar el pedido</h2><div class="prose"><p>Falta lo principal: que la garantía nazca sola. La entrega no es un modelo del módulo: es <code>inventario.traslado</code>, del módulo de inventario, y quien la valida es Casimiro. Hay que enchufarse a ella <b>sin modificarla</b>. Para eso el módulo de inventario dejó un <b>punto de extensión</b> (<i>extension point</i>, también llamado gancho o <i>hook</i>): un método vacío, <code>_despues_de_validar</code>, que se llama justo después de mover la mercadería. El módulo de ventas ya lo usa para anotar lo entregado en el pedido; garantías lo usa también:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">class TrasladoGarantias(Modelo):</span>
+<span class="ln">    """Aquí nace la garantía: cuando se valida una entrega a un cliente."""</span>
+<span class="ln">    _hereda = "inventario.traslado"</span>
+<span class="ln"></span>
+<span class="ln">    def _despues_de_validar(self, hechas):</span>
+<span class="ln">        super()._despues_de_validar(hechas)               # primero lo que ya hacían inventario y ventas</span>
+<span class="ln">        if self.destino_tipo == "cliente" and self.pedido_id:</span>
+<span class="ln">            self.env.sudo()["garantias.garantia"]._desde_entrega(self, hechas)</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>_hereda</code> no crea un modelo: <b>extiende</b> uno existente. Las clases de todos los módulos que extienden <code>inventario.traslado</code> se combinan en una sola, y el último módulo instalado va primero en la cadena. Por eso este método llama a <code>super()</code>: para que inventario y ventas hagan lo suyo, y después agrega lo propio. La condición <code>destino_tipo == "cliente"</code> deja afuera las entregas intermedias entre ubicaciones y las devoluciones. Y <code>env.sudo()</code> (de <i>superuser do</i>, «hacer como superusuario», un nombre heredado de Unix) crea la garantía sin los permisos del usuario: Casimiro entrega pedidos, no administra garantías, y no debería necesitar el derecho de crearlas. (<code>pedido_id</code> es un campo que agregó <code>ventas</code> al traslado: otro ejemplo de extensión.)</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">def _desde_entrega(self, traslado, hechas):</span>
+<span class="ln">    """Crea la garantía de cada producto con garantía que salió en esta entrega. ``hechas``: {línea: cantidad}.</span>
+<span class="ln">    Si la entrega ya tiene garantía de ese producto, no la repite."""</span>
+<span class="ln">    ...</span>
+<span class="ln">    for producto_id, cantidad in por_producto.items():</span>
+<span class="ln">        producto = env["producto.producto"].navegar(producto_id)</span>
+<span class="ln">        meses = producto.meses_de_garantia()</span>
+<span class="ln">        ya = env["garantias.garantia"].buscar([("traslado_id", "=", traslado.id), ("producto_id", "=", producto_id)], limite=1)</span>
+<span class="ln">        if meses &lt;= 0 or ya:</span>
+<span class="ln">            continue</span>
+<span class="ln">        nuevas = nuevas | env["garantias.garantia"].crear({... "cantidad": cantidad, "meses": meses,</span>
+<span class="ln">                                                             "fecha_inicio": traslado.fecha_hecha or env.fecha})</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La fecha de inicio es la de la <b>entrega</b>, no la del pedido: lo que cuenta es el día que el mueble llegó a la casa. Y la duración la decide <code>meses_de_garantia()</code>, que el módulo le agregó al <b>producto</b> con otra extensión: si el producto trae sus propios meses (un campo nuevo, <code>meses_garantia</code>) manda ese número; si no, la política de su categoría.</p></div><figure class="fig fig-flujo" id="12-diagrama-4"><div class="lienzo"><svg viewBox="0 0 960 560" style="min-width:820px" role="img" aria-label="Diagrama de secuencia de cómo nace la garantía al entregar un pedido. Cinco participantes: Casimiro en el almacén, el método validar de inventario.traslado, el gancho _despues_de_validar de ventas, el mismo gancho en el módulo garantias y el modelo garantias.garantia. Pasos: 1 Casimiro entrega el pedido; 2 el traslado mueve el inventario y deja el asiento de costo; 3 el traslado llama a _despues_de_validar, que cae primero en el módulo instalado más tarde, garantias; 4 garantias llama a super y ventas actualiza la cantidad entregada y cierra el pedido si ya está completo; 5 la llamada vuelve a garantias; 6 garantias crea una garantía por cada producto con política; 7 la garantía queda vigente con su fecha de fin. Ningún archivo de inventario ni de ventas se modificó.">
+  <defs><marker id="e12d-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="e12d-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="e12d-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker></defs>
+  <rect x="22" y="20" width="156" height="44" rx="8" class="c-fis"/>
+  <text x="100.0" y="38.0" text-anchor="middle" class="t t-s t-b">Casimiro</text>
+  <text x="100.0" y="54.0" text-anchor="middle" class="t t-s t-mono">(almacén)</text>
+  <line x1="100" y1="64" x2="100" y2="536" class="vida ln-d" style="stroke-width:1"/>
+  <rect x="212" y="20" width="156" height="44" rx="8" class="c-fis"/>
+  <text x="290.0" y="38.0" text-anchor="middle" class="t t-s t-b">inventario.traslado</text>
+  <text x="290.0" y="54.0" text-anchor="middle" class="t t-s t-mono">.validar()</text>
+  <line x1="290" y1="64" x2="290" y2="536" class="vida ln-d" style="stroke-width:1"/>
+  <rect x="402" y="20" width="156" height="44" rx="8" class="c-apl"/>
+  <text x="480.0" y="38.0" text-anchor="middle" class="t t-s t-b">ventas</text>
+  <text x="480.0" y="54.0" text-anchor="middle" class="t t-s t-mono">TrasladoVentas</text>
+  <line x1="480" y1="64" x2="480" y2="536" class="vida ln-d" style="stroke-width:1"/>
+  <rect x="592" y="20" width="156" height="44" rx="8" class="c-red"/>
+  <text x="670.0" y="38.0" text-anchor="middle" class="t t-s t-b">garantias</text>
+  <text x="670.0" y="54.0" text-anchor="middle" class="t t-s t-mono">TrasladoGarantias</text>
+  <line x1="670" y1="64" x2="670" y2="536" class="vida ln-d" style="stroke-width:1"/>
+  <rect x="782" y="20" width="156" height="44" rx="8" class="c-red"/>
+  <text x="860.0" y="38.0" text-anchor="middle" class="t t-s t-b">garantias.garantia</text>
+  <text x="860.0" y="54.0" text-anchor="middle" class="t t-s t-mono">._desde_entrega()</text>
+  <line x1="860" y1="64" x2="860" y2="536" class="vida ln-d" style="stroke-width:1"/>
+  <line x1="104" y1="100" x2="286" y2="100" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#e12d-muted)"/>
+  <text x="195.0" y="92" text-anchor="middle" class="t t-s t-b">① entregar() el pedido</text>
+  <path d="M290 134 L350 134 L350 154 L294 154" class="ln" style="fill:none;stroke-width:2;stroke:var(--muted)" marker-end="url(#e12d-muted)"/>
+  <text x="360" y="146" class="t t-s">② mueve el inventario y deja el asiento de costo</text>
+  <line x1="294" y1="204" x2="666" y2="204" class="ln" style="stroke-width:2;stroke:var(--c-red)" marker-end="url(#e12d-red)"/>
+  <text x="480.0" y="196" text-anchor="middle" class="t t-s t-b">③ _despues_de_validar(hechas)</text>
+  <line x1="666" y1="256" x2="484" y2="256" class="ln" style="stroke-width:2;stroke:var(--c-apl)" marker-end="url(#e12d-apl)"/>
+  <text x="575.0" y="248" text-anchor="middle" class="t t-s t-b">④ super()</text>
+  <path d="M480 282 L540 282 L540 302 L484 302" class="ln" style="fill:none;stroke-width:2;stroke:var(--c-apl)" marker-end="url(#e12d-apl)"/>
+  <text x="550" y="294" class="t t-s">ventas suma lo entregado y cierra el pedido si ya está completo</text>
+  <line x1="484" y1="352" x2="666" y2="352" class="ln" style="stroke-width:2;stroke:var(--c-apl)" marker-end="url(#e12d-apl)"/>
+  <text x="575.0" y="344" text-anchor="middle" class="t t-s t-b">⑤ vuelve</text>
+  <line x1="674" y1="398" x2="856" y2="398" class="ln" style="stroke-width:2;stroke:var(--c-red)" marker-end="url(#e12d-red)"/>
+  <text x="765.0" y="390" text-anchor="middle" class="t t-s t-b">⑥ crear una garantía por producto con política</text>
+  <line x1="856" y1="452" x2="674" y2="452" class="ln" style="stroke-width:2;stroke:var(--c-red)" marker-end="url(#e12d-red)"/>
+  <text x="765.0" y="444" text-anchor="middle" class="t t-s t-b">⑦ GAR/2026/…, vigente, fecha de fin calculada</text>
+  <rect x="28" y="500" width="904" height="44" rx="8" class="caja"/>
+  <text x="480.0" y="518.0" text-anchor="middle" class="t t-s t-b">«El último módulo instalado va primero» en la cadena de herencia: garantias llama a super() para que ventas e inventario hagan lo suyo y después agrega lo suyo.</text>
+  <text x="480.0" y="534.0" text-anchor="middle" class="t t-s">Si mañana se desinstala garantias, la entrega sigue funcionando igual: nadie dependía de ella.</text>
+</svg></div><figcaption><b>Cómo nace la garantía al entregar.</b> Cinco participantes: Casimiro (almacén), <code>inventario.traslado.validar()</code>, la extensión de <code>ventas</code>, la extensión de <code>garantias</code> y el modelo <code>garantias.garantia</code>. En orden: ① Casimiro entrega el pedido; ② el traslado mueve el inventario y deja el asiento de costo; ③ llama a <code>_despues_de_validar</code>, que cae primero en la extensión de garantías (el último módulo instalado va primero); ④ garantías llama a <code>super()</code>, y ventas suma lo entregado y cierra el pedido si está completo; ⑤ vuelve la llamada; ⑥ garantías crea una garantía por cada producto con política; ⑦ nace la garantía, vigente, con su fecha de fin. Una franja final dice que si se desinstala el módulo la entrega funciona igual.</figcaption></figure><div class="prose"><p>Falta la pantalla. El pedido de ventas es una pantalla que no es nuestra y le agregamos dos cosas (un botón que abre las garantías y un campo que las cuenta) con una vista heredada, que apunta con una expresión <b>xpath</b> (de <i>XML Path Language</i>, una ruta para señalar un elemento dentro de un XML) al lugar donde insertar:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">&lt;vista id="garantias.pedido_garantias" modelo="ventas.pedido" tipo="formulario" hereda="ventas.pedido_formulario"&gt;</span>
+<span class="ln">  &lt;xpath expr="//grupo[@titulo='Pedido']" posicion="antes"&gt;</span>
+<span class="ln">    &lt;cabecera&gt;&lt;boton nombre="ver_garantias" texto="Ver garantías"/&gt;&lt;/cabecera&gt;</span>
+<span class="ln">  &lt;/xpath&gt;</span>
+<span class="ln">  &lt;xpath expr="//grupo[@titulo='Totales']" posicion="despues"&gt;</span>
+<span class="ln">    &lt;grupo titulo="Garantías"&gt;&lt;campo nombre="garantias_cantidad"/&gt;&lt;/grupo&gt;</span>
+<span class="ln">  &lt;/xpath&gt;</span>
+<span class="ln">&lt;/vista&gt;</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Y el botón llama a un método que el módulo le agregó al pedido con una tercera extensión:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">@publico</span>
+<span class="ln">def ver_garantias(self):</span>
+<span class="ln">    """El botón «Ver garantías»: devuelve qué abrir (en Odoo, una acción de ventana)."""</span>
+<span class="ln">    p = self.uno()</span>
+<span class="ln">    return {"modelo": "garantias.garantia", "titulo": f"Garantías de {p.numero}",</span>
+<span class="ln">            "dominio": [["pedido_id", "=", p.id]], "ids": list(p.garantias.ids)}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><figure class="fig fig-esquema" id="12-diagrama-5"><div class="lienzo"><svg viewBox="0 0 960 500" style="min-width:820px" role="img" aria-label="Cómo se arma la pantalla final del pedido con herencia de vistas. A la izquierda, la vista base de ventas (ventas.pedido_formulario): un grupo Pedido, las líneas y un grupo Totales. En el centro, la vista de extensión del módulo garantias (garantias.pedido_garantias), con dos instrucciones xpath: antes del grupo Pedido inserta una cabecera con el botón Ver garantías, y después del grupo Totales inserta un grupo Garantías con el campo garantias_cantidad. A la derecha, la vista final que ve el usuario, con las dos piezas combinadas. El archivo de ventas no se tocó.">
+  <defs><marker id="e12e-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="e12e-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="e12e-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker></defs>
+  <text x="28" y="26" class="t t-xs t-b t-m">UNA PANTALLA QUE NO ES TUYA, EXTENDIDA SIN TOCARLA</text>
+  <text x="30" y="56" class="t t-s t-b">vista base (módulo ventas)</text>
+  <rect x="30" y="66" width="250" height="56" rx="8" class="c-apl"/>
+  <text x="155.0" y="90.0" text-anchor="middle" class="t t-mono t-s">grupo «Pedido»</text>
+  <text x="155.0" y="106.0" text-anchor="middle" class="t t-s t-m">número, estado, cliente…</text>
+  <rect x="30" y="130" width="250" height="56" rx="8" class="c-apl"/>
+  <text x="155.0" y="154.0" text-anchor="middle" class="t t-mono t-s">lineas «lineas»</text>
+  <text x="155.0" y="170.0" text-anchor="middle" class="t t-s t-m">producto, cantidad, precio…</text>
+  <rect x="30" y="194" width="250" height="56" rx="8" class="c-apl"/>
+  <text x="155.0" y="218.0" text-anchor="middle" class="t t-mono t-s">grupo «Totales»</text>
+  <text x="155.0" y="234.0" text-anchor="middle" class="t t-s t-m">base, impuestos, total</text>
+  <text x="350" y="56" class="t t-s t-b">vista heredada (módulo garantias)</text>
+  <rect x="350" y="66" width="250" height="84" rx="8" class="c-red"/>
+  <text x="475.0" y="91.0" text-anchor="middle" class="t t-mono t-xs">xpath  //grupo[@titulo='Pedido']</text>
+  <text x="475.0" y="105.0" text-anchor="middle" class="t t-mono t-xs">posicion="antes"</text>
+  <text x="475.0" y="119.0" text-anchor="middle" class="t t-mono t-xs">&lt;cabecera&gt;</text>
+  <text x="475.0" y="133.0" text-anchor="middle" class="t t-mono t-xs">&lt;boton nombre="ver_garantias"/&gt;</text>
+  <rect x="350" y="170" width="250" height="84" rx="8" class="c-red"/>
+  <text x="475.0" y="195.0" text-anchor="middle" class="t t-mono t-xs">xpath  //grupo[@titulo='Totales']</text>
+  <text x="475.0" y="209.0" text-anchor="middle" class="t t-mono t-xs">posicion="despues"</text>
+  <text x="475.0" y="223.0" text-anchor="middle" class="t t-mono t-xs">&lt;grupo titulo="Garantías"&gt;</text>
+  <text x="475.0" y="237.0" text-anchor="middle" class="t t-mono t-xs">&lt;campo nombre="garantias_cantidad"/&gt;</text>
+  <text x="680" y="56" class="t t-s t-b">vista final (lo que ve el usuario)</text>
+  <rect x="680" y="66" width="250" height="36" rx="8" class="c-red"/>
+  <text x="805.0" y="88.0" text-anchor="middle" class="t t-b">[ Ver garantías ]</text>
+  <rect x="680" y="108" width="250" height="40" rx="8" class="c-apl"/>
+  <text x="805.0" y="132.0" text-anchor="middle" class="t t-s">grupo «Pedido»</text>
+  <rect x="680" y="154" width="250" height="40" rx="8" class="c-apl"/>
+  <text x="805.0" y="178.0" text-anchor="middle" class="t t-s">líneas del pedido</text>
+  <rect x="680" y="200" width="250" height="40" rx="8" class="c-apl"/>
+  <text x="805.0" y="224.0" text-anchor="middle" class="t t-s">grupo «Totales»</text>
+  <rect x="680" y="246" width="250" height="40" rx="8" class="c-red"/>
+  <text x="805.0" y="270.0" text-anchor="middle" class="t t-s">grupo «Garantías»: garantias_cantidad</text>
+  <line x1="282" y1="150" x2="348" y2="110" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#e12e-muted)"/>
+  <line x1="282" y1="224" x2="348" y2="212" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#e12e-muted)"/>
+  <line x1="602" y1="108" x2="678" y2="84" class="ln" style="stroke-width:2;stroke:var(--c-red)" marker-end="url(#e12e-red)"/>
+  <line x1="602" y1="212" x2="678" y2="266" class="ln" style="stroke-width:2;stroke:var(--c-red)" marker-end="url(#e12e-red)"/>
+  <line x1="282" y1="158" x2="678" y2="174" class="ln ln-d" style="stroke-width:2;stroke:var(--c-apl)" marker-end="url(#e12e-apl)"/>
+  <rect x="30" y="316" width="900" height="64" rx="8" class="caja"/>
+  <text x="480.0" y="344.0" text-anchor="middle" class="t t-s t-b">El ERP arma la vista final al pedirla: toma la base y aplica cada vista heredada en el orden de instalación.</text>
+  <text x="480.0" y="360.0" text-anchor="middle" class="t t-s t-mono">python -m cap12.arch ventas.pedido formulario  imprime ese resultado y dice de qué vistas viene.</text>
+  <text x="30" y="412" class="t t-s">La misma técnica agrega el campo «Meses de garantía» al formulario del producto:</text>
+  <rect x="30" y="424" width="900" height="56" rx="8" class="c-red"/>
+  <text x="480.0" y="447.0" text-anchor="middle" class="t t-mono t-xs">xpath  //grupo[@titulo='Variante']   posicion="despues"   →   &lt;grupo titulo="Garantía"&gt;&lt;campo nombre="meses_garantia"/&gt;&lt;/grupo&gt;</text>
+  <text x="480.0" y="465.0" text-anchor="middle" class="t t-s t-m">(vista garantias.producto_garantia, hereda de producto.producto_formulario)</text>
+</svg></div><figcaption><b>Una pantalla que no es tuya, extendida sin tocarla.</b> Tres columnas. A la izquierda, la vista base del módulo <code>ventas</code>: un grupo «Pedido», las líneas y un grupo «Totales». En el centro, la vista heredada del módulo <code>garantias</code>, con dos instrucciones <code>xpath</code>: antes del grupo «Pedido» inserta una cabecera con el botón «Ver garantías», y después de «Totales» inserta un grupo «Garantías» con el campo <code>garantias_cantidad</code>. A la derecha, la vista final que ve el usuario, con las dos piezas combinadas. Abajo, la misma técnica agrega «Meses de garantía» al formulario del producto.</figcaption></figure><div class="prose"><p>Odoo usa la misma mecánica, y la <a href="https://www.odoo.com/documentation/19.0/developer/tutorials/server_framework_101/12_inheritance.html" target="_blank" rel="noopener">documentación de herencia</a> es el mejor complemento de esta sección: <code>_inherit</code> sin <code>_name</code> extiende un modelo en su lugar, y una vista heredada apunta con <code>inherit_id</code> y <code>xpath</code>, con <code>position</code> <code>before</code>, <code>after</code>, <code>inside</code> o <code>replace</code>. Lo que <code>erp-ejemplo</code> llama <code>_hereda</code> y <code>posicion="despues"</code> allá es <code>_inherit</code> y <code>position="after"</code>.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Instala el módulo de garantías y crea una garantía desde una entrega</h3></div><p>Vas a instalar el módulo en una base <b>aparte</b> (así tu <code>erp.db</code> queda intacta), crear una entrega y ver nacer la garantía. Necesitas el proyecto <code>erp-ejemplo</code> con su entorno virtual activado (el <a href="https://aaramirez.github.io/sistemas-erp/01-de-las-hojas-al-sistema-unico.html" target="_blank" rel="noopener">capítulo 1</a> y el <code>README.md</code> del proyecto explican la instalación). Lo primero es apuntar esta terminal a otra base y crearla (unos diez segundos):</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>$env:ERP_DB = "garantias.db"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.iniciar</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>export ERP_DB=garantias.db</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.iniciar</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Después instala el módulo y mira la lista (<code>--ruta cap12</code> le dice al ERP dónde buscar módulos que no son suyos, como el <code>--addons-path</code> de Odoo; la base recuerda esa carpeta, así que los demás comandos ya no la piden):</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>python -m erp.instalar garantias --ruta cap12</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.modulos</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Primero crea las garantías de las entregas que ya estaban hechas (el módulo se instaló con el negocio andando) y mira las dos sillas de Benjamín:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>python -m cap12.desde_entregas</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.ver ventas.pedido PV/2026/0477</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Y después haz una entrega nueva: el programa vende dos sillas, las entrega desde el almacén y muestra la garantía que nació. Mira también cómo quedó la pantalla del pedido:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>python -m cap12.entregar</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m cap12.arch ventas.pedido formulario</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>En <code>erp.modulos</code>, busca <code>garantias</code> y mira de qué depende.</span></li><li><span>En <code>erp.ver</code> del pedido <code>PV/2026/0477</code> (las 10 sillas de Benjamín), mira el bloque <code>garantias</code>: anota las dos cantidades, las entregas de las que vienen y el número de cada garantía (<code>GAR/2026/0795</code> y <code>GAR/2026/0796</code>; si los tuyos difieren, usa los que imprima). Para ver sus fechas corre <code>python -m erp.ver garantias.garantia GAR/2026/0795</code> y mira <code>fecha_inicio</code> y <code>fecha_fin</code>; repítelo con la otra.</span></li><li><span>En la salida de <code>cap12.entregar</code>, compara «Garantías antes de entregar» con «Garantías ahora», y mira la fecha de inicio y la de fin de la garantía nueva.</span></li><li><span>En la salida de <code>cap12.arch</code>, busca el elemento <code>boton</code> y la línea <code>viene de</code>.</span></li></ol><p><b>Qué observar:</b> el pedido <code>PV/2026/0477</code> tiene dos garantías, de 7 y de 3 sillas, cada una atada a su entrega (<code>ENT/2026/0476</code> y <code>ENT/2026/0477</code>) y con su propia fecha de inicio (14 y 19 de octubre de 2026), así que vencen (14 y 19 de octubre de 2027) con cinco días de diferencia. El pedido nuevo pasa de 0 a 1 garantía <b>sin que nadie la creara</b>: la creó el gancho al validar la entrega, con 12 meses porque la silla es un mueble terminado. Y la pantalla final del pedido dice que viene de dos vistas, <code>ventas.pedido_formulario</code> y <code>garantias.pedido_garantias</code>: el botón «Ver garantías» está ahí sin que nadie haya editado el archivo de ventas. Cuando termines, libera la terminal con <code>Remove-Item Env:ERP_DB</code> (PowerShell) o <code>unset ERP_DB</code> (macOS y Linux); tu <code>erp.db</code> sigue como estaba.</p></div></section>
+<section><h2>Pruebas automáticas del módulo y entornos de desarrollo</h2><div class="prose"><p>Un módulo que nadie prueba se rompe en silencio. Las <b>pruebas automáticas</b> (<i>automated tests</i>) son programas que ejecutan el módulo y verifican el resultado, y se corren cada vez que se cambia algo. El módulo trae <code>tests/test_garantias.py</code> con 20 pruebas escritas con <b>pytest</b>, la herramienta de pruebas más usada de Python. Esta es la que pide el temario: confirma un pedido, lo entrega y verifica que nace la garantía.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">def test_al_entregar_el_pedido_nace_la_garantia(sim):</span>
+<span class="ln">    pedido = vender_y_entregar(sim, "MUE-001", 2)</span>
+<span class="ln">    (g,) = garantias_de(sim, pedido)</span>
+<span class="ln">    assert g.numero.startswith("GAR/2026/") and g.estado == "vigente"</span>
+<span class="ln">    assert g.cantidad == 2 and g.meses == 12 and g.cliente_id.nombre == "Benjamín Escalante"</span>
+<span class="ln">    assert g.fecha_inicio == date(2026, 7, 1) and g.fecha_fin == date(2027, 7, 1)</span>
+<span class="ln">    assert pedido.sudo().garantias_cantidad == 1</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El argumento <code>sim</code> es una <b>fixture</b> (<i>fixture</i>): una preparación que pytest arma una vez y entrega a cada prueba que la pide. Esta crea una empresa con sus maestros y sus saldos, instala el módulo y devuelve el entorno. Lo importante es <b>dónde</b> se hace: en una base <b>en memoria</b> (SQLite puede vivir solo en la memoria de la computadora, sin archivo), que desaparece cuando termina el proceso. La prueba puede confirmar pedidos, entregar y romper cosas sin dejar rastro ni tocar tu <code>erp.db</code>.</p><p>Las 20 pruebas cubren lo que el capítulo fue enseñando: que el manifiesto sea válido y que un archivo que falta dé un error claro; que una entrega parcial dé <b>una garantía por entrega</b>, cada una con su fecha; que el producto mande sobre la política de su categoría; que cambiar la política no toque las garantías ya emitidas; que una devolución no cree otra; que <code>generar_desde_entregas</code> no duplique; que las transiciones prohibidas den su error; que un reclamo fuera de plazo se rechace; que un vendedor vea solo las garantías de sus pedidos y el almacén las lea sin poder reclamar; y que la pantalla del pedido reciba el botón. Cada una es corta porque la preparación está en la fixture.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Corre las pruebas del módulo y mira que no dejan nada</h3></div><p>Con el mismo entorno virtual activado, corre las pruebas del módulo (no necesitas haber hecho la práctica anterior), primero todas y después una sola, con detalle:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>python -m pytest cap12 -q</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m pytest cap12 -q -k "entrega_parcial" -v</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Luego rompe algo a propósito para ver cómo avisa una prueba. <b>Hazlo en una copia del proyecto</b> (o con git limpio, para poder volver atrás). Abre <code>cap12/garantias/modelos.py</code>, en el método <code>reclamar</code> cambia <code>g.fecha_fin &lt; self.env.fecha</code> por <code>g.fecha_fin &gt; self.env.fecha</code>, guarda, y corre otra vez las pruebas. Al terminar, devuelve el cambio o borra la copia.</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>python -m pytest cap12 -q</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>En la primera corrida, anota cuántas pruebas pasaron y cuánto tardaron.</span></li><li><span>En la segunda, mira el nombre completo de la prueba que se ejecutó.</span></li><li><span>Después de romper <code>reclamar</code>, mira <b>cuáles</b> pruebas fallan y lee el mensaje de la primera.</span></li><li><span>Revisa que no apareció ningún archivo <code>.db</code> nuevo en la carpeta del proyecto.</span></li></ol><p><b>Qué observar:</b> las 20 pruebas pasan en unos tres segundos, y ninguna deja un archivo de base de datos: corren sobre una base que se crea en memoria y se descarta al terminar. Con el cambio roto fallan <b>cinco</b>: <code>test_ciclo_de_vida_reclamar_y_resolver</code>, <code>test_rechazar_un_reclamo_deja_el_motivo</code>, <code>test_no_se_reclama_fuera_de_plazo_y_las_vencidas_se_marcan</code>, la de que cada vendedor ve solo las garantías de sus pedidos y la de que el almacén lee pero no reclama; las otras 15 siguen pasando, y la lectura del error dice qué esperaba y qué recibió. Esa es la ventaja de las pruebas: el error aparece en tu computadora en segundos, no en la tienda con un cliente delante. Si tu <code>erp.db</code> está intacta después de correrlas, la prueba hizo lo que prometía.</p></div><div class="prose"><p>Las pruebas son parte de un <b>entorno de desarrollo</b>: un lugar donde se puede romper todo. En este proyecto es un entorno virtual de Python (los paquetes del curso viven aparte de los de tu computadora), una base de datos distinta de la «de verdad» (la variable <code>ERP_DB</code> apunta a otro archivo) y el código en un repositorio de <b>git</b> para volver atrás. Una empresa real suma un entorno de ensayo con una copia de la base de producción y un paso automático que corre las pruebas antes de cada cambio; esa parte, la integración y el despliegue continuos, está en el curso de <a href="https://aaramirez.github.io/devops/" target="_blank" rel="noopener">DevOps</a>. Para los lectores que no programan: lo que debe quedarte es la pregunta que se hace en un proyecto serio antes de aceptar un módulo propio, <b>¿tiene pruebas?</b>, porque sin ellas cada actualización del ERP se vuelve una apuesta (el <a href="https://aaramirez.github.io/sistemas-erp/13-personalizar-sin-romper.html" target="_blank" rel="noopener">capítulo 13</a> sigue ese hilo).</p></div></section>
+<section><h2>El mismo módulo en ERPNext: DocTypes y controladores en Frappe</h2><div class="prose"><p><b>ERPNext</b> corre sobre <b>Frappe</b>, un marco de aplicaciones con otra manera de pensar el mismo problema. Lo que en Odoo y en <code>erp-ejemplo</code> es una clase de Python con campos y una vista XML, en Frappe es un <b>DocType</b> (<i>document type</i>): una definición, guardada como datos, que describe los campos de un documento, sus permisos y su aspecto. La pantalla de formulario sale del DocType en lugar de escribirse aparte. La lógica va en el <b>controlador</b> (<i>controller</i>), una clase de Python que extiende <code>Document</code>, con métodos que el marco llama en momentos fijos de la vida del documento (antes de guardar, al validar, al confirmar…). La <a href="https://docs.frappe.io/framework/user/en/basics/doctypes/controllers" target="_blank" rel="noopener">documentación de controladores</a> lista esos ganchos.</p><p>Así sería, a grandes rasgos, la garantía. Es un <b>boceto</b> para ver la forma, no un módulo probado:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln"># Controlador del DocType «Garantia» (boceto): la validación vive en un método del documento</span>
+<span class="ln">import frappe</span>
+<span class="ln">from frappe.model.document import Document</span>
+<span class="ln"></span>
+<span class="ln">class Garantia(Document):</span>
+<span class="ln">    def validate(self):</span>
+<span class="ln">        if self.meses &lt;= 0:</span>
+<span class="ln">            frappe.throw("Una garantía necesita al menos un mes")</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln"># hooks.py de la app (boceto): al confirmar una nota de entrega, llamar a nuestra función</span>
+<span class="ln">doc_events = {</span>
+<span class="ln">    "Delivery Note": {"on_submit": "garantias.eventos.crear_garantias"},</span>
+<span class="ln">}</span>
+<span class="ln">scheduler_events = {</span>
+<span class="ln">    "daily": ["garantias.tareas.vencer_vencidas"],</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Mira la correspondencia, porque es lo que se aprende al pasar de un sistema a otro: el <b>gancho</b> <code>_despues_de_validar</code> de <code>erp-ejemplo</code> es el <code>doc_events</code> de Frappe; la tarea programada <code>vencer_vencidas</code> es una entrada en <code>scheduler_events</code>; el manifiesto es la carpeta de la app con su <code>hooks.py</code> (con <code>required_apps</code> para declarar dependencias); y <code>Delivery Note</code> es el nombre, en ERPNext, de la nota de entrega. La <a href="https://docs.frappe.io/framework/user/en/python-api/hooks" target="_blank" rel="noopener">documentación de hooks</a> cuenta <code>doc_events</code> y <code>scheduler_events</code>, y desde la versión 16 agrega <code>extend_doctype_class</code>, que permite a una app agregar métodos a la clase de un DocType ajeno, la herencia de modelos de este capítulo. Para agregar un campo a un DocType ajeno, en cambio, Frappe tiene el <i>Custom Field</i>, un campo que vive en la base de datos (el <a href="https://aaramirez.github.io/sistemas-erp/13-personalizar-sin-romper.html" target="_blank" rel="noopener">capítulo 13</a> lo compara con el módulo).</p></div><figure class="fig fig-comparacion" id="12-diagrama-6"><div class="lienzo"><svg viewBox="0 0 1000 640" style="min-width:900px" role="img" aria-label="Tabla comparativa del mismo módulo en tres sistemas: Odoo, erp-ejemplo y Frappe con ERPNext. Filas: declarar el módulo (el manifiesto __manifest__.py de Odoo, __manifiesto__.py de erp-ejemplo, una app de Frappe con hooks.py); un modelo nuevo (clase con _name en Odoo, clase con _nombre en erp-ejemplo, un DocType con su controlador en Frappe); extender un modelo ajeno (_inherit, _hereda, o Custom Field, doc_events y extend_doctype_class desde la versión 16 en Frappe); la pantalla (vista XML con inherit_id y xpath en Odoo, vista XML con hereda y xpath en erp-ejemplo, formulario que sale del DocType y se ajusta con Customize Form en Frappe); permisos; datos iniciales; tareas programadas.">
+  <defs></defs>
+  <text x="28" y="26" class="t t-xs t-b t-m">EL MISMO MÓDULO EN TRES SISTEMAS</text>
+  <rect x="28" y="40" width="170" height="32" rx="8" class="caja"/>
+  <text x="113.0" y="60.0" text-anchor="middle" class="t t-b">Lo que haces</text>
+  <rect x="206" y="40" width="242" height="32" rx="8" class="c-apl"/>
+  <text x="327.0" y="60.0" text-anchor="middle" class="t t-b">Odoo</text>
+  <rect x="456" y="40" width="242" height="32" rx="8" class="c-red"/>
+  <text x="577.0" y="60.0" text-anchor="middle" class="t t-b">erp-ejemplo</text>
+  <rect x="706" y="40" width="266" height="32" rx="8" class="c-fis"/>
+  <text x="839.0" y="60.0" text-anchor="middle" class="t t-b">Frappe / ERPNext</text>
+  <rect x="28" y="82" width="170" height="58" rx="8" class="caja"/>
+  <text x="113.0" y="115.0" text-anchor="middle" class="t t-s t-b">Declarar el módulo</text>
+  <rect x="206" y="82" width="242" height="58" rx="8" class="caja"/>
+  <text x="327.0" y="107.0" text-anchor="middle" class="t t-s">__manifest__.py:</text>
+  <text x="327.0" y="123.0" text-anchor="middle" class="t t-s">depends, data, demo</text>
+  <rect x="456" y="82" width="242" height="58" rx="8" class="caja"/>
+  <text x="577.0" y="107.0" text-anchor="middle" class="t t-s">__manifiesto__.py:</text>
+  <text x="577.0" y="123.0" text-anchor="middle" class="t t-s">depende, datos, vistas, seguridad</text>
+  <rect x="706" y="82" width="266" height="58" rx="8" class="caja"/>
+  <text x="839.0" y="107.0" text-anchor="middle" class="t t-s">una app: hooks.py y su carpeta;</text>
+  <text x="839.0" y="123.0" text-anchor="middle" class="t t-s">required_apps para las dependencias</text>
+  <rect x="28" y="148" width="170" height="58" rx="8" class="caja"/>
+  <text x="113.0" y="181.0" text-anchor="middle" class="t t-s t-b">Un modelo nuevo</text>
+  <rect x="206" y="148" width="242" height="58" rx="8" class="caja"/>
+  <text x="327.0" y="173.0" text-anchor="middle" class="t t-s">clase con _name</text>
+  <text x="327.0" y="189.0" text-anchor="middle" class="t t-s">(models.Model)</text>
+  <rect x="456" y="148" width="242" height="58" rx="8" class="caja"/>
+  <text x="577.0" y="173.0" text-anchor="middle" class="t t-s">clase con _nombre</text>
+  <text x="577.0" y="189.0" text-anchor="middle" class="t t-s">(Modelo)</text>
+  <rect x="706" y="148" width="266" height="58" rx="8" class="caja"/>
+  <text x="839.0" y="173.0" text-anchor="middle" class="t t-s">un DocType (JSON) y su controlador:</text>
+  <text x="839.0" y="189.0" text-anchor="middle" class="t t-s">clase Python que extiende Document</text>
+  <rect x="28" y="214" width="170" height="58" rx="8" class="caja"/>
+  <text x="113.0" y="247.0" text-anchor="middle" class="t t-s t-b">Extender uno ajeno</text>
+  <rect x="206" y="214" width="242" height="58" rx="8" class="caja"/>
+  <text x="327.0" y="239.0" text-anchor="middle" class="t t-s">_inherit sin _name:</text>
+  <text x="327.0" y="255.0" text-anchor="middle" class="t t-s">extiende el modelo en su lugar</text>
+  <rect x="456" y="214" width="242" height="58" rx="8" class="caja"/>
+  <text x="577.0" y="239.0" text-anchor="middle" class="t t-s">_hereda: agrega campos y</text>
+  <text x="577.0" y="255.0" text-anchor="middle" class="t t-s">sobrescribe métodos con super()</text>
+  <rect x="706" y="214" width="266" height="58" rx="8" class="caja"/>
+  <text x="839.0" y="239.0" text-anchor="middle" class="t t-s">Custom Field, doc_events y,</text>
+  <text x="839.0" y="255.0" text-anchor="middle" class="t t-s">desde la v16, extend_doctype_class</text>
+  <rect x="28" y="280" width="170" height="58" rx="8" class="caja"/>
+  <text x="113.0" y="313.0" text-anchor="middle" class="t t-s t-b">La pantalla</text>
+  <rect x="206" y="280" width="242" height="58" rx="8" class="caja"/>
+  <text x="327.0" y="305.0" text-anchor="middle" class="t t-s">vista XML con inherit_id</text>
+  <text x="327.0" y="321.0" text-anchor="middle" class="t t-s">y xpath</text>
+  <rect x="456" y="280" width="242" height="58" rx="8" class="caja"/>
+  <text x="577.0" y="305.0" text-anchor="middle" class="t t-s">vista XML con hereda</text>
+  <text x="577.0" y="321.0" text-anchor="middle" class="t t-s">y xpath</text>
+  <rect x="706" y="280" width="266" height="58" rx="8" class="caja"/>
+  <text x="839.0" y="305.0" text-anchor="middle" class="t t-s">el formulario sale del DocType;</text>
+  <text x="839.0" y="321.0" text-anchor="middle" class="t t-s">se ajusta con Customize Form</text>
+  <rect x="28" y="346" width="170" height="58" rx="8" class="caja"/>
+  <text x="113.0" y="379.0" text-anchor="middle" class="t t-s t-b">Permisos</text>
+  <rect x="206" y="346" width="242" height="58" rx="8" class="caja"/>
+  <text x="327.0" y="371.0" text-anchor="middle" class="t t-s">ir.model.access.csv y</text>
+  <text x="327.0" y="387.0" text-anchor="middle" class="t t-s">reglas de registro</text>
+  <rect x="456" y="346" width="242" height="58" rx="8" class="caja"/>
+  <text x="577.0" y="371.0" text-anchor="middle" class="t t-s">acceso.csv y</text>
+  <text x="577.0" y="387.0" text-anchor="middle" class="t t-s">reglas.csv</text>
+  <rect x="706" y="346" width="266" height="58" rx="8" class="caja"/>
+  <text x="839.0" y="371.0" text-anchor="middle" class="t t-s">permisos por rol</text>
+  <text x="839.0" y="387.0" text-anchor="middle" class="t t-s">en el DocType</text>
+  <rect x="28" y="412" width="170" height="58" rx="8" class="caja"/>
+  <text x="113.0" y="445.0" text-anchor="middle" class="t t-s t-b">Datos iniciales</text>
+  <rect x="206" y="412" width="242" height="58" rx="8" class="caja"/>
+  <text x="327.0" y="437.0" text-anchor="middle" class="t t-s">archivos data y demo</text>
+  <text x="327.0" y="453.0" text-anchor="middle" class="t t-s">(XML o CSV)</text>
+  <rect x="456" y="412" width="242" height="58" rx="8" class="caja"/>
+  <text x="577.0" y="437.0" text-anchor="middle" class="t t-s">datos/*.csv, uno por modelo</text>
+  <text x="577.0" y="453.0" text-anchor="middle" class="t t-s">(el nombre es el del modelo)</text>
+  <rect x="706" y="412" width="266" height="58" rx="8" class="caja"/>
+  <text x="839.0" y="437.0" text-anchor="middle" class="t t-s">fixtures y, al instalar,</text>
+  <text x="839.0" y="453.0" text-anchor="middle" class="t t-s">código en after_install</text>
+  <rect x="28" y="478" width="170" height="58" rx="8" class="caja"/>
+  <text x="113.0" y="511.0" text-anchor="middle" class="t t-s t-b">Tarea programada</text>
+  <rect x="206" y="478" width="242" height="58" rx="8" class="caja"/>
+  <text x="327.0" y="503.0" text-anchor="middle" class="t t-s">acción planificada</text>
+  <text x="327.0" y="519.0" text-anchor="middle" class="t t-s">(ir.cron)</text>
+  <rect x="456" y="478" width="242" height="58" rx="8" class="caja"/>
+  <text x="577.0" y="503.0" text-anchor="middle" class="t t-s">un método público;</text>
+  <text x="577.0" y="519.0" text-anchor="middle" class="t t-s">quien quiera lo llama</text>
+  <rect x="706" y="478" width="266" height="58" rx="8" class="caja"/>
+  <text x="839.0" y="503.0" text-anchor="middle" class="t t-s">scheduler_events</text>
+  <text x="839.0" y="519.0" text-anchor="middle" class="t t-s">en hooks.py</text>
+  <rect x="28" y="544" width="170" height="58" rx="8" class="caja"/>
+  <text x="113.0" y="577.0" text-anchor="middle" class="t t-s t-b">Reaccionar a un cambio</text>
+  <rect x="206" y="544" width="242" height="58" rx="8" class="caja"/>
+  <text x="327.0" y="569.0" text-anchor="middle" class="t t-s">automation rules,</text>
+  <text x="327.0" y="585.0" text-anchor="middle" class="t t-s">o sobrescribir create/write</text>
+  <rect x="456" y="544" width="242" height="58" rx="8" class="caja"/>
+  <text x="577.0" y="569.0" text-anchor="middle" class="t t-s">un gancho como</text>
+  <text x="577.0" y="585.0" text-anchor="middle" class="t t-s">_despues_de_validar</text>
+  <rect x="706" y="544" width="266" height="58" rx="8" class="caja"/>
+  <text x="839.0" y="569.0" text-anchor="middle" class="t t-s">doc_events, o un Server Script</text>
+  <text x="839.0" y="585.0" text-anchor="middle" class="t t-s">por evento del documento</text>
+  <text x="28" y="626" class="t t-xs t-m">Fuentes: documentación oficial de Odoo 19 (módulos, ORM, vistas) y de Frappe (controladores, hooks, Server Script), enlazadas al final del capítulo.</text>
+</svg></div><figcaption><b>El mismo módulo en tres sistemas.</b> Una tabla con tres columnas, Odoo, <code>erp-ejemplo</code> y Frappe/ERPNext, y ocho filas: declarar el módulo (manifiesto, <code>__manifiesto__.py</code> o una app con <code>hooks.py</code>), un modelo nuevo (clase con <code>_name</code>, clase con <code>_nombre</code> o DocType con controlador), extender uno ajeno (<code>_inherit</code>, <code>_hereda</code>, o Custom Field, <code>doc_events</code> y <code>extend_doctype_class</code>), la pantalla (vista XML con <code>inherit_id</code> y <code>xpath</code>, vista XML con <code>hereda</code> y <code>xpath</code>, o formulario que sale del DocType), permisos, datos iniciales, tarea programada y reacción a un cambio.</figcaption></figure><div class="prose"><p>Una advertencia antes de programar: <b>mira lo que ya trae</b>. ERPNext tiene un documento propio, <i>Warranty Claim</i>, que registra el reclamo de un cliente contra un número de serie con los estados «Open», «Work In Progress», «Closed» y «Cancelled» (según su <a href="https://docs.frappe.io/erpnext/user/manual/en/warranty-claim" target="_blank" rel="noopener">manual</a>); funciona por número de serie, no por entrega y cantidad como el módulo de este capítulo, así que quizá no calzara con Muebles del Roble, pero antes de escribir código se compara. Es la pregunta que abre el capítulo 13: <b>¿hace falta programar esto?</b></p></div><div class="caso"><b>Un caso real</b><p>Un operador <b>FTTH</b> (<i>fiber to the home</i>, fibra hasta la casa) de la región llevaba la garantía de los equipos que instalaba (la ONT y el router) en una hoja que el despacho llenaba al cerrar cada visita. Cuando un cliente reclamaba al año, el agente buscaba la fecha de instalación en la hoja, la de la visita en el sistema de campo y el contrato en otra carpeta. El operador resolvió el problema con un módulo muy parecido al de este capítulo: una garantía que nace cuando la orden de instalación se cierra, con su fecha de fin y sus estados, y una pantalla en la ficha del cliente. Dos lecciones salieron del proyecto: que la fecha de inicio es la del cierre de la visita, no la de la venta, y que sin pruebas el módulo habría roto en la siguiente actualización del sistema.</p></div><div class="ml"><b>En la práctica</b><p>Los tres ERP del capítulo resuelven un módulo nuevo con la misma receta: un lugar donde declararlo (manifiesto o app), modelos con sus campos, pantallas descritas como datos, permisos aparte y ganchos para reaccionar a lo que hacen otros. En Odoo se escribe en Python y XML dentro de un directorio de módulos; en Frappe se crea la app con <code>bench</code> (la herramienta de línea de comandos de Frappe para crear y administrar apps y sitios) y se arma el DocType desde la propia interfaz del sistema, y el controlador y el <b>JSON</b> (<i>JavaScript Object Notation</i>, texto estructurado de pares nombre-valor) quedan guardados como archivos de la app. <b>En otra empresa:</b> una distribuidora que vende electrodomésticos haría un módulo de garantías muy parecido, pero atado al número de serie del equipo y no a la entrega; una constructora haría uno de posventa por obra. Lo que cambia es el modelo; lo que se mantiene es la estructura de carpetas y la herencia.</p></div><div class="prose"><p>Lo que te llevas: <b>un módulo bien hecho agrega sin modificar: extiende modelos y vistas ajenos por herencia y declara sus propios permisos.</b></p></div><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué el módulo de garantías declara <code>depende: ["ventas"]</code> y no lista también <code>inventario</code> y <code>producto</code>?</summary><p>Porque <code>ventas</code> ya depende de <code>inventario</code>, y este de <code>contabilidad</code>, que trae <code>base_roble</code> y <code>producto</code>. El instalador resuelve las dependencias de las dependencias; basta con nombrar la más cercana. Lo que no se puede es omitirla: en tu base no se notaría, pero en una base nueva el registro fallaría al extender un modelo que no existe.</p></details><details><summary>¿Por qué los meses se copian a cada garantía en lugar de leerse siempre de la política?</summary><p>Porque lo que se le prometió al cliente no debe cambiar si después cambia la política. Con la copia, la garantía emitida en octubre de 2026 vale 12 meses aunque en 2027 la política baje a 6.</p></details><details><summary>Casimiro entrega un pedido y la garantía nace aunque él no tiene derecho a crearla. ¿Cómo es posible?</summary><p>El gancho <code>_despues_de_validar</code> llama a <code>env.sudo()</code>, que ejecuta esa creación sin los permisos del usuario: es una acción del sistema como consecuencia de la entrega, no una decisión de Casimiro.</p></details><details><summary>Aparece un botón «Resolver» en una garantía vigente y el usuario lo pulsa. ¿Qué pasa y por qué el botón no lo evita?</summary><p>El modelo responde «no se puede resolver la garantía en vigente»: la regla vive en la máquina de estados del modelo. El botón solo decide si se ve; si la pantalla y el modelo no coinciden, el usuario recibe un error en lugar de una acción imposible.</p></details><details><summary>¿Por qué las pruebas del módulo no dejan ningún archivo de base de datos?</summary><p>Porque corren sobre una base SQLite en memoria que se crea al empezar la sesión de pruebas y desaparece al terminar el proceso.</p></details></div><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es XPath y qué otras expresiones, además de <code>//grupo[@titulo='Pedido']</code>, permite escribir para señalar un elemento de un XML?<small>Pista: busca «XPath tutorial».</small></li><li>¿Qué es el versionado semántico (<i>semantic versioning</i>) y qué dicen sus tres números sobre una versión de un módulo?<small>Pista: busca «semver.org».</small></li><li>¿Qué es una transacción de base de datos y qué significa <i>rollback</i>? Odoo corre sus pruebas dentro de una que nunca se confirma.<small>Pista: busca «database transaction rollback».</small></li><li>Python ordena las clases de una herencia múltiple con el <b>orden de resolución de métodos</b> (<i>method resolution order</i>, MRO). ¿Qué es la linealización C3 y qué error da Python cuando dos clases piden órdenes contradictorios?<small>Pista: busca «Python C3 linearization MRO TypeError».</small></li></ol></div><div class="vids"><span>Para saber más</span><a class="vid" href="https://www.odoo.com/documentation/19.0/developer/reference/backend/module.html" target="_blank" rel="noopener">Manifiestos de módulos (Odoo 19, inglés) <small>referencia</small></a><a class="vid" href="https://www.odoo.com/documentation/19.0/developer/tutorials/server_framework_101/12_inheritance.html" target="_blank" rel="noopener">Herencia de modelos y de vistas (Odoo 19, inglés) <small>lectura</small></a><a class="vid" href="https://www.odoo.com/documentation/19.0/developer/reference/backend/testing.html" target="_blank" rel="noopener">Pruebas de un módulo de Odoo 19, TransactionCase (inglés) <small>referencia</small></a><a class="vid" href="https://docs.frappe.io/framework/user/en/basics/doctypes/controllers" target="_blank" rel="noopener">Controladores de un DocType (Frappe, inglés) <small>referencia</small></a><a class="vid" href="https://docs.frappe.io/framework/user/en/python-api/hooks" target="_blank" rel="noopener">Hooks de una app de Frappe (inglés) <small>referencia</small></a><a class="vid" href="https://docs.frappe.io/erpnext/user/manual/en/warranty-claim" target="_blank" rel="noopener">Warranty Claim en ERPNext (inglés) <small>referencia</small></a><a class="vid" href="https://docs.pytest.org/en/stable/" target="_blank" rel="noopener">Documentación de pytest (inglés) <small>referencia</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const R=document.querySelector('[id="12-lab-1"]');
+  const q=s=>R.querySelector(s);
+  const MODS=[['base_roble','empresas, terceros, usuarios'],['producto','productos y categorías'],['contabilidad','asientos, impuestos, facturas'],['inventario','traslados, movimientos, lotes'],['ventas','pedidos, entregas, facturación']];
+  const GRAFO={base_roble:[],producto:['base_roble'],contabilidad:['base_roble','producto'],inventario:['contabilidad'],ventas:['inventario']};
+  const FALSO='facturacion_pro';
+  const ARCH=[
+    {id:'datos/garantias.politica.csv',tipo:'datos',n:2,sub:'2 políticas'},
+    {id:'vistas/garantia.xml',tipo:'vistas',n:3,sub:'formulario, lista y búsqueda'},
+    {id:'vistas/extensiones.xml',tipo:'vistas',n:2,sub:'pedido y producto'},
+    {id:'seguridad/acceso.csv',tipo:'seguridad',n:5,sub:'5 derechos'},
+    {id:'seguridad/reglas.csv',tipo:'seguridad',n:2,sub:'2 reglas'}
+  ];
+  const ESTADO={deps:new Set(['ventas']),lista:{},existe:{}};
+  function bueno(){ESTADO.deps=new Set(['ventas']);ARCH.forEach(a=>{ESTADO.lista[a.id]=true;ESTADO.existe[a.id]=true;});}
+  bueno();
+  function pintarControles(){
+    q('#e121-deps').innerHTML=MODS.concat([[FALSO,'no existe en ninguna carpeta']]).map(m=>'<label class="e121-ck"><input type="checkbox" data-d="'+m[0]+'"'+(ESTADO.deps.has(m[0])?' checked':'')+'><code>'+m[0]+'</code><small>'+m[1]+'</small></label>').join('');
+    q('#e121-arch').innerHTML='<span></span><span class="e121-h">listado</span><span class="e121-h">existe</span>'+ARCH.map((a,i)=>'<code>'+a.id+'</code><input type="checkbox" data-l="'+i+'" aria-label="'+a.id+' está listado en el manifiesto"'+(ESTADO.lista[a.id]?' checked':'')+'><input type="checkbox" data-e="'+i+'" aria-label="'+a.id+' existe en la carpeta"'+(ESTADO.existe[a.id]?' checked':'')+'>').join('');
+    q('#e121-deps').querySelectorAll('input').forEach(c=>c.addEventListener('change',()=>{c.checked?ESTADO.deps.add(c.dataset.d):ESTADO.deps.delete(c.dataset.d);mostrar(false);}));
+    q('#e121-arch').querySelectorAll('input').forEach(c=>c.addEventListener('change',()=>{const a=ARCH[+(c.dataset.l!==undefined?c.dataset.l:c.dataset.e)];(c.dataset.l!==undefined?ESTADO.lista:ESTADO.existe)[a.id]=c.checked;mostrar(false);}));
+  }
+  function cierre(deps){const s=new Set();function v(n){if(s.has(n)||!GRAFO[n])return;s.add(n);GRAFO[n].forEach(v);}deps.forEach(v);return s;}
+  const NOMBRES=['Manifiesto y archivos','Dependencias','Código y registro de modelos','Tablas y columnas','Seguridad','Vistas','Datos iniciales'];
+  function simular(){
+    const base=q('#e121-base').value,pasos=NOMBRES.map(n=>({n:n,estado:'pend',txt:'(no se llega a este paso)'}));
+    let fin=null;
+    function ok(i,t){pasos[i].estado='ok';pasos[i].txt=t;}
+    function err(i,t,v){pasos[i].estado='err';pasos[i].txt=t;fin={i:i,t:t,v:v||'ErrorModulo'};}
+    // 0 manifiesto: el orden real revisa datos, vistas y seguridad
+    const orden=['datos','vistas','seguridad'];let falta=null;
+    orden.forEach(t=>ARCH.filter(a=>a.tipo===t&&ESTADO.lista[a.id]&&!ESTADO.existe[a.id]).forEach(a=>{if(!falta)falta=a.id;}));
+    if(falta){err(0,"el manifiesto de 'garantias' lista el archivo '"+falta+"' y no existe");return {pasos:pasos,fin:fin,base:base};}
+    ok(0,'los '+ARCH.filter(a=>ESTADO.lista[a.id]).length+' archivos listados existen');
+    // 1 dependencias
+    if(ESTADO.deps.has(FALSO)){err(1,"el módulo 'garantias' depende de '"+FALSO+"', que no se encuentra en las rutas de módulos");return {pasos:pasos,fin:fin,base:base};}
+    const cl=cierre(ESTADO.deps);
+    ok(1,ESTADO.deps.size?'orden: '+Array.from(cl).sort((a,b)=>Object.keys(GRAFO).indexOf(a)-Object.keys(GRAFO).indexOf(b)).concat(['garantias']).join(' → '):'orden: garantias (no depende de nadie)');
+    // 2 registro
+    const disp=base==='roble'?new Set(Object.keys(GRAFO)):cl;
+    const NEC=[['producto.producto','producto'],['inventario.traslado','inventario'],['ventas.pedido','ventas']];
+    const m=NEC.find(x=>!disp.has(x[1]));
+    if(m){err(2,'el módulo garantias extiende el modelo '+m[0]+', que no existe (falta una dependencia en su manifiesto)');return {pasos:pasos,fin:fin,base:base};}
+    ok(2,base==='roble'&&!NEC.every(x=>cl.has(x[1]))?'funciona porque en esta base ya estaban instalados; en una base nueva fallaría':'garantias extiende producto.producto, inventario.traslado y ventas.pedido: los tres existen');
+    ok(3,'garantias_politica, garantias_garantia y la columna producto_producto.meses_garantia');
+    // 4,5,6
+    const cuenta=t=>ARCH.filter(a=>a.tipo===t&&ESTADO.lista[a.id]).reduce((s,a)=>s+a.n,0);
+    const seg=cuenta('seguridad');ok(4,seg?seg+' filas de derechos y reglas':'ninguna fila: solo admin podrá usar los modelos');
+    const vis=cuenta('vistas');ok(5,vis?vis+' vistas':'ninguna vista: el pedido no muestra el botón ni el campo');
+    // 6 datos
+    if(ESTADO.lista['datos/garantias.politica.csv']){
+      if(base==='nueva'){err(6,"garantias: el archivo datos/garantias.politica.csv fila 2: categoría 'Muebles terminados' no existe (campo categoria_id)");return {pasos:pasos,fin:fin,base:base};}
+      ok(6,'2 políticas: Muebles terminados (12 meses) y Accesorios de reventa (3 meses)');
+    } else ok(6,'ninguna política: no nacerá ninguna garantía hasta que alguien las cargue');
+    return {pasos:pasos,fin:null,base:base,seg:seg,vis:vis};
+  }
+  function mostrar(instalar){
+    if(!instalar){
+      q('#e121-pasos').innerHTML=NOMBRES.map((n,i)=>'<div class="e121-p pend"><b>'+(i+1)+'. '+n+'</b><span>pendiente</span></div>').join('');
+      q('#e121-out').innerHTML='<span>Cambia el manifiesto, los archivos o la base y pulsa «Instalar el módulo» para ver qué hace el instalador.</span>';
+      return;
+    }
+    const r=simular();
+    q('#e121-pasos').innerHTML=r.pasos.map((p,i)=>'<div class="e121-p '+p.estado+'"><b>'+(i+1)+'. '+p.n+'</b><span>'+p.txt+'</span></div>').join('');
+    let m;
+    if(r.fin){
+      const tipo=r.fin.v;
+      m='<b>No se instala.</b> El paso '+(r.fin.i+1)+' falla con <code>'+tipo+'</code>: '+r.fin.t+'.';
+      if(r.fin.i===6)m+=' Las categorías son datos de la empresa, no del módulo: en una base nueva hay que cargarlas antes (o no listar este archivo y cargar las políticas después).';
+      else if(r.fin.i===2)m+=' El mensaje apunta a la causa: falta declarar la dependencia. En tu base no se notaba porque esos módulos ya estaban instalados.';
+      else if(r.fin.i===0)m+=' El error aparece antes de tocar la base: un manifiesto que miente no se instala.';
+      else m+=' Ningún módulo se instala con dependencias que no existen.';
+    } else {
+      m='<b>Instalado.</b> ';
+      if(!r.seg)m+='Pero sin seguridad: solo el usuario admin puede ver las garantías. ';
+      if(!r.vis)m+='Pero sin vistas: no hay pantallas ni botón. ';
+      if(r.seg&&r.vis&&ESTADO.lista['datos/garantias.politica.csv'])m+='Con las políticas cargadas, la próxima entrega de un mueble terminado dejará su garantía.';
+      else if(!ESTADO.lista['datos/garantias.politica.csv'])m+='Sin políticas, ninguna entrega deja garantía todavía.';
+    }
+    q('#e121-out').innerHTML='<span>'+m+'</span>';
+  }
+  pintarControles();mostrar(false);
+  q('#e121-base').addEventListener('change',()=>mostrar(false));
+  q('#e121-ir').addEventListener('click',()=>mostrar(true));
+  q('#e121-ini').addEventListener('click',()=>{bueno();pintarControles();mostrar(false);});
+})();
+</script>
+<script>
+(function(){
+  const R=document.querySelector('[id="12-lab-2"]');
+  const q=s=>R.querySelector(s);
+  const NS='http://www.w3.org/2000/svg';
+  const E=['vigente','en_reclamo','resuelta','rechazada','vencida'];
+  const ET={vigente:'vigente',en_reclamo:'en reclamo',resuelta:'resuelta',rechazada:'rechazada',vencida:'vencida'};
+  const BT=[{id:'reclamar',txt:'Reclamar',a:'en_reclamo',verbo:'reclamar'},{id:'resolver',txt:'Resolver',a:'resuelta',verbo:'resolver'},{id:'rechazar',txt:'Rechazar',a:'rechazada',verbo:'rechazar'}];
+  const POS={vigente:[70,70],en_reclamo:[250,70],resuelta:[450,30],rechazada:[450,110],vencida:[160,200]};
+  let vis,mod,est;
+  function original(){
+    vis={reclamar:new Set(['vigente']),resolver:new Set(['en_reclamo']),rechazar:new Set(['en_reclamo'])};
+    mod={};E.forEach(a=>{mod[a]=new Set();});
+    mod.vigente=new Set(['en_reclamo','vencida']);mod.en_reclamo=new Set(['resuelta','rechazada']);
+    est='vigente';
+  }
+  original();
+  function tablas(){
+    let a='<tr><th></th>'+E.map(e=>'<th>'+ET[e]+'</th>').join('')+'</tr>';
+    BT.forEach(b=>{a+='<tr><td>'+b.txt+'</td>'+E.map(e=>'<td><input type="checkbox" data-b="'+b.id+'" data-e="'+e+'" aria-label="El botón '+b.txt+' se ve en '+ET[e]+'"'+(vis[b.id].has(e)?' checked':'')+'></td>').join('')+'</tr>';});
+    q('#e122-a').innerHTML=a;
+    let m='<tr><th>de \\ a</th>'+E.map(e=>'<th>'+ET[e]+'</th>').join('')+'</tr>';
+    E.forEach(d=>{m+='<tr><td>'+ET[d]+'</td>'+E.map(h=>d===h?'<td class="no">·</td>':'<td><input type="checkbox" data-d="'+d+'" data-h="'+h+'" aria-label="Permitir pasar de '+ET[d]+' a '+ET[h]+'"'+(mod[d].has(h)?' checked':'')+'></td>').join('')+'</tr>';});
+    q('#e122-b').innerHTML=m;
+    q('#e122-a').querySelectorAll('input').forEach(c=>c.addEventListener('change',()=>{const s=vis[c.dataset.b];c.checked?s.add(c.dataset.e):s.delete(c.dataset.e);dibujar();}));
+    q('#e122-b').querySelectorAll('input').forEach(c=>c.addEventListener('change',()=>{const s=mod[c.dataset.d];c.checked?s.add(c.dataset.h):s.delete(c.dataset.h);dibujar();}));
+  }
+  function clip(c,dx,dy,w,h){const k=Math.min(dx!==0?(w/2)/Math.abs(dx):1e9,dy!==0?(h/2)/Math.abs(dy):1e9);return [c[0]+dx*k,c[1]+dy*k];}
+  function svg(){
+    const W=112,H=34;let s='<defs><marker id="e122-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker></defs>';
+    E.forEach(d=>mod[d].forEach(h=>{
+      const A=POS[d],B=POS[h];let dx=B[0]-A[0],dy=B[1]-A[1];const L=Math.hypot(dx,dy)||1;const nx=-dy/L*(mod[h].has(d)?7:0),ny=dx/L*(mod[h].has(d)?7:0);
+      const p1=clip([A[0]+nx,A[1]+ny],dx,dy,W+4,H+4),p2=clip([B[0]+nx,B[1]+ny],-dx,-dy,W+8,H+8);
+      s+='<line class="flecha" x1="'+p1[0].toFixed(1)+'" y1="'+p1[1].toFixed(1)+'" x2="'+p2[0].toFixed(1)+'" y2="'+p2[1].toFixed(1)+'" marker-end="url(#e122-ar)"/>';
+    }));
+    E.forEach(e=>{const p=POS[e];s+='<rect class="nodo'+(e===est?' act':'')+'" x="'+(p[0]-W/2)+'" y="'+(p[1]-H/2)+'" width="'+W+'" height="'+H+'" rx="9"/><text x="'+p[0]+'" y="'+(p[1]+4)+'" text-anchor="middle">'+ET[e]+'</text>';});
+    q('#e122-svg').innerHTML=s;
+  }
+  function cabecera(){
+    q('#e122-cab').innerHTML=BT.filter(b=>vis[b.id].has(est)).map(b=>'<button type="button" data-b="'+b.id+'">'+b.txt+'</button>').join('')||'<span class="e122-msg neutro">Sin botones en este estado</span>';
+    q('#e122-cab').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>pulsar(b.dataset.b)));
+    q('#e122-barra').innerHTML=E.map(e=>'<span class="'+(e===est?'act':'')+'">'+ET[e]+'</span>').join('');
+  }
+  function msg(t,c){const m=q('#e122-msg');m.className='e122-msg '+c;m.textContent=t;}
+  function pulsar(id){
+    const b=BT.find(x=>x.id===id),motivo=q('#e122-motivo').value.trim(),tarde=q('#e122-fecha').value==='b';
+    if(!motivo){msg('ErrorValidacion: '+(id==='reclamar'?'el reclamo necesita un motivo':id==='resolver'?'la resolución necesita una descripción (qué se hizo)':'rechazar un reclamo necesita el motivo'),'mal');return;}
+    if(!mod[est].has(b.a)){msg('TransicionProhibida: no se puede '+b.verbo+' la garantía en '+ET[est],'mal');return;}
+    if(id==='reclamar'&&tarde){msg('ErrorValidacion: la garantía GAR/2026/0001 venció el 2027-10-14: ya no se puede reclamar','mal');return;}
+    est=b.a;msg('Hecho: la garantía pasó a «'+ET[est]+'».','bien');dibujar();
+  }
+  function resumen(){
+    const sobran=[],faltan=[];
+    BT.forEach(b=>E.forEach(e=>{const ve=vis[b.id].has(e),ok=mod[e].has(b.a);if(ve&&!ok)sobran.push(b.txt+' en '+ET[e]);}));
+    E.forEach(d=>mod[d].forEach(h=>{if(!BT.some(b=>b.a===h&&vis[b.id].has(d)))faltan.push(ET[d]+' → '+ET[h]);}));
+    let m='<b>Estado: '+ET[est]+'.</b> ';
+    m+=sobran.length?'Botones que se ven pero el modelo no deja: <b>'+sobran.join('; ')+'</b> (el usuario los pulsa y recibe un error). ':'Todo botón visible tiene su paso permitido. ';
+    m+=faltan.length?'Pasos permitidos sin botón: '+faltan.join('; ')+(faltan.some(f=>f==='vigente → vencida')?' (el de vencer es a propósito: lo hace la tarea programada). ':'. '):'Todo paso permitido tiene botón. ';
+    m+='Una pantalla sin la regla del modelo es solo una sugerencia; una regla sin pantalla funciona, pero nadie la encuentra.';
+    q('#e122-out').innerHTML='<span>'+m+'</span>';
+  }
+  function dibujar(){svg();cabecera();resumen();}
+  q('#e122-rein').addEventListener('click',()=>{est='vigente';msg('Garantía otra vez vigente.','neutro');dibujar();});
+  q('#e122-orig').addEventListener('click',()=>{original();tablas();msg('Diseño original restaurado.','neutro');dibujar();});
+  q('#e122-cron').addEventListener('click',()=>{
+    if(q('#e122-fecha').value!=='b'){msg('vencer_vencidas: hoy es 20-02-2027 y la garantía vence el 14-10-2027: no hay nada que vencer.','neutro');return;}
+    if(est!=='vigente'){msg('vencer_vencidas: solo vence las garantías «vigente»; esta está «'+ET[est]+'».','neutro');return;}
+    if(!mod.vigente.has('vencida')){msg('TransicionProhibida: no se puede vencer la garantía en vigente','mal');return;}
+    est='vencida';msg('vencer_vencidas: 1 garantía pasó a «vencida».','bien');dibujar();
+  });
+  tablas();dibujar();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>De la venta al cobro · ERP: el sistema que lleva la empresa · ERP: el sistema que lleva la empresa</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Qué es un ERP y cómo funciona por dentro: los datos maestros, los procesos de la venta al cobro, de la compra al pago, el inventario, la manufactura y la nómina, la contabilidad que nace sola de cada operación, la arquitectura de módulos, ORM y permisos, las integraciones, cómo se construye un módulo y cómo se elige, se implanta y se migra un ERP sin que fracase.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="de-la-venta-al-cobro">
+<header class="topbar"><a class="brand" href="index.html"><b>ERP</b>: el sistema que lleva la empresa</a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 03 DE 16</span><h1>De la venta al cobro: cotización, pedido, entrega y factura</h1><p class="lede">Benjamín Escalante entra a la tienda de Muebles del Roble y pide diez sillas, pero el almacén solo tiene siete. En esa venta se ve todo el flujo del ERP: una cotización que se vuelve pedido, una entrega que nace sola, una factura que sigue a la entrega y un cobro que cierra la cuenta. Este capítulo la recorre documento por documento.</p></header>
+<section><div class="prose"><p>El 14 de octubre de 2026, Benjamín Escalante pidió diez sillas Roble en la tienda de Muebles del Roble; el almacén tenía siete. Con ese pedido, Lorena Mora, vendedora de la tienda que dirige Abigail Cordero, y Casimiro, el jefe del almacén, usaron en el <b>ERP</b> (<i>Enterprise Resource Planning</i>, el sistema único de la empresa del capítulo 1) cuatro documentos que se enlazan solos. Eso es el flujo <b>de la venta al cobro</b> (<i>order-to-cash</i>): lo que pasa desde que alguien acepta comprar hasta que el dinero entra a la caja.</p></div></section>
+<section><h2>El pedido llega ganado: aquí empieza la cotización</h2><div class="prose"><p>Antes de la cotización hay una conversación: un prospecto, una visita, una oportunidad que se gana o se pierde. Eso es del <b>CRM</b> (<i>Customer Relationship Management</i>, gestión de la relación con el cliente) y se cuenta en el curso de CRM, en el capítulo <a href="https://aaramirez.github.io/sistemas-crm/06-oportunidades-embudo-y-pronostico.html" target="_blank" rel="noopener">«Oportunidades, embudo y pronóstico»</a> y en el de <a href="https://aaramirez.github.io/sistemas-crm/07-de-la-venta-a-la-activacion.html" target="_blank" rel="noopener">«De la venta a la activación»</a>. Este capítulo empieza cuando el cliente ya dijo que sí y hay que convertir ese sí en documentos que muevan al almacén y a la contabilidad.</p></div><div class="analogia"><b>Imagínalo así</b><p>La cadena de postas. Un relevo se gana pasando el testigo sin soltarlo: el pedido se lo pasa al almacén, el almacén a facturación y facturación a la caja. Cada corredor sabe exactamente quién le entregó el testigo y a quién se lo debe entregar. Los documentos de un ERP son los testigos, y cada uno lleva escrito de quién viene.</p></div><div class="prose"><p>Cada número de documento lleva un prefijo que dice qué es: <b>PV</b> (pedido de venta), <b>ENT</b> (entrega), <b>FAC</b> (factura) y <b>PAG</b> (pago o cobro), seguido del año y un consecutivo. Con la <b>cadena de documentos</b> de una venta se ve así:</p></div><figure class="fig fig-flujo" id="03-diagrama-1"><div class="lienzo"><svg viewBox="0 0 960 400" style="min-width:860px" role="img" aria-label="La cadena de documentos de una venta, con el caso de Benjamín Escalante. De izquierda a derecha: la cotización y el pedido PV/2026/0477 (10 sillas, US$977,50), la entrega ENT/2026/0476 de 7 sillas y su pendiente ENT/2026/0477 de 3, la factura FAC/2026/0478 por 7 sillas (US$684,25) y su cobro PAG/2026/0536, y después la factura FAC/2026/0496 por 3 sillas (US$293,25) con su cobro PAG/2026/0557. Debajo de cada documento, el asiento contable que deja: costo, venta y banco. Cada documento nace del anterior y lleva su estado.">
+  <defs><marker id="g031-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g031-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g031-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g031-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g031-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker><marker id="g031-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g031-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker><marker id="g031-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker><marker id="g031-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+  <rect x="20" y="40" width="165" height="78" rx="10" class="c-apl"/>
+  <text x="102.5" y="67.5" text-anchor="middle" class="t t-b">Pedido</text>
+  <text x="102.5" y="83.5" text-anchor="middle" class="t t-s t-mono">PV/2026/0477</text>
+  <text x="102.5" y="99.5" text-anchor="middle" class="t t-s t-m">10 sillas</text>
+  <rect x="205" y="40" width="165" height="78" rx="10" class="c-fis"/>
+  <text x="287.5" y="67.5" text-anchor="middle" class="t t-b">Entrega 1</text>
+  <text x="287.5" y="83.5" text-anchor="middle" class="t t-s t-mono">ENT/2026/0476</text>
+  <text x="287.5" y="99.5" text-anchor="middle" class="t t-s t-m">7 sillas</text>
+  <rect x="390" y="40" width="165" height="78" rx="10" class="c-enl"/>
+  <text x="472.5" y="67.5" text-anchor="middle" class="t t-b">Factura 1</text>
+  <text x="472.5" y="83.5" text-anchor="middle" class="t t-s t-mono">FAC/2026/0478</text>
+  <text x="472.5" y="99.5" text-anchor="middle" class="t t-s t-m">US$684,25</text>
+  <rect x="575" y="40" width="165" height="78" rx="10" class="c-red"/>
+  <text x="657.5" y="67.5" text-anchor="middle" class="t t-b">Cobro 1</text>
+  <text x="657.5" y="83.5" text-anchor="middle" class="t t-s t-mono">PAG/2026/0536</text>
+  <text x="657.5" y="99.5" text-anchor="middle" class="t t-s t-m">US$684,25</text>
+  <line x1="186" y1="79" x2="203" y2="79" class="ln" style="stroke-width:1.8;" marker-end="url(#g031-muted)"/>
+  <line x1="371" y1="79" x2="388" y2="79" class="ln" style="stroke-width:1.8;" marker-end="url(#g031-muted)"/>
+  <line x1="556" y1="79" x2="573" y2="79" class="ln" style="stroke-width:1.8;" marker-end="url(#g031-muted)"/>
+  <rect x="205" y="190" width="165" height="70" rx="10" class="c-fis"/>
+  <text x="287.5" y="213.5" text-anchor="middle" class="t t-b">Entrega pendiente</text>
+  <text x="287.5" y="229.5" text-anchor="middle" class="t t-s t-mono">ENT/2026/0477</text>
+  <text x="287.5" y="245.5" text-anchor="middle" class="t t-s t-m">3 sillas, el 19-10</text>
+  <rect x="390" y="190" width="165" height="70" rx="10" class="c-enl"/>
+  <text x="472.5" y="213.5" text-anchor="middle" class="t t-b">Factura 2</text>
+  <text x="472.5" y="229.5" text-anchor="middle" class="t t-s t-mono">FAC/2026/0496</text>
+  <text x="472.5" y="245.5" text-anchor="middle" class="t t-s t-m">US$293,25</text>
+  <rect x="575" y="190" width="165" height="70" rx="10" class="c-red"/>
+  <text x="657.5" y="213.5" text-anchor="middle" class="t t-b">Cobro 2</text>
+  <text x="657.5" y="229.5" text-anchor="middle" class="t t-s t-mono">PAG/2026/0557</text>
+  <text x="657.5" y="245.5" text-anchor="middle" class="t t-s t-m">US$293,25</text>
+  <line x1="287" y1="120" x2="287" y2="188" class="ln" style="stroke-width:1.8;" marker-end="url(#g031-muted)"/>
+  <line x1="372" y1="225" x2="388" y2="225" class="ln" style="stroke-width:1.8;" marker-end="url(#g031-muted)"/>
+  <line x1="557" y1="225" x2="573" y2="225" class="ln" style="stroke-width:1.8;" marker-end="url(#g031-muted)"/>
+  <text x="20" y="296" class="t t-s t-b">Cada documento nace del anterior (el pedido guarda su número y los demás lo citan) y tiene su propio estado.</text>
+  <text x="20" y="316" class="t t-s t-m">Al confirmar el pedido nace solo la entrega; al entregar, el asiento de costo; al facturar, el de ventas; al cobrar, el del banco.</text>
+  <rect x="20" y="336" width="920" height="44" rx="10" class="caja"/>
+  <text x="480" y="362.5" text-anchor="middle" class="t t-s">Asientos del caso: ASI/2026/1812 (costo de 7 sillas) · ASI/2026/1813 (factura 1) · ASI/2026/1814 (cobro 1) · 1884 a 1886 para el resto</text>
+</svg></div><figcaption><b>La cadena de documentos de una venta.</b> Un pedido de 10 sillas (PV/2026/0477) produce una entrega de 7 sillas (ENT/2026/0476), de la cual cuelga una entrega pendiente de 3 sillas (ENT/2026/0477); después, una factura por lo entregado (FAC/2026/0478, US$684,25) con su cobro (PAG/2026/0536), y una segunda factura (FAC/2026/0496, US$293,25) con su cobro (PAG/2026/0557). Cada documento nace del anterior y lleva su estado. Debajo, los asientos contables que dejan el costo, la factura y el cobro.</figcaption></figure></section>
+<section><h2>Cotización, pedido de venta y la confirmación que lo cambia todo</h2><div class="prose"><p>En <code>erp-ejemplo</code>, la <b>cotización</b> (<i>quotation</i>) y el <b>pedido de venta</b> (<i>sales order</i>) son <b>el mismo documento</b> en dos momentos. Lorena crea el pedido en estado <b>borrador</b>: es una cotización. Se puede editar, mandar al cliente, cambiar el precio o las cantidades, y no toca nada fuera de sí misma: sin reserva, sin movimiento de inventario, sin asiento contable. El número ya existe desde que se crea, y no cambia al confirmarse (<code>PV/2026/0477</code>).</p><p>El pedido tiene tres cosas:</p><ul><li><b>Cabecera</b>: cliente, fecha, fecha prometida de entrega, vendedor, canal (tienda, en línea, mayorista o <b>EDI</b>, <i>Electronic Data Interchange</i>: el cliente grande manda su pedido como archivo), empresa y política de facturación.</li><li><b>Líneas</b>: producto, cantidad, precio y el impuesto. Las de Benjamín son una: 10 × Silla Roble (<code>MUE-001</code>) a US$85,00, con <b>IVA</b> (impuesto al valor agregado) del 15 %: base 850,00, IVA 127,50 y total US$977,50.</li><li><b>Estado</b>: en qué punto de su vida está.</li></ul><p><b>Confirmar</b> es el verbo que lo cambia todo. Es el momento en que el pedido pasa de la oferta al compromiso: desde ahí no se edita más (si el cliente cambia de idea, se cancela o se corrige con un documento nuevo), y el ERP hace por su cuenta lo que antes hacía una persona con una hoja: <b>crea la entrega</b> y <b>reserva</b> lo que hay en el almacén. Nadie teclea la entrega. En otras empresas, y en Odoo, el efecto es el mismo con otros nombres: <i>confirm</i> en Odoo, <i>submit</i> en ERPNext.</p><p><i>Esta sección tiene código; si no programas, lee la práctica al final del capítulo.</i> Esto es lo esencial de <code>confirmar</code> en <code>modulos/ventas/modelos.py</code> (resumido):</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">@publico</span>
+<span class="ln">def confirmar(self):</span>
+<span class="ln">    for p in self:</span>
+<span class="ln">        if not p.lineas:</span>
+<span class="ln">            raise ErrorValidacion("un pedido sin líneas no se confirma")</span>
+<span class="ln">        if p.estado == "bloqueado":                              # quien vende no se salta el límite</span>
+<span class="ln">            raise TransicionProhibida("no se puede confirmar un pedido bloqueado por crédito: lo libera el jefe de ventas")</span>
+<span class="ln">        estados.comprobar(p, "confirmado", "confirmar")          # ¿el estado actual permite confirmar?</span>
+<span class="ln">        motivo = p._motivo_de_bloqueo() if p.estado == "borrador" else ""   # ¿se pasa del límite de crédito?</span>
+<span class="ln">        if motivo:</span>
+<span class="ln">            estados.pasar(p, "bloqueado", "bloquear")</span>
+<span class="ln">            continue</span>
+<span class="ln">        p._confirmar_sin_credito()                                # crea la entrega y reserva el stock</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El decorador <code>@publico</code> marca el método como un «botón» que también puede llamarse desde la API (el capítulo 11 lo explica). Cuatro decisiones están en esas líneas: un pedido sin líneas no se confirma; un pedido bloqueado por crédito no se confirma otra vez, solo lo libera <code>aprobar_credito</code>; el sistema pregunta si la transición es legal; y revisa el crédito antes de comprometer mercadería.</p></div><div class="lab" id="03-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>De la cotización al último cobro</h3></div><p class="hint">El caso real de Benjamín Escalante en nueve pasos: cotizar, confirmar, entregar 7 sillas, facturar 7, cobrar, recibir las sillas que faltaban, entregar 3, facturar 3 y cobrar. En cada paso pulsa un documento de la cinta para ver su estado, su asiento contable y cómo cambia el almacén.</p><!-- PLANTILLA DEL DOCUMENTO DEL ERP (la imitan los laboratorios de los caps. 04, 05, 09 y 11).
+     Piezas: .e3a-cinta (documentos nacidos, clicables) · .e3a-doc (la tarjeta) con .e3a-cab (número + etiqueta del tipo),
+     .e3a-barra (barra de estados: pasados, actual resaltado, futuros apagados), .e3a-datos (datos a la izquierda),
+     .e3a-tbl (líneas) y .e3a-tot (totales) · .e3a-asi (panel «Asiento» con debe y haber) · .e3a-alm (panel lateral de apoyo).
+     Todo se arma en la función pintar() a partir de un solo número, el paso k, así que cualquier documento sale de la misma plantilla. -->
+<style>
+[id="03-lab-1"] .e3a-cinta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+[id="03-lab-1"] .e3a-cinta .e3a-flecha{color:var(--muted);font:700 .9rem var(--f-mono)}
+[id="03-lab-1"] .e3a-chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:4px 9px;font:600 .74rem var(--f-mono);cursor:pointer;display:inline-grid;gap:1px;text-align:left}
+[id="03-lab-1"] .e3a-chip small{font:500 .66rem var(--f-display);color:var(--muted)}
+[id="03-lab-1"] .e3a-chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+[id="03-lab-1"] .e3a-chip.nuevo{box-shadow:0 0 0 2px var(--accent)}
+[id="03-lab-1"] .e3a-chip:disabled{opacity:.4;cursor:default}
+[id="03-lab-1"] .e3a-par{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px;margin-top:10px}
+@media (max-width:700px){[id="03-lab-1"] .e3a-par{grid-template-columns:minmax(0,1fr)}}
+[id="03-lab-1"] .e3a-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;display:grid;gap:8px;align-content:start;min-width:0}
+[id="03-lab-1"] .e3a-caja h4{margin:0;font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="03-lab-1"] .e3a-cab{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:6px}
+[id="03-lab-1"] .e3a-cab b{font:700 1.05rem var(--f-mono);color:var(--ink)}
+[id="03-lab-1"] .e3a-cab span{font:600 .72rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+[id="03-lab-1"] .e3a-barra{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+[id="03-lab-1"] .e3a-est{border-radius:999px;border:1px solid var(--line);padding:1px 9px;font:600 .74rem var(--f-display);color:var(--muted)}
+[id="03-lab-1"] .e3a-est.paso{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+[id="03-lab-1"] .e3a-est.ahora{background:var(--accent);color:var(--card);border-color:var(--accent)}
+[id="03-lab-1"] .e3a-sep{color:var(--line);font-weight:700}
+[id="03-lab-1"] .e3a-datos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px}
+@media (max-width:520px){[id="03-lab-1"] .e3a-datos{grid-template-columns:minmax(0,1fr)}}
+[id="03-lab-1"] .e3a-dato{display:flex;justify-content:space-between;gap:8px;font:500 .82rem var(--f-display);border-bottom:1px dotted var(--line);padding:1px 0}
+[id="03-lab-1"] .e3a-dato span:first-child{color:var(--muted)}
+[id="03-lab-1"] .e3a-dato span:last-child{font-family:var(--f-mono);font-size:.78rem;text-align:right}
+[id="03-lab-1"] .e3a-sw{overflow-x:auto}
+[id="03-lab-1"] .e3a-tbl{width:100%;border-collapse:collapse;font:500 .8rem var(--f-display);min-width:360px}
+[id="03-lab-1"] .e3a-tbl th{text-align:right;font:700 .68rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:3px 6px}
+[id="03-lab-1"] .e3a-tbl th:first-child,[id="03-lab-1"] .e3a-tbl td:first-child{text-align:left}
+[id="03-lab-1"] .e3a-tbl td{text-align:right;font-family:var(--f-mono);font-size:.78rem;padding:3px 6px;border-bottom:1px solid var(--line)}
+[id="03-lab-1"] .e3a-tbl td:first-child{font-family:var(--f-display)}
+[id="03-lab-1"] .e3a-tot{display:grid;gap:2px;justify-items:end;font:500 .8rem var(--f-mono)}
+[id="03-lab-1"] .e3a-tot div{display:flex;gap:18px;justify-content:space-between;min-width:200px}
+[id="03-lab-1"] .e3a-tot .t{font-weight:700;border-top:1px solid var(--line);padding-top:2px}
+[id="03-lab-1"] .e3a-metodo{font:500 .76rem var(--f-mono);color:var(--muted)}
+[id="03-lab-1"] .e3a-metodo b{color:var(--accent)}
+[id="03-lab-1"] .e3a-asi .e3a-tbl{min-width:0}
+[id="03-lab-1"] .e3a-asi td:first-child,[id="03-lab-1"] .e3a-asi th:first-child{font-family:var(--f-mono);font-size:.74rem;text-align:left}
+[id="03-lab-1"] .e3a-vacio{color:var(--muted);font:italic .8rem var(--f-display)}
+[id="03-lab-1"] .e3a-nota{font:500 .76rem var(--f-display);color:var(--muted)}
+[id="03-lab-1"] .e3a-barrita{height:10px;border-radius:5px;background:var(--line);overflow:hidden;display:flex}
+[id="03-lab-1"] .e3a-barrita i{display:block;height:100%}
+[id="03-lab-1"] .e3a-barrita .libre{background:var(--good)}
+[id="03-lab-1"] .e3a-barrita .res{background:var(--warm)}
+</style>
+<div class="btns">
+  <button class="primary" id="e3a-paso" type="button">Paso siguiente</button>
+  <button id="e3a-auto" type="button" aria-pressed="false">Iniciar</button>
+  <button id="e3a-reset" type="button">Reiniciar</button>
+</div>
+<div class="e3a-cinta" id="e3a-cinta" aria-label="Documentos que han nacido; pulsa uno para verlo"></div>
+<div class="e3a-par">
+  <div class="e3a-caja" id="e3a-doc" aria-live="polite"></div>
+  <div style="display:grid;gap:12px;align-content:start;min-width:0">
+    <div class="e3a-caja e3a-asi" id="e3a-asi"></div>
+    <div class="e3a-caja" id="e3a-alm"></div>
+  </div>
+</div>
+<div class="readout texto" aria-live="polite" id="e3a-out"></div>
+<p class="hint">Es el caso real de <b>Benjamín Escalante</b> en <code>erp-ejemplo</code>: pedido <b>PV/2026/0477</b> del 14-10-2026, 10 sillas (<code>MUE-001</code>) a US$85,00 más IVA del 15 %, política de facturación «por lo entregado» y solo 7 sillas en el almacén. El costo de cada silla en esos días era de US$55,70. Los números de cada documento y de cada asiento son los que muestra <code>python -m erp.ver</code>. Un pedido tiene más estados (bloqueado, cancelado); aquí se muestra el camino feliz.</p></div></section>
+<section><h2>Reservar inventario, entregar y facturar</h2><div class="prose"><p>La <b>reserva</b> (<i>reservation</i>) aparta mercadería del stock para un pedido concreto, sin sacarla todavía del almacén: nadie más puede venderla. Al confirmar, el almacén reservó 7 de las 10 sillas, porque solo había siete. Los principales estados de una entrega son tres (el modelo tiene además borrador y cancelado): <b>esperando</b> (falta mercadería), <b>listo</b> (todo reservado) y <b>hecho</b> (la mercadería salió). Con 7 reservadas de 10, la entrega queda «esperando».</p><p>Casimiro entrega lo que hay. Con las 7 sillas, el ERP:</p><ol class="steps"><li><span>mueve el inventario de <code>WH/Stock</code> a «Clientes»;</span></li><li><span>deja el primer <b>asiento contable</b>: el costo de lo entregado, 7 × US$55,70 = US$389,90, que sale de la cuenta 1410 Inventario de productos terminados y entra a 5105 Costo de ventas;</span></li><li><span>crea una <b>entrega pendiente</b> (<i>backorder</i>) por las 3 sillas que faltan, <code>ENT/2026/0477</code>, que queda esperando mercadería.</span></li></ol><p>El 17 de octubre el taller fabrica 10 sillas y las lleva al almacén. Al entrar mercadería, el ERP revisa las entregas que esperaban: la pendiente reserva sola las 3 sillas y pasa a «lista». El 19 de octubre Casimiro la entrega. Total: <b>un pedido, dos entregas, dos facturas, dos cobros</b>.</p><p>Si el cliente devuelve mercadería, el flujo corre al revés: una <b>devolución</b> (<i>return</i>) mete las sillas de nuevo al stock y, si ya estaban facturadas, el ERP emite una <b>nota de crédito</b> (<i>credit note</i>) que reduce la deuda del cliente o se le reembolsa. En la base de ejemplo hay seis notas de crédito de ese tipo. El sistema no deja devolver más de lo que se entregó: «no se puede devolver 5 de Silla Roble: solo se entregaron 2».</p><p>El inventario a fondo (ubicaciones, lotes, costeo) está en el <a href="https://aaramirez.github.io/sistemas-erp/05-inventario-y-almacenes.html" target="_blank" rel="noopener">capítulo 5</a>.</p></div></section>
+<section><h2>Políticas de facturación: por lo pedido o por lo entregado</h2><div class="prose"><p>Cuando el almacén entregó 7 de 10, ¿qué se factura? Depende de la <b>política de facturación</b> del pedido. En <code>erp-ejemplo</code> hay tres:</p><ul><li><b>Por lo entregado</b>: se factura lo que ya salió del almacén. Es la de casi todos los pedidos de Muebles del Roble (696 de 697).</li><li><b>Por lo pedido</b>: se factura todo al confirmar, aunque aún no se haya entregado. Sirve cuando el cliente paga anticipado o cuando hay un contrato.</li><li><b>Por hitos</b>: se factura por avance de un proyecto. Es el caso de la cocina instalada (capítulo 7).</li></ul><p>Con «por lo entregado», Benjamín recibe una factura por 7 sillas el 14 de octubre: 7 × 85,00 = 595,00 más IVA de 89,25, es decir US$684,25. El 19 de octubre, al entregar las 3 restantes, el ERP factura lo entregado que no se había facturado: 255,00 más IVA de 38,25, US$293,25. Con «por lo pedido» habría una sola factura de US$977,50 desde el primer día, tres sillas facturadas que el cliente todavía no tenía.</p></div><figure class="fig fig-comparacion" id="03-diagrama-3"><div class="lienzo"><svg viewBox="0 0 960 400" style="min-width:860px" role="img" aria-label="La entrega parcial y las dos políticas de facturación. Arriba, 10 sillas pedidas: 7 entregadas el 14 de octubre y 3 el 19 de octubre. En medio, la política por lo entregado: una factura de 7 sillas (US$684,25) el 14 y otra de 3 (US$293,25) el 19, de modo que lo facturado nunca supera lo entregado. Abajo, la política por lo pedido: una sola factura de 10 sillas (US$977,50) el 14, de las cuales 3 todavía no se entregaron, y el cliente debe US$293,25 por mercadería que no tiene.">
+  <defs><marker id="g033-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g033-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g033-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g033-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g033-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker><marker id="g033-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g033-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker><marker id="g033-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker><marker id="g033-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+  <text x="20" y="24" class="t t-xs t-b t-m">ENTREGA (almacén)</text>
+  <rect x="160" y="34" width="410" height="40" rx="10" class="c-fis"/>
+  <text x="365" y="58.5" text-anchor="middle" class="t t-b">7 sillas · 14-10</text>
+  <rect x="574" y="34" width="176" height="40" rx="10" class="c-fis"/>
+  <text x="662" y="58.5" text-anchor="middle" class="t t-b">3 sillas · 19-10</text>
+  <text x="20" y="112" class="t t-xs t-b t-m">POR LO ENTREGADO</text>
+  <rect x="160" y="122" width="410" height="56" rx="10" class="c-enl"/>
+  <text x="365" y="146.5" text-anchor="middle" class="t t-b">Factura 1: 7 sillas</text>
+  <text x="365" y="162.5" text-anchor="middle" class="t t-s t-m">US$684,25 · 14-10</text>
+  <rect x="574" y="122" width="176" height="56" rx="10" class="c-enl"/>
+  <text x="662" y="146.5" text-anchor="middle" class="t t-b">Factura 2: 3 sillas</text>
+  <text x="662" y="162.5" text-anchor="middle" class="t t-s t-m">US$293,25 · 19-10</text>
+  <line x1="365" y1="76" x2="365" y2="120" class="ln" style="stroke-width:1.6;" marker-end="url(#g033-muted)"/>
+  <line x1="662" y1="76" x2="662" y2="120" class="ln" style="stroke-width:1.6;" marker-end="url(#g033-muted)"/>
+  <text x="770" y="144" class="t t-xs">lo facturado nunca</text>
+  <text x="770" y="158" class="t t-xs">supera lo entregado</text>
+  <text x="20" y="220" class="t t-xs t-b t-m">POR LO PEDIDO</text>
+  <rect x="160" y="230" width="590" height="56" rx="10" class="c-tra"/>
+  <text x="455" y="254.5" text-anchor="middle" class="t t-b">Factura única: 10 sillas</text>
+  <text x="455" y="270.5" text-anchor="middle" class="t t-s t-m">US$977,50 · 14-10 (al confirmar)</text>
+  <text x="770" y="252" class="t t-xs">3 sillas facturadas</text>
+  <text x="770" y="266" class="t t-xs t-b">sin entregar: US$293,25</text>
+  <rect x="20" y="318" width="920" height="62" rx="10" class="caja"/>
+  <text x="480" y="342.5" text-anchor="middle" class="t t-s">Cuál conviene: por lo entregado (lo normal en muebles de tienda) mantiene la factura pegada a la realidad;</text>
+  <text x="480" y="364.5" text-anchor="middle" class="t t-s">por lo pedido sirve para anticipos y proyectos, y obliga a explicar la diferencia</text>
+</svg></div><figcaption><b>La entrega parcial y las dos políticas de facturación.</b> Arriba, las 10 sillas se entregan en dos veces: 7 el 14-10 y 3 el 19-10. Con la política por lo entregado hay dos facturas (7 sillas por US$684,25 y 3 por US$293,25) y lo facturado nunca supera lo entregado. Con la política por lo pedido hay una sola factura de 10 sillas por US$977,50 el 14-10, y quedan 3 sillas facturadas sin entregar (US$293,25).</figcaption></figure><div class="lab" id="03-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Entrega parcial: 7 de 10</h3></div><p class="hint">Mueve el deslizador de sillas entregadas, cambia entre «por lo pedido» y «por lo entregado» y mira, en tres cuadros, la entrega, la factura y el saldo. Marca si el cliente pagó la primera factura.</p><style>
+[id="03-lab-2"] .e3b-ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 18px;align-items:end}
+[id="03-lab-2"] .e3b-ctl label{display:grid;gap:3px;font:600 .8rem var(--f-display)}
+[id="03-lab-2"] .e3b-ctl output{font:700 .85rem var(--f-mono);color:var(--accent)}
+[id="03-lab-2"] .e3b-ctl select{font:500 .86rem var(--f-display);padding:4px 6px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+[id="03-lab-2"] .e3b-par{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+@media (max-width:760px){[id="03-lab-2"] .e3b-par{grid-template-columns:minmax(0,1fr)}}
+[id="03-lab-2"] .e3b-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;display:grid;gap:5px;align-content:start;min-width:0}
+[id="03-lab-2"] .e3b-caja h4{margin:0;font:700 .72rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="03-lab-2"] .e3b-f{display:flex;justify-content:space-between;gap:8px;font:500 .8rem var(--f-display);border-bottom:1px dotted var(--line);padding:1px 0}
+[id="03-lab-2"] .e3b-f span:first-child{color:var(--muted)}
+[id="03-lab-2"] .e3b-f span:last-child{font-family:var(--f-mono);font-size:.78rem;text-align:right}
+[id="03-lab-2"] .e3b-f.mal span:last-child{color:var(--warm);font-weight:700}
+[id="03-lab-2"] .e3b-f.bien span:last-child{color:var(--good);font-weight:700}
+[id="03-lab-2"] .e3b-bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;display:flex}
+[id="03-lab-2"] .e3b-bar i{display:block;height:100%}
+[id="03-lab-2"] .e3b-bar .ent{background:var(--good)}
+[id="03-lab-2"] .e3b-bar .fsin{background:var(--warm)}
+[id="03-lab-2"] .e3b-fac{font:600 .8rem var(--f-mono);border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:var(--accent-soft)}
+[id="03-lab-2"] .e3b-vacio{color:var(--muted);font:italic .8rem var(--f-display)}
+</style>
+<div class="e3b-ctl">
+  <label>Sillas entregadas por el almacén: <output id="e3b-qv">7 de 10</output>
+    <input type="range" id="e3b-q" min="0" max="10" step="1" value="7"></label>
+  <label>Política de facturación del pedido
+    <select id="e3b-pol"><option value="entregado" selected>Por lo entregado</option><option value="pedido">Por lo pedido</option></select></label>
+  <label><span><input type="checkbox" id="e3b-pag"> El cliente pagó la primera factura</span></label>
+</div>
+<div class="e3b-par">
+  <div class="e3b-caja" id="e3b-c1"></div>
+  <div class="e3b-caja" id="e3b-c2"></div>
+  <div class="e3b-caja" id="e3b-c3"></div>
+</div>
+<div class="readout texto" aria-live="polite" id="e3b-out"></div>
+<p class="hint">Pedido de 10 sillas (<code>MUE-001</code>) a US$85,00 más IVA del 15 %, como el de Benjamín Escalante en <code>erp-ejemplo</code>: 7 sillas en el almacén al confirmar. El pedido real se facturó por lo entregado; la comparación con «por lo pedido» y la idea de mover el deslizador a otros valores (por ejemplo, 4 de 10) son ejercicios inventados para este laboratorio. Las cifras salen de la misma cuenta que hace el ERP: cantidad × 85,00, más 15 % de IVA.</p></div><div class="prose"><p><i>En otra empresa pasa lo mismo:</i> en un taller de reparaciones se factura por lo entregado cuando el equipo sale; en una consultora, por hitos del proyecto; en una suscripción, por lo pedido al inicio de cada periodo.</p></div></section>
+<section><h2>Límite de crédito, condiciones de pago y bloqueos</h2><div class="prose"><p>La <b>condición de pago</b> (<i>payment terms</i>) dice cuándo debe pagar el cliente: contado, o a 15, 30 o 60 días. Si no es de contado, el cliente tiene un <b>límite de crédito</b> (<i>credit limit</i>): lo máximo que Muebles del Roble está dispuesta a dejar debiendo. Antes de confirmar, el ERP suma lo que ya debe (facturas con saldo, más pedidos confirmados sin facturar) y lo que pide ahora; si pasa del límite, el pedido no se confirma: queda <b>bloqueado</b>.</p><p>El caso de <b>Decoraciones Lumen</b> (30 días, límite de 3.500,00): el 6 de octubre pide 30 lámparas y 10 espejos por 1.656,00 (<code>PV/2026/0437</code>). Pero Lumen tiene dos facturas abiertas y vencidas: <code>FAC/2026/0001</code>, con saldo de 1.350,00 desde el 25 de junio, y <code>FAC/2026/0074</code>, con 1.242,00 desde el 15 de agosto. Deben 2.592,00, y 2.592,00 + 1.656,00 = 4.248,00 supera los 3.500,00. El sistema responde con su motivo:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">supera el límite de crédito de Decoraciones Lumen: debe 2592.00 + este pedido 1656.00 &gt; límite 3500.00; tiene 2 factura(s) vencida(s)</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><figure class="fig fig-esquema" id="03-diagrama-4"><div class="lienzo"><svg viewBox="0 0 960 360" style="min-width:860px" role="img" aria-label="El bloqueo por crédito de Decoraciones Lumen. A la izquierda, lo que el cliente ya debe: la factura FAC/2026/0001 con saldo de 1.350,00 (vencida el 25 de junio) y la FAC/2026/0074 con saldo de 1.242,00 (vencida el 15 de agosto), 2.592,00 en total. En el centro, el pedido nuevo PV/2026/0437 por 1.656,00. A la derecha, el límite de crédito de 3.500,00. La suma 2.592,00 más 1.656,00 da 4.248,00, que supera el límite, y el pedido queda bloqueado. Abajo, el camino de salida: la jefa de ventas, Abigail Cordero, lo aprueba, o el cliente paga.">
+  <defs><marker id="g034-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g034-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g034-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g034-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g034-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker><marker id="g034-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g034-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker><marker id="g034-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker><marker id="g034-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+  <rect x="20" y="30" width="260" height="150" rx="10" class="c-tra"/>
+  <text x="150" y="54.5" text-anchor="middle" class="t t-b">Lo que Lumen ya debe</text>
+  <text x="150" y="76.5" text-anchor="middle" class="t t-s t-mono">FAC/2026/0001 · 1.350,00</text>
+  <text x="150" y="98.5" text-anchor="middle" class="t t-s t-m">vencida el 25-06</text>
+  <text x="150" y="120.5" text-anchor="middle" class="t t-s t-mono">FAC/2026/0074 · 1.242,00</text>
+  <text x="150" y="142.5" text-anchor="middle" class="t t-s t-m">vencida el 15-08</text>
+  <text x="150" y="164.5" text-anchor="middle" class="t t-s t-b">total: 2.592,00</text>
+  <text x="305" y="110" text-anchor="middle" class="t t-b">+</text>
+  <rect x="330" y="50" width="270" height="110" rx="10" class="c-apl"/>
+  <text x="465" y="76.5" text-anchor="middle" class="t t-b">Pedido nuevo</text>
+  <text x="465" y="98.5" text-anchor="middle" class="t t-s t-mono">PV/2026/0437 · 6-10</text>
+  <text x="465" y="120.5" text-anchor="middle" class="t t-s">30 lámparas y 10 espejos</text>
+  <text x="465" y="142.5" text-anchor="middle" class="t t-s t-b">total: 1.656,00</text>
+  <text x="625" y="110" text-anchor="middle" class="t t-b">&gt;</text>
+  <rect x="650" y="50" width="290" height="110" rx="10" class="c-red"/>
+  <text x="795" y="73.5" text-anchor="middle" class="t t-b">Límite de crédito</text>
+  <text x="795" y="97.5" text-anchor="middle" class="t t-s t-b">3.500,00</text>
+  <text x="795" y="121.5" text-anchor="middle" class="t t-s t-mono">4.248,00 &gt; 3.500,00</text>
+  <text x="795" y="145.5" text-anchor="middle" class="t t-s t-b">estado: bloqueado</text>
+  <line x1="790" y1="162" x2="790" y2="214" class="ln" style="stroke-width:1.8;stroke:var(--warm);" marker-end="url(#g034-warm)"/>
+  <rect x="20" y="216" width="440" height="64" rx="10" class="c-enl"/>
+  <text x="240" y="234.5" text-anchor="middle" class="t t-b">Sale por un camino</text>
+  <text x="240" y="252.5" text-anchor="middle" class="t t-s">la jefa de ventas (acordero) aprueba el crédito</text>
+  <text x="240" y="270.5" text-anchor="middle" class="t t-s">y nace la entrega</text>
+  <rect x="500" y="216" width="440" height="64" rx="10" class="c-fis"/>
+  <text x="720" y="234.5" text-anchor="middle" class="t t-b">o por el otro</text>
+  <text x="720" y="252.5" text-anchor="middle" class="t t-s">Lumen paga sus facturas vencidas</text>
+  <text x="720" y="270.5" text-anchor="middle" class="t t-s">y el saldo baja del límite</text>
+  <text x="480" y="318" text-anchor="middle" class="t t-s t-b">Quien vende no se salta el límite: quien lo libera es otra persona, con otro permiso.</text>
+</svg></div><figcaption><b>El bloqueo por crédito.</b> A la izquierda lo que Lumen ya debe (dos facturas vencidas, 2.592,00 en total); en el centro el pedido nuevo (PV/2026/0437, 1.656,00); a la derecha el límite de 3.500,00, que la suma de 4.248,00 supera. El pedido queda bloqueado. Abajo, dos salidas: la jefa de ventas aprueba el crédito, o Lumen paga sus facturas vencidas.</figcaption></figure><div class="prose"><p>Quien vende no se salta el límite: lo libera otra persona, con otro permiso. Abigail Cordero, la jefa de ventas (usuario <code>acordero</code>), usa <b>aprobar crédito</b>; la vendedora que lo intente recibe «solo el jefe de ventas puede aprobar un pedido bloqueado por crédito», y si solo vuelve a pulsar «Confirmar» sobre el pedido bloqueado recibe <code>TransicionProhibida: no se puede confirmar un pedido bloqueado por crédito: lo libera el jefe de ventas</code>. Eso es separación de funciones, que vuelve en las aprobaciones de compra (capítulo 4). Una venta de contado, o a un cliente sin límite, no pasa por este control. La cobranza del dinero vencido (cartas, intereses, conciliación del banco) es de finanzas y se estudia en el curso <a href="https://aaramirez.github.io/finanzas/temario.html" target="_blank" rel="noopener">«Finanzas»</a>.</p></div></section>
+<section><h2>Registrar el cobro y aplicarlo a la factura</h2><div class="prose"><p>El <b>cobro</b> (<i>payment received</i>) es el último documento de la cadena. Benjamín paga en la tienda el mismo día; el cobro <code>PAG/2026/0536</code> se aplica a la factura <code>FAC/2026/0478</code>: su asiento mueve el dinero de la cuenta 1205 Clientes a 1105 Caja y bancos, y la factura pasa de «confirmada» a «pagada». Un cobro <b>se aplica a una factura concreta</b>; así el ERP sabe cuánto debe el cliente factura por factura, y no solo en total. Si el cliente paga una parte, la factura queda con saldo, y el saldo se ve donde se necesite.</p><p>En la base de ejemplo, 712 facturas de cliente están pagadas y 15 siguen abiertas, entre ellas las dos de Lumen. Todo el cobro y la conciliación del banco son parte de Finanzas.</p></div></section>
+<section><h2>La venta en tienda y en línea</h2><div class="prose"><p>Una venta no siempre entra por Lorena en la tienda. En <code>erp-ejemplo</code> el pedido de venta tiene un <b>canal</b>: tienda, en línea, mayorista o EDI. De los 697 pedidos de la base, 525 son de tienda, 132 de la tienda en línea y 40 mayoristas. Los tres canales llegan al <b>mismo documento</b>, reservan del <b>mismo almacén</b> y dejan el <b>mismo asiento</b>: por eso el inventario que ve la tienda es el que ve el comercio electrónico, sin copias.</p></div><figure class="fig fig-esquema" id="03-diagrama-5"><div class="lienzo"><svg viewBox="0 0 960 360" style="min-width:860px" role="img" aria-label="Tres canales, un mismo inventario. A la izquierda, tres puertas de entrada de pedidos: la tienda (caja o vendedora), la tienda en línea y el pedido mayorista. Las tres llegan al mismo documento, el pedido de venta, que reserva del mismo almacén (WH/Stock) y deja el mismo asiento. Una columna de campos distingue el canal: canal, referencia externa y vendedor. En la tienda en línea la referencia externa es única por canal, de modo que un pedido que llega dos veces no se duplica. A la derecha, el inventario único, que se descuenta para todos.">
+  <defs><marker id="g035-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g035-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g035-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g035-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g035-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker><marker id="g035-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g035-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker><marker id="g035-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker><marker id="g035-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+  <rect x="20" y="30" width="240" height="66" rx="10" class="c-apl"/>
+  <text x="140" y="59.5" text-anchor="middle" class="t t-b">Tienda</text>
+  <text x="140" y="75.5" text-anchor="middle" class="t t-s t-m">caja o vendedora</text>
+  <line x1="262" y1="63" x2="358" y2="160" class="ln" style="stroke-width:1.6;" marker-end="url(#g035-muted)"/>
+  <rect x="20" y="120" width="240" height="66" rx="10" class="c-enl"/>
+  <text x="140" y="149.5" text-anchor="middle" class="t t-b">En línea</text>
+  <text x="140" y="165.5" text-anchor="middle" class="t t-s t-m">pedido del sitio web</text>
+  <line x1="262" y1="153" x2="358" y2="160" class="ln" style="stroke-width:1.6;" marker-end="url(#g035-muted)"/>
+  <rect x="20" y="210" width="240" height="66" rx="10" class="c-fis"/>
+  <text x="140" y="239.5" text-anchor="middle" class="t t-b">Mayorista</text>
+  <text x="140" y="255.5" text-anchor="middle" class="t t-s t-m">pedido del cliente empresa</text>
+  <line x1="262" y1="243" x2="358" y2="160" class="ln" style="stroke-width:1.6;" marker-end="url(#g035-muted)"/>
+  <rect x="360" y="110" width="250" height="100" rx="10" class="c-red"/>
+  <text x="485" y="142.5" text-anchor="middle" class="t t-b">Pedido de venta</text>
+  <text x="485" y="164.5" text-anchor="middle" class="t t-s">canal · referencia externa</text>
+  <text x="485" y="186.5" text-anchor="middle" class="t t-s">vendedor · política de facturación</text>
+  <line x1="612" y1="160" x2="688" y2="160" class="ln" style="stroke-width:1.8;" marker-end="url(#g035-muted)"/>
+  <rect x="690" y="100" width="250" height="120" rx="10" class="c-tra"/>
+  <text x="815" y="131.5" text-anchor="middle" class="t t-b">Un solo inventario</text>
+  <text x="815" y="153.5" text-anchor="middle" class="t t-s t-mono">WH/Stock</text>
+  <text x="815" y="175.5" text-anchor="middle" class="t t-s">reserva, entrega y asiento</text>
+  <text x="815" y="197.5" text-anchor="middle" class="t t-s">son los mismos para todos</text>
+  <rect x="20" y="310" width="920" height="40" rx="10" class="caja"/>
+  <text x="480" y="334.5" text-anchor="middle" class="t t-s t-b">Referencia externa única por canal: si el pedido en línea llega dos veces, el sistema rechaza el duplicado</text>
+</svg></div><figcaption><b>Tres canales, un mismo inventario.</b> La tienda, la tienda en línea y el pedido mayorista llegan al mismo pedido de venta (con canal, referencia externa, vendedor y política de facturación), que reserva, entrega y contabiliza contra un solo inventario. La referencia externa es única por canal: un pedido en línea que llega dos veces no se duplica.</figcaption></figure><div class="prose"><p>Para que un pedido en línea no se duplique cuando el sitio web reintenta el envío, el pedido guarda una <b>referencia externa</b> (el número que le puso el sitio), y la combinación canal más referencia es única. El <b>punto de venta</b> (<b>POS</b>, <i>point of sale</i>: caja, lector de códigos, cierre de turno) y la conexión con la tienda en línea se estudian a fondo en el curso <a href="https://aaramirez.github.io/puntos-de-venta/temario.html" target="_blank" rel="noopener">«Puntos de venta»</a>; aquí basta con ver que ambos terminan creando un pedido de venta en el ERP.</p></div></section>
+<section><h2>Los estados del pedido como máquina de estados</h2><div class="prose"><p>Un pedido solo puede estar en uno de cinco estados: <b>borrador</b> (cotización), <b>bloqueado</b> por crédito, <b>confirmado</b>, <b>cerrado</b> y <b>cancelado</b>. Y solo se pasa de uno a otro por caminos permitidos: eso es una <b>máquina de estados</b> (<i>state machine</i>).</p></div><figure class="fig fig-flujo" id="03-diagrama-2"><div class="lienzo"><svg viewBox="0 0 960 340" style="min-width:860px" role="img" aria-label="Los estados del pedido de venta como máquina de estados. Cinco estados: borrador, bloqueado por crédito, confirmado, cerrado y cancelado. Flechas permitidas: de borrador a confirmado, a bloqueado o a cancelado; de bloqueado a confirmado (lo libera la jefa de ventas) o a cancelado; de confirmado a cerrado (solo, cuando todo está entregado y facturado) o a cancelado (si no hay entregas hechas). Cerrado y cancelado son finales: no tienen flechas de salida. Cualquier otro camino lo rechaza el sistema con un mensaje.">
+  <defs><marker id="g032-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g032-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g032-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g032-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g032-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker><marker id="g032-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g032-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker><marker id="g032-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker><marker id="g032-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+  <rect x="20" y="110" width="150" height="60" rx="10" class="c-apl"/>
+  <text x="95" y="136.5" text-anchor="middle" class="t t-b">Borrador</text>
+  <text x="95" y="152.5" text-anchor="middle" class="t t-s t-m">la cotización</text>
+  <rect x="250" y="30" width="170" height="60" rx="10" class="c-tra"/>
+  <text x="335" y="56.5" text-anchor="middle" class="t t-b">Bloqueado</text>
+  <text x="335" y="72.5" text-anchor="middle" class="t t-s t-m">por crédito</text>
+  <rect x="500" y="110" width="150" height="60" rx="10" class="c-fis"/>
+  <text x="575" y="136.5" text-anchor="middle" class="t t-b">Confirmado</text>
+  <text x="575" y="152.5" text-anchor="middle" class="t t-s t-m">nace la entrega</text>
+  <rect x="780" y="40" width="150" height="60" rx="10" class="c-enl"/>
+  <text x="855" y="66.5" text-anchor="middle" class="t t-b">Cerrado</text>
+  <text x="855" y="82.5" text-anchor="middle" class="t t-s t-m">final</text>
+  <rect x="780" y="190" width="150" height="60" rx="10" class="c-red"/>
+  <text x="855" y="216.5" text-anchor="middle" class="t t-b">Cancelado</text>
+  <text x="855" y="232.5" text-anchor="middle" class="t t-s t-m">final</text>
+  <line x1="172" y1="125" x2="248" y2="70" class="ln" style="stroke-width:1.8;" marker-end="url(#g032-muted)"/>
+  <text x="190" y="80" text-anchor="end" class="t t-xs">supera el límite</text>
+  <line x1="172" y1="145" x2="498" y2="140" class="ln" style="stroke-width:1.8;" marker-end="url(#g032-muted)"/>
+  <text x="335" y="134" text-anchor="middle" class="t t-xs t-b">confirmar</text>
+  <line x1="422" y1="70" x2="520" y2="108" class="ln" style="stroke-width:1.8;" marker-end="url(#g032-muted)"/>
+  <text x="486" y="76" class="t t-xs">aprobar crédito</text>
+  <line x1="652" y1="125" x2="778" y2="75" class="ln" style="stroke-width:1.8;" marker-end="url(#g032-muted)"/>
+  <text x="720" y="90" text-anchor="end" class="t t-xs">todo entregado</text>
+  <text x="720" y="104" text-anchor="end" class="t t-xs">y facturado</text>
+  <line x1="652" y1="155" x2="778" y2="215" class="ln" style="stroke-width:1.8;" marker-end="url(#g032-muted)"/>
+  <text x="712" y="192" text-anchor="end" class="t t-xs">cancelar</text>
+  <line x1="95" y1="172" x2="778" y2="228" class="ln ln-d" style="stroke-width:1.4;" marker-end="url(#g032-muted)"/>
+  <text x="330" y="228" text-anchor="middle" class="t t-xs">cancelar (desde borrador o bloqueado)</text>
+  <rect x="20" y="276" width="920" height="48" rx="10" class="caja"/>
+  <text x="480" y="304.5" text-anchor="middle" class="t t-s t-b">Si el camino no existe, el sistema contesta con palabras del negocio: «no se puede facturar un pedido en borrador»</text>
+</svg></div><figcaption><b>Los estados del pedido de venta.</b> De borrador se puede ir a confirmado, a bloqueado (si se pasa del crédito) o a cancelado; de bloqueado, a confirmado (lo libera la jefa de ventas) o a cancelado; de confirmado, a cerrado (solo, cuando todo está entregado y facturado) o a cancelado. Cerrado y cancelado son finales. Cualquier otro camino lo rechaza el sistema con un mensaje en palabras del negocio.</figcaption></figure><div class="prose"><p>Dos cosas importan. La primera: <b>cerrado</b> no se pide, el pedido <b>se cierra solo</b> cuando todo está entregado y facturado; lo hace el sistema al revisar, después de cada entrega y cada factura. La segunda: los caminos prohibidos <b>se rechazan en el modelo</b>, no en la pantalla, así que valen igual cuando el pedido llega por la importación o por la <b>API</b> (<i>Application Programming Interface</i>, la puerta por la que otros programas le hablan al ERP). Algunos mensajes reales:</p><div class="tbl"><table><thead><tr><th>Intento</th><th>Mensaje del sistema</th></tr></thead><tbody><tr><td>Facturar un pedido en borrador</td><td><code>no se puede facturar un pedido en borrador</code></td></tr><tr><td>Entregar un pedido cerrado</td><td><code>no se puede entregar un pedido en cerrado</code></td></tr><tr><td>Confirmar un pedido ya confirmado</td><td><code>no se puede confirmar un pedido en confirmado</code></td></tr><tr><td>Confirmar un pedido bloqueado por crédito</td><td><code>no se puede confirmar un pedido bloqueado por crédito: lo libera el jefe de ventas</code></td></tr><tr><td>Cancelar con entregas hechas</td><td><code>no se puede cancelar un pedido con entregas hechas: se hace una devolución</code></td></tr><tr><td>Facturar sin nada entregado</td><td><code>no hay nada que facturar según la política «Por lo entregado»</code></td></tr></tbody></table></div></div><div class="lab" id="03-lab-3"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Transiciones prohibidas</h3></div><p class="hint">Intenta lo que no debes (facturar un borrador, cancelar lo entregado, confirmar dos veces) y mira qué mensaje da el sistema, y si el pedido cambió. Marca el crédito pasado para ver el bloqueo, intenta confirmar otra vez el pedido bloqueado y cambia de usuario para liberarlo con «Aprobar crédito».</p><style>
+[id="03-lab-3"] .e3c-mapa{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+[id="03-lab-3"] .e3c-st{border-radius:10px;border:1px solid var(--line);background:var(--card);padding:6px 12px;font:700 .82rem var(--f-display);color:var(--muted)}
+[id="03-lab-3"] .e3c-st.ahora{background:var(--accent);color:var(--card);border-color:var(--accent)}
+[id="03-lab-3"] .e3c-st.fin{border-style:dashed}
+[id="03-lab-3"] .e3c-fl{color:var(--muted);font:700 .85rem var(--f-mono)}
+[id="03-lab-3"] .e3c-ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px 18px;align-items:end;margin-top:10px}
+[id="03-lab-3"] .e3c-ctl label{display:grid;gap:3px;font:600 .8rem var(--f-display)}
+[id="03-lab-3"] .e3c-ctl select{font:500 .86rem var(--f-display);padding:4px 6px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+[id="03-lab-3"] .e3c-acc{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+[id="03-lab-3"] .e3c-par{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px;margin-top:10px}
+@media (max-width:700px){[id="03-lab-3"] .e3c-par{grid-template-columns:minmax(0,1fr)}}
+[id="03-lab-3"] .e3c-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;display:grid;gap:4px;align-content:start;min-width:0}
+[id="03-lab-3"] .e3c-caja h4{margin:0;font:700 .72rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="03-lab-3"] .e3c-f{display:flex;justify-content:space-between;gap:8px;font:500 .8rem var(--f-display);border-bottom:1px dotted var(--line);padding:1px 0}
+[id="03-lab-3"] .e3c-f span:first-child{color:var(--muted)}
+[id="03-lab-3"] .e3c-f span:last-child{font-family:var(--f-mono);font-size:.78rem;text-align:right}
+[id="03-lab-3"] .e3c-reg{display:grid;gap:3px;max-height:230px;overflow-y:auto}
+[id="03-lab-3"] .e3c-ev{border-left:4px solid var(--line);border-radius:6px;padding:3px 8px;font:500 .78rem var(--f-display);background:var(--card)}
+[id="03-lab-3"] .e3c-ev.ok{border-left-color:var(--good)}
+[id="03-lab-3"] .e3c-ev.no{border-left-color:var(--warm)}
+[id="03-lab-3"] .e3c-ev b{font:700 .74rem var(--f-mono)}
+[id="03-lab-3"] .e3c-ev code{display:block;white-space:normal;font:500 .74rem var(--f-mono)}
+</style>
+<div class="e3c-mapa" id="e3c-mapa" aria-label="Estados del pedido"></div>
+<div class="e3c-ctl">
+  <label>Quién actúa
+    <select id="e3c-usr"><option value="v">Lorena Mora (vendedora de tienda)</option><option value="j">Abigail Cordero (jefa de ventas)</option></select></label>
+  <label><span><input type="checkbox" id="e3c-cre"> El cliente está pasado de su límite de crédito</span></label>
+</div>
+<div class="e3c-acc" id="e3c-acc"></div>
+<div class="e3c-par">
+  <div class="e3c-caja" id="e3c-est"></div>
+  <div class="e3c-caja"><h4>Intentos, del último al primero</h4><div class="e3c-reg" id="e3c-reg"></div></div>
+</div>
+<div class="readout texto" aria-live="polite" id="e3c-out"></div>
+<p class="hint">Las transiciones y los mensajes de error son los de <code>erp-ejemplo</code> (módulo <code>ventas</code>, <code>nucleo/estados.py</code>), copiados tal cual; el número <b>PV/2026/0477</b> es el del pedido de Benjamín Escalante. Es una simplificación: el almacén entrega 7 sillas y luego 3, la factura es por lo entregado, y el nombre del pedido en el mensaje es «un pedido». No incluye devoluciones ni notas de crédito.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Recorre una venta con entrega parcial</h3></div><p>El programa <code>cap03/recorrer_venta.py</code> hace en <code>erp-ejemplo</code> lo que hizo Lorena con Benjamín: crea un pedido de 10 sillas, lo confirma, entrega 7, factura, cobra, entrega el resto y cierra. Cada persona usa su propio usuario. <b>Escribe en la base</b>: crea un cliente «Cliente de la práctica» y un pedido con fecha 1-12-2026, así que trabaja en una base aparte (<code>venta.db</code>, con la variable <code>ERP_DB</code>) para no cambiar las cifras de los demás capítulos. Necesitas el proyecto de la <a href="https://aaramirez.github.io/sistemas-erp/01-de-las-hojas-al-sistema-unico.html" target="_blank" rel="noopener">primera práctica</a> con el entorno activado. El programa <b>no reproduce</b> el caso de las 7 de 10 sillas de Benjamín: su pedido nuevo nace con las 10 reservadas (entrega «lista») y la entrega parcial la decide el parámetro <code>--primera</code>.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>$env:ERP_DB = "venta.db"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.iniciar</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m cap03.recorrer_venta</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m cap03.recorrer_venta --politica pedido</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m cap03.recorrer_venta --cantidad 12 --primera 5</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.ver ventas.pedido PV/2026/0477</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>Remove-Item Env:ERP_DB</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>export ERP_DB=venta.db</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.iniciar</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m cap03.recorrer_venta</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m cap03.recorrer_venta --politica pedido</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m cap03.recorrer_venta --cantidad 12 --primera 5</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.ver ventas.pedido PV/2026/0477</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>unset ERP_DB</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Corre el primer comando y anota, por cada paso, qué documentos hay y en qué estado.</span></li><li><span>Repite con política «pedido» y mira la factura que sale en el paso 4.</span></li><li><span>Con el último comando mira el pedido real de Benjamín.</span></li></ol><p><b>Qué observar:</b> al confirmar (paso 2) <b>nace una entrega</b> sola, <code>ENT/…</code> en estado «listo», sin que nadie la teclee. Al entregar 7 de 10 (paso 3) aparece una segunda entrega, por 3, «pendiente de» la primera, y cada entrega hecha deja su asiento. Con la política «entregado» la primera factura es de 684,25 (7 sillas) y la segunda de 293,25; con «pedido», una sola de 977,50 (el costo y la entrega se mueven igual). Al final el pedido está en «cerrado»: lo cerró el sistema. Para volver a empezar, borra <code>venta.db</code>. Los números de documento dependen de la base: en una recién creada el primer pedido de la práctica es <code>PV/2026/0697</code>.</p></div><div class="ml"><b>En la práctica</b><p>Odoo llama a este flujo «ventas» (cotización, orden de venta, entrega, factura) y deja elegir en cada producto si se factura lo pedido o lo entregado; ERPNext lo organiza como una cadena de documentos (<i>Quotation</i>, <i>Sales Order</i>, <i>Delivery Note</i>, <i>Sales Invoice</i>, <i>Payment Entry</i>) que se crean uno a partir de otro; <b>SAP</b> S/4HANA (de la empresa alemana de software) lo describe como el flujo de documentos de ventas, que enlaza pedido, entrega y factura. En los tres, el principio es el de este capítulo: cada documento nace del anterior. Los nombres y los detalles cambian con la versión.</p></div><div class="prose"><p>Lo que te llevas: <b>un proceso de negocio es una cadena de documentos enlazados; cada uno nace del anterior y lleva su estado.</b></p></div><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué se crea solo cuando se confirma un pedido de venta, y qué no se crea?</summary><p>Se crea la entrega y se reserva el stock; no se crea la factura ni ningún asiento contable, que nacen al entregar y al facturar.</p></details><details><summary>Si el almacén entrega 7 de 10 sillas con política «por lo entregado», ¿de cuánto es la factura?</summary><p>De 7 sillas: 595,00 más IVA de 89,25, es decir US$684,25. Las otras 3 se facturan cuando se entreguen.</p></details><details><summary>¿Por qué Lumen no pudo confirmar su pedido de 1.656,00 si su límite es 3.500,00?</summary><p>Porque ya debe 2.592,00 en dos facturas vencidas; 2.592,00 más 1.656,00 son 4.248,00, que supera el límite. Lo libera la jefa de ventas o se resuelve pagando.</p></details><details><summary>¿Por qué <code>cerrado</code> no es un botón?</summary><p>Porque el pedido se cierra solo cuando todo está entregado y facturado; si fuera un botón, alguien podría cerrar un pedido con mercadería sin entregar.</p></details><details><summary>¿Por qué se rechaza cancelar un pedido con entregas hechas?</summary><p>Porque la mercadería ya salió: cancelar borraría el pedido sin deshacer el movimiento de inventario ni el asiento. Lo correcto es una devolución, que sí deja rastro.</p></details></div><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es una venta <b><i>drop shipping</b></i> y cómo cambiaría la cadena de documentos si el proveedor envía directo al cliente?<small>Pista: busca «dropshipping order flow».</small></li><li>¿Qué es una venta <b><i>back-to-back</b></i> y en qué se diferencia de vender desde el stock?<small>Pista: busca «back-to-back order ERP».</small></li><li>¿Qué es el <b>ATP</b> (<i>available to promise</i>) y cómo ayuda a prometer una fecha de entrega?<small>Pista: busca «available to promise ATP».</small></li><li>¿Qué son los <b>Incoterms</b> y qué dejan fijado en una venta a otro país, como las de Muebles del Roble Sur?<small>Pista: busca «Incoterms 2020 explained».</small></li><li>¿Qué es el <b>DSO</b> (<i>days sales outstanding</i>) y qué dice del flujo de venta a cobro?<small>Pista: busca «days sales outstanding».</small></li></ol></div><div class="vids"><span>Para saber más</span><a class="vid" href="https://www.odoo.com/documentation/19.0/applications/sales.html" target="_blank" rel="noopener">Documentación de Odoo: ventas <small>referencia</small></a><a class="vid" href="https://docs.erpnext.com/docs/user/manual/en/selling" target="_blank" rel="noopener">Documentación de ERPNext: ciclo de ventas (inglés) <small>referencia</small></a><a class="vid" href="https://aaramirez.github.io/puntos-de-venta/temario.html" target="_blank" rel="noopener">«Puntos de venta», curso de esta biblioteca <small>lectura</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Finite-state_machine" target="_blank" rel="noopener">Máquina de estados finitos (Wikipedia) <small>lectura</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const R=document.querySelector('[id="03-lab-1"]');
+  const q=s=>R.querySelector(s);
+  function f2(n){const s=Math.abs(n).toFixed(2);const [e,d]=s.split('.');return (n<0?'-':'')+e.replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+d;}
+  const US=n=>'US$'+f2(n);
+  const N=9;
+  const PASOS=[
+    {doc:'PV',tit:'Cotización',txt:'Benjamín pide 10 sillas en la tienda. La tienda crea la <b>cotización</b> PV/2026/0477: un pedido en <b>borrador</b>. Todavía no toca el almacén ni la contabilidad, y por eso no tiene asiento. Observa que el número ya existe: la cotización se numera al crearse y lo conserva al confirmarse.',met:'ventas.pedido.crear()'},
+    {doc:'ENT1',tit:'Confirmar',txt:'La tienda <b>confirma</b> el pedido y ocurre lo central del capítulo: del pedido <b>nace solo</b> la entrega ENT/2026/0476 y el almacén <b>reserva</b> lo que hay: 7 de las 10 sillas. Nadie tecleó la entrega. Como la reserva no alcanza para todo, la entrega queda «esperando», no «lista».',met:'ventas.pedido.confirmar()'},
+    {doc:'ENT1',tit:'Entregar 7',txt:'Casimiro entrega lo que hay: <b>7 sillas</b>. Ahora sí se mueve el inventario (de WH/Stock a Clientes) y nace el primer <b>asiento</b>, el de costo: 7 × US$55,70 = US$389,90 que salen de 1410 Productos terminados y entran a 5105 Costo de ventas. Lo que falta, 3 sillas, queda en una <b>entrega pendiente</b>, ENT/2026/0477.',met:'inventario.traslado.validar()'},
+    {doc:'FAC1',tit:'Facturar lo entregado',txt:'La política es «por lo entregado», así que la factura es de <b>7 sillas</b>, no de 10: 7 × 85,00 = 595,00, más IVA de 89,25 = US$684,25. Al confirmarla nace su asiento (ventas, IVA y clientes) y se manda al fisco, que la acepta. El pedido sigue abierto: faltan 3 sillas por entregar y por facturar.',met:'ventas.pedido.facturar()'},
+    {doc:'PAG1',tit:'Cobrar',txt:'Benjamín paga en la tienda el mismo día. El <b>cobro</b> PAG/2026/0536 se aplica a la factura: su asiento mueve el dinero de 1205 Clientes a 1105 Caja y bancos y la factura pasa a «pagada».',met:'contabilidad.pago.confirmar()'},
+    {doc:'ENT2',tit:'Llegan sillas (17-10)',txt:'El 17-10 el taller entrega al almacén 10 sillas terminadas. Al entrar mercadería, el ERP revisa las entregas que esperaban: la pendiente ENT/2026/0477 <b>reserva sola</b> las 3 sillas y pasa a «lista». Ningún documento nuevo: lo que cambió es el estado de uno que ya existía.',met:'inventario.traslado.reservar()'},
+    {doc:'ENT2',tit:'Entregar 3 (19-10)',txt:'El 19-10 Casimiro entrega las 3 sillas que faltaban: la entrega pendiente pasa a «hecha», deja su asiento de costo (3 × US$55,70 = US$167,10) y el pedido queda <b>entregado por completo</b>. Aún no se ha facturado todo.',met:'inventario.traslado.validar()'},
+    {doc:'FAC2',tit:'Facturar el resto',txt:'La política manda: se factura <b>lo entregado que no se había facturado</b>, 3 sillas: 255,00 más IVA de 38,25 = US$293,25. Con todo entregado y todo facturado, el pedido pasa solo a <b>cerrado</b>.',met:'ventas.pedido.facturar()'},
+    {doc:'PAG2',tit:'Cobrar el resto',txt:'Benjamín paga las 3 sillas. El cobro PAG/2026/0557 cierra la factura. Resultado: <b>cuatro documentos de venta</b> (pedido, dos entregas, dos facturas) y dos cobros para un solo pedido de US$977,50, y todos dicen lo mismo porque nacieron uno del otro.',met:'contabilidad.pago.confirmar()'}
+  ];
+  const DOCS={
+    PV:{tipo:'Pedido de venta',num:'PV/2026/0477',estados:['Borrador','Confirmado','Cerrado'],existe:k=>k>=1,
+        est:k=>k>=8?2:k>=2?1:0,asi:()=>null},
+    ENT1:{tipo:'Entrega',num:'ENT/2026/0476',estados:['Borrador','Esperando','Listo','Hecho'],existe:k=>k>=2,
+        est:k=>k>=3?3:1,asi:k=>k>=3?{n:'ASI/2026/1812',l:[['5105 Costo de ventas',389.9,0],['1410 Inventario de productos terminados',0,389.9]]}:null},
+    ENT2:{tipo:'Entrega pendiente',num:'ENT/2026/0477',estados:['Borrador','Esperando','Listo','Hecho'],existe:k=>k>=3,
+        est:k=>k>=7?3:k>=6?2:1,asi:k=>k>=7?{n:'ASI/2026/1884',l:[['5105 Costo de ventas',167.1,0],['1410 Inventario de productos terminados',0,167.1]]}:null},
+    FAC1:{tipo:'Factura de cliente',num:'FAC/2026/0478',estados:['Borrador','Confirmada','Pagada'],existe:k=>k>=4,
+        est:k=>k>=5?2:1,asi:k=>k>=4?{n:'ASI/2026/1813',l:[['1205 Clientes',684.25,0],['4135 Ventas de muebles',0,595],['2408 IVA por pagar',0,89.25]]}:null},
+    PAG1:{tipo:'Cobro',num:'PAG/2026/0536',estados:['Borrador','Confirmado'],existe:k=>k>=5,
+        est:()=>1,asi:k=>k>=5?{n:'ASI/2026/1814',l:[['1105 Caja y bancos',684.25,0],['1205 Clientes',0,684.25]]}:null},
+    FAC2:{tipo:'Factura de cliente',num:'FAC/2026/0496',estados:['Borrador','Confirmada','Pagada'],existe:k=>k>=8,
+        est:k=>k>=9?2:1,asi:k=>k>=8?{n:'ASI/2026/1885',l:[['1205 Clientes',293.25,0],['4135 Ventas de muebles',0,255],['2408 IVA por pagar',0,38.25]]}:null},
+    PAG2:{tipo:'Cobro',num:'PAG/2026/0557',estados:['Borrador','Confirmado'],existe:k=>k>=9,
+        est:()=>1,asi:k=>k>=9?{n:'ASI/2026/1886',l:[['1105 Caja y bancos',293.25,0],['1205 Clientes',0,293.25]]}:null}
+  };
+  const ORDEN=['PV','ENT1','ENT2','FAC1','PAG1','FAC2','PAG2'];
+  let k=0,sel='PV',timer=null;
+  const dato=(a,b)=>'<div class="e3a-dato"><span>'+a+'</span><span>'+b+'</span></div>';
+  function barra(d,k){
+    const a=d.est(k);
+    return '<div class="e3a-barra" aria-label="Estado del documento">'+d.estados.map((e,i)=>'<span class="e3a-est '+(i<a?'paso':i===a?'ahora':'')+'">'+e+'</span>').join('<span class="e3a-sep">›</span>')+'</div>';
+  }
+  function cuerpo(id,k){
+    const d=DOCS[id];let datos='',lineas='',tot='',metodo='';
+    if(id==='PV'){
+      const ent=k>=7?10:k>=3?7:0,fac=k>=8?10:k>=4?7:0;
+      const se=ent===0?'Sin entregar':ent<10?'Parcial':'Entregado',sf=fac===0?'Sin facturar':fac<10?'Parcial':'Facturado';
+      datos=dato('Cliente','Benjamín Escalante')+dato('Fecha','14-10-2026')+dato('Vendedor','Lorena Mora')+dato('Canal','Tienda')+dato('Facturación','Por lo entregado')+dato('Entrega · Factura',se+' · '+sf);
+      lineas='<tr><td>Silla Roble (MUE-001)</td><td>10</td><td>'+ent+'</td><td>'+fac+'</td><td>'+f2(85)+'</td><td>'+f2(850)+'</td></tr>';
+      return {datos,cab:['Producto','Pedida','Entregada','Facturada','Precio','Subtotal'],lineas,tot:[['Base',850],['IVA 15 %',127.5],['Total',977.5]]};
+    }
+    if(id==='ENT1'||id==='ENT2'){
+      const e1=id==='ENT1',ped=e1?10:3,est=d.est(k);
+      const res=e1?(est>=3?0:7):(est===2?3:0),hec=e1?(est>=3?7:0):(est>=3?3:0);
+      datos=dato('Origen','WH/Stock')+dato('Destino','Clientes')+dato('Documento de origen','PV/2026/0477')+dato('Fecha',e1?'14-10-2026':'hecha el 19-10-2026')+(e1?'':dato('Es el pendiente de','ENT/2026/0476'))+dato('Tercero','Benjamín Escalante');
+      lineas='<tr><td>Silla Roble (MUE-001)</td><td>'+ped+'</td><td>'+res+'</td><td>'+hec+'</td></tr>';
+      return {datos,cab:['Producto','Pedida','Reservada','Hecha'],lineas,tot:null};
+    }
+    if(id==='FAC1'||id==='FAC2'){
+      const u=id==='FAC1'?7:3,b=u*85,i=Math.round(b*15)/100;
+      datos=dato('Cliente','Benjamín Escalante')+dato('Fecha',id==='FAC1'?'14-10-2026':'19-10-2026')+dato('Origen','PV/2026/0477')+dato('Factura electrónica','aceptada')+dato('Analítica','Tienda')+dato('Vencimiento','contado');
+      lineas='<tr><td>Silla Roble (MUE-001)</td><td>'+u+'</td><td>'+f2(85)+'</td><td>'+f2(b)+'</td></tr>';
+      return {datos,cab:['Producto','Cantidad','Precio','Subtotal'],lineas,tot:[['Base',b],['IVA 15 %',i],['Total',b+i]]};
+    }
+    const p1=id==='PAG1';
+    datos=dato('Tipo','Cobro')+dato('Cliente','Benjamín Escalante')+dato('Fecha',p1?'14-10-2026':'19-10-2026')+dato('Aplicado a',p1?'FAC/2026/0478':'FAC/2026/0496')+dato('Diario','Caja y bancos');
+    lineas='<tr><td>'+(p1?'FAC/2026/0478':'FAC/2026/0496')+'</td><td>'+f2(p1?684.25:293.25)+'</td></tr>';
+    return {datos,cab:['Factura que paga','Monto'],lineas,tot:[['Total cobrado',p1?684.25:293.25]]};
+  }
+  function pintarDoc(){
+    const box=q('#e3a-doc');
+    if(!k){box.innerHTML='<div class="e3a-vacio">Todavía no existe ningún documento. Benjamín Escalante acaba de entrar a la tienda y pide 10 sillas. Pulsa «Paso siguiente».</div>';return;}
+    const d=DOCS[sel],c=cuerpo(sel,k);
+    const paso=PASOS[k-1];
+    box.innerHTML='<div class="e3a-cab"><b>'+d.num+'</b><span>'+d.tipo+'</span></div>'+barra(d,k)+
+      '<div class="e3a-datos">'+c.datos+'</div>'+
+      '<div class="e3a-sw"><table class="e3a-tbl"><thead><tr>'+c.cab.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+c.lineas+'</tbody></table></div>'+
+      (c.tot?'<div class="e3a-tot">'+c.tot.map((t,i)=>'<div class="'+(i===c.tot.length-1?'t':'')+'"><span>'+t[0]+'</span><span>'+f2(t[1])+'</span></div>').join('')+'</div>':'')+
+      (sel===paso.doc?'<div class="e3a-metodo">Lo hizo: <b>'+paso.met+'</b></div>':'');
+  }
+  function pintarAsiento(){
+    const box=q('#e3a-asi');
+    if(!k){box.innerHTML='<h4>Asiento</h4><div class="e3a-vacio">Sin documentos, sin asientos.</div>';return;}
+    const a=DOCS[sel].asi(k);
+    if(!a){box.innerHTML='<h4>Asiento</h4><div class="e3a-vacio">Este documento no deja asiento'+(sel==='PV'?': un pedido es una promesa, no mueve ni dinero ni mercadería.':sel==='ENT1'||sel==='ENT2'?' todavía: el asiento de costo nace cuando se entrega de verdad.':'.')+'</div>';return;}
+    let d=0,h=0;a.l.forEach(x=>{d+=x[1];h+=x[2];});
+    box.innerHTML='<h4>Asiento '+a.n+'</h4><div class="e3a-sw"><table class="e3a-tbl"><thead><tr><th>Cuenta</th><th>Debe</th><th>Haber</th></tr></thead><tbody>'+
+      a.l.map(x=>'<tr><td>'+x[0]+'</td><td>'+(x[1]?f2(x[1]):'')+'</td><td>'+(x[2]?f2(x[2]):'')+'</td></tr>').join('')+
+      '<tr><td><b>Suma</b></td><td><b>'+f2(d)+'</b></td><td><b>'+f2(h)+'</b></td></tr></tbody></table></div><div class="e3a-nota">Nadie lo escribió: lo dejó el documento al confirmarse.</div>';
+  }
+  function pintarAlm(){
+    // existencias de MUE-001 en WH/Stock según el paso
+    const fisico=k<2?7:k===2?7:k<6?0:k===6?10:7;
+    const enAlm=fisico,reserv=k===2?7:k===6?3:0,libres=enAlm-reserv;
+    const total=Math.max(enAlm,1);
+    q('#e3a-alm').innerHTML='<h4>Almacén WH/Stock · Silla Roble</h4>'+
+      '<div class="e3a-dato"><span>En el estante</span><span>'+enAlm+'</span></div>'+
+      '<div class="e3a-dato"><span>Reservadas</span><span>'+reserv+'</span></div>'+
+      '<div class="e3a-dato"><span>Libres</span><span>'+libres+'</span></div>'+
+      '<div class="e3a-barrita" aria-hidden="true"><i class="res" style="width:'+(100*reserv/Math.max(10,enAlm))+'%"></i><i class="libre" style="width:'+(100*libres/Math.max(10,enAlm))+'%"></i></div>'+
+      '<div class="e3a-nota">Las existencias no se guardan: son la suma de los movimientos hechos. Reservar solo aparta; el movimiento ocurre al entregar.</div>';
+  }
+  function pintarCinta(){
+    const c=q('#e3a-cinta');c.textContent='';
+    let prev=false;
+    ORDEN.forEach(id=>{
+      const d=DOCS[id];if(!k||!d.existe(k))return;
+      if(prev){const s=document.createElement('span');s.className='e3a-flecha';s.textContent='›';c.appendChild(s);}
+      prev=true;
+      const b=document.createElement('button');b.type='button';b.className='e3a-chip'+(PASOS[k-1].doc===id?' nuevo':'');
+      b.setAttribute('aria-pressed',String(sel===id));
+      b.innerHTML=d.num+'<small>'+d.tipo+' · '+d.estados[d.est(k)].toLowerCase()+'</small>';
+      b.addEventListener('click',()=>{sel=id;pintar(true);});
+      c.appendChild(b);
+    });
+  }
+  function leer(){
+    const o=q('#e3a-out');
+    if(!k){o.innerHTML='<span><b>Una cotización por abrir.</b> Son nueve pasos, de la cotización al último cobro. En cada uno mira qué documento nace, qué asiento deja y cómo cambia el almacén.</span>';return;}
+    const p=PASOS[k-1];
+    o.innerHTML='<span><b>Paso '+k+' de '+N+' · '+p.tit+'.</b> '+p.txt+(k===N?' Fin del recorrido: pulsa «Reiniciar» o cualquier documento de la cinta para revisarlo.':'')+'</span>';
+  }
+  function pintar(manual){
+    if(!manual&&k)sel=PASOS[k-1].doc;
+    if(!k)sel='PV';
+    pintarCinta();pintarDoc();pintarAsiento();pintarAlm();leer();
+    q('#e3a-paso').disabled=k>=N;
+  }
+  function parar(){if(timer){clearInterval(timer);timer=null;}const b=q('#e3a-auto');b.textContent='Iniciar';b.setAttribute('aria-pressed','false');}
+  q('#e3a-paso').addEventListener('click',()=>{if(k<N){k++;pintar();}if(k>=N)parar();});
+  q('#e3a-auto').addEventListener('click',()=>{
+    if(timer){parar();return;}
+    if(k>=N)k=0;
+    const b=q('#e3a-auto');b.textContent='Pausa';b.setAttribute('aria-pressed','true');
+    k++;pintar();
+    timer=setInterval(()=>{if(k<N){k++;pintar();}if(k>=N)parar();},2600);
+  });
+  q('#e3a-reset').addEventListener('click',()=>{parar();k=0;pintar();});
+  pintar();
+})();
+</script>
+<script>
+(function(){
+  const R=document.querySelector('[id="03-lab-2"]');
+  const q=s=>R.querySelector(s);
+  function f2(n){const s=Math.abs(n).toFixed(2);const [e,d]=s.split('.');return (n<0?'-':'')+e.replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+d;}
+  const US=n=>'US$'+f2(n);
+  const PU=85,IVA=0.15,TOT=10;
+  const tot=n=>Math.round(n*PU*(1+IVA)*100)/100;
+  const fila=(a,b,c)=>'<div class="e3b-f '+(c||'')+'"><span>'+a+'</span><span>'+b+'</span></div>';
+  function pintar(){
+    const e=+q('#e3b-q').value,pol=q('#e3b-pol').value,pag=q('#e3b-pag').checked;
+    q('#e3b-qv').textContent=e+' de '+TOT;
+    const porEnt=TOT-e;
+    // Primera factura: lo que toca facturar según la política cuando el almacén entrega e
+    const f1=pol==='pedido'?TOT:e;
+    const facturaUna=f1>0;
+    const imp1=facturaUna?tot(f1):0;
+    const sinEntregar=Math.max(0,f1-e);                       // facturado y todavía no entregado
+    const porFact=TOT-f1;                                      // lo que aún no se facturó
+    // Cuadro 1: pedido y entrega
+    q('#e3b-c1').innerHTML='<h4>Entrega (almacén)</h4>'+
+      fila('Pedidas',TOT+' sillas')+fila('Entregadas',e+' sillas')+fila('Pendientes de entregar',porEnt+' sillas',porEnt?'mal':'bien')+
+      '<div class="e3b-bar" aria-label="Entregadas de las pedidas"><i class="ent" style="width:'+(e*10)+'%"></i></div>'+
+      (porEnt?'<div class="e3b-vacio">Nace una entrega pendiente por '+porEnt+' sillas; reserva sola cuando entra mercadería.</div>':'<div class="e3b-vacio">Entrega completa: no queda entrega pendiente.</div>');
+    // Cuadro 2: factura
+    let c2='<h4>Primera factura</h4>';
+    if(!facturaUna){c2+='<div class="e3b-vacio">Con 0 sillas entregadas y política «por lo entregado» no hay nada que facturar: el ERP responde «no hay nada que facturar según la política».</div>';}
+    else{
+      const base=f1*PU,iva=Math.round(base*IVA*100)/100;
+      c2+='<div class="e3b-fac">Factura de '+f1+' sillas</div>'+fila('Base',US(base))+fila('IVA 15 %',US(iva))+fila('Total',US(base+iva))+
+        fila('Facturado sin entregar',sinEntregar+' sillas',sinEntregar?'mal':'bien');
+      if(sinEntregar)c2+='<div class="e3b-vacio">El cliente debe '+US(tot(sinEntregar))+' por sillas que todavía no tiene.</div>';
+    }
+    q('#e3b-c2').innerHTML=c2;
+    // Cuadro 3: saldo
+    const cobrado=pag?imp1:0,saldo=imp1-cobrado;
+    const falta=tot(TOT)-imp1;
+    q('#e3b-c3').innerHTML='<h4>Saldo</h4>'+
+      fila('Total del pedido',US(tot(TOT)))+fila('Facturado hasta ahora',US(imp1))+fila('Por facturar',US(falta),falta?'mal':'bien')+
+      fila('Cobrado',US(cobrado))+fila('Saldo de la factura',US(saldo),saldo?'mal':'bien')+
+      '<div class="e3b-vacio">'+(porFact?'Quedan '+porFact+' sillas por facturar; con la política «'+(pol==='pedido'?'por lo pedido':'por lo entregado')+'» se facturan cuando se entreguen.':'Todo el pedido ya está facturado.')+'</div>';
+    // Lectura
+    let t;
+    if(pol==='pedido'){
+      t=sinEntregar?'<b>Por lo pedido: se factura todo al confirmar</b>, aunque solo se hayan entregado '+e+'. El cliente recibe una factura de '+US(imp1)+' y le faltan '+sinEntregar+' sillas: debe '+US(tot(sinEntregar))+' de mercadería que aún no tiene. Sirve para anticipos y proyectos, pero obliga a explicar la diferencia.':'<b>Por lo pedido con todo entregado:</b> factura y entrega coinciden. Con la política por lo pedido, ese es el único caso sin descuadre.';
+    }else{
+      t=e===0?'<b>Por lo entregado, sin nada entregado:</b> no hay factura todavía. Nadie debe por mercadería que no ha recibido, pero la venta no se ve en los ingresos hasta que se entregue.':
+        porEnt?'<b>Por lo entregado: factura de '+e+' sillas ('+US(imp1)+').</b> Las '+porEnt+' restantes ('+US(tot(porEnt))+' con IVA) se facturan cuando se entreguen. El cliente solo paga lo que tiene.':
+        '<b>Por lo entregado con todo entregado:</b> una sola factura por las 10 sillas.';
+    }
+    q('#e3b-out').innerHTML='<span>'+t+'</span>';
+  }
+  ['#e3b-q','#e3b-pol','#e3b-pag'].forEach(s=>q(s).addEventListener('input',pintar));
+  ['#e3b-pol','#e3b-pag'].forEach(s=>q(s).addEventListener('change',pintar));
+  pintar();
+})();
+</script>
+<script>
+(function(){
+  const R=document.querySelector('[id="03-lab-3"]');
+  const q=s=>R.querySelector(s);
+  const PED='PV/2026/0477';
+  const TRANS={borrador:['confirmado','bloqueado','cancelado'],bloqueado:['confirmado','cancelado'],confirmado:['cerrado','cancelado'],cerrado:[],cancelado:[]};
+  const NOM={borrador:'Borrador',bloqueado:'Bloqueado por crédito',confirmado:'Confirmado',cerrado:'Cerrado',cancelado:'Cancelado'};
+  const ACC=[['confirmar','Confirmar'],['aprobar','Aprobar crédito'],['entregar','Entregar'],['facturar','Facturar'],['cancelar','Cancelar']];
+  let s,log,n;
+  function nuevo(){s={e:'borrador',ent:0,fac:0};log=[];n=0;}
+  const TR=(v,e)=>'TransicionProhibida: no se puede '+v+' un pedido en '+NOM[e].toLowerCase();
+  function cerrarSiCompleto(){if(s.e==='confirmado'&&s.ent===10&&s.fac===10)s.e='cerrado';}
+  function intentar(a){
+    const usr=q('#e3c-usr').value,cre=q('#e3c-cre').checked,e=s.e;
+    let ok=false,msg='';
+    if(a==='confirmar'){
+      if(e==='bloqueado'){msg='TransicionProhibida: no se puede confirmar un pedido bloqueado por crédito: lo libera el jefe de ventas';}
+      else if(!TRANS[e].includes('confirmado')){msg=TR('confirmar',e);}
+      else if(e==='borrador'&&cre){s.e='bloqueado';ok=true;msg='El pedido pasó a «Bloqueado por crédito»: supera el límite del cliente. No nació ninguna entrega.';}
+      else{s.e='confirmado';ok=true;msg='Pedido confirmado: nació la entrega y el almacén reservó 7 de las 10 sillas.';}
+    }else if(a==='aprobar'){
+      if(usr!=='j'){msg='AccesoDenegado: solo el jefe de ventas puede aprobar un pedido bloqueado por crédito';}
+      else if(!TRANS[e].includes('confirmado')){msg=TR('aprobar',e);}
+      else{s.e='confirmado';ok=true;msg='La jefa de ventas liberó el pedido: pasa a «Confirmado» y nace la entrega.';}
+    }else if(a==='entregar'){
+      if(e!=='confirmado'){msg=TR('entregar',e).replace('TransicionProhibida: no se puede entregar un pedido','TransicionProhibida: no se puede entregar un pedido');}
+      else if(s.ent>=10){msg='ErrorERP: '+PED+': no hay entregas pendientes';}
+      else{const x=s.ent===0?7:3;s.ent+=x;ok=true;msg='Entregadas '+x+' sillas (van '+s.ent+' de 10).';cerrarSiCompleto();if(s.e==='cerrado')msg+=' Todo entregado y facturado: el pedido pasa solo a «Cerrado».';}
+    }else if(a==='facturar'){
+      if(e!=='confirmado'){msg=TR('facturar',e);}
+      else if(s.ent-s.fac<=0){msg='ErrorERP: '+PED+': no hay nada que facturar según la política «Por lo entregado»';}
+      else{const x=s.ent-s.fac;s.fac+=x;ok=true;msg='Factura por '+x+' sillas (van '+s.fac+' facturadas de 10).';cerrarSiCompleto();if(s.e==='cerrado')msg+=' Todo entregado y facturado: el pedido pasa solo a «Cerrado».';}
+    }else if(a==='cancelar'){
+      if(e==='confirmado'&&s.ent>0){msg='TransicionProhibida: no se puede cancelar un pedido con entregas hechas: se hace una devolución';}
+      else if(!TRANS[e].includes('cancelado')){msg=TR('cancelar',e);}
+      else{s.e='cancelado';ok=true;msg='Pedido cancelado y sus entregas abiertas también.';}
+    }
+    n++;log.unshift({n:n,a:a,ok:ok,msg:msg});
+    pintar(ok?'':'no');
+  }
+  function pintar(res){
+    q('#e3c-mapa').innerHTML=['borrador','bloqueado','confirmado','cerrado','cancelado'].map((k,i)=>{
+      const sep=i===0?'':'<span class="e3c-fl" aria-hidden="true">'+(i===3?'·':'→')+'</span>';
+      return sep+'<span class="e3c-st'+(s.e===k?' ahora':'')+(TRANS[k].length?'':' fin')+'">'+NOM[k]+'</span>';
+    }).join('');
+    q('#e3c-acc').innerHTML=ACC.map(a=>'<button type="button" data-a="'+a[0]+'">'+a[1]+'</button>').join('')+'<button type="button" id="e3c-reset">Reiniciar</button>';
+    q('#e3c-acc').querySelectorAll('button[data-a]').forEach(b=>b.addEventListener('click',()=>intentar(b.dataset.a)));
+    q('#e3c-reset').addEventListener('click',()=>{nuevo();pintar();});
+    const sale=TRANS[s.e].length?TRANS[s.e].map(x=>NOM[x]).join(', '):'ninguno: es un estado final';
+    q('#e3c-est').innerHTML='<h4>'+PED+'</h4>'+
+      '<div class="e3c-f"><span>Estado</span><span>'+NOM[s.e]+'</span></div>'+
+      '<div class="e3c-f"><span>Entregadas</span><span>'+s.ent+' de 10</span></div>'+
+      '<div class="e3c-f"><span>Facturadas</span><span>'+s.fac+' de 10</span></div>'+
+      '<div class="e3c-f"><span>Puede pasar a</span><span>'+sale+'</span></div>';
+    q('#e3c-reg').innerHTML=log.length?log.map(l=>'<div class="e3c-ev '+(l.ok?'ok':'no')+'"><b>#'+l.n+' '+(l.ok?'permitido':'rechazado')+' · '+l.a+'</b>'+(l.ok?' '+l.msg:'<code>'+l.msg+'</code>')+'</div>').join(''):'<div class="e3c-ev">Todavía no has intentado nada.</div>';
+    const u=log[0];
+    q('#e3c-out').innerHTML='<span>'+(u?(u.ok?'<b>Permitido.</b> '+u.msg:'<b>Rechazado, y el pedido no cambió.</b> El sistema no deja pasar por caminos que el negocio no tiene: la regla vive en el modelo, no en la pantalla, y vale igual por la API.'):'<b>Un pedido, cinco estados.</b> Pulsa los botones en un orden absurdo (facturar el borrador, cancelar lo entregado) y mira qué mensaje da el sistema. Marca el crédito pasado y confirma para ver el bloqueo; solo la jefa de ventas lo libera.')+'</span>';
+  }
+  nuevo();pintar();
+})();
+</script>
+</body>
+</html>

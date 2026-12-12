@@ -4,7 +4,7 @@ Qué es un ERP y cómo funciona por dentro: los datos maestros, los procesos de 
 
 **Ver en línea:** https://aaramirez.github.io/sistemas-erp/
 
-Este repositorio solo tiene el sitio generado. El curso está en preparación: la tabla de contenido ya está publicada para revisión.
+Este repositorio solo tiene el sitio generado. Curso completo: 16 capítulos con laboratorios interactivos, diagramas y prácticas. El código de ejemplo, `erp-ejemplo` (un ERP pequeño en Python con la historia de Muebles del Roble), se descarga en [erp-ejemplo.zip](https://aaramirez.github.io/sistemas-erp/erp-ejemplo.zip).
 
 | # | Capítulo |
 |---|---|

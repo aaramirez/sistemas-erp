@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Proyectos y servicios · ERP: el sistema que lleva la empresa · ERP: el sistema que lleva la empresa</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Qué es un ERP y cómo funciona por dentro: los datos maestros, los procesos de la venta al cobro, de la compra al pago, el inventario, la manufactura y la nómina, la contabilidad que nace sola de cada operación, la arquitectura de módulos, ORM y permisos, las integraciones, cómo se construye un módulo y cómo se elige, se implanta y se migra un ERP sin que fracase.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="proyectos-y-servicios">
+<header class="topbar"><a class="brand" href="index.html"><b>ERP</b>: el sistema que lleva la empresa</a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 07 DE 16</span><h1>Proyectos y servicios: tareas, horas y facturación por avance</h1><p class="lede">Cuando Muebles del Roble vende una cocina, el mueble sale del almacén, pero la instalación es trabajo de la cuadrilla de Wilmer durante semanas. Este capítulo muestra cómo el ERP lleva ese trabajo como un proyecto: las horas que se registran, los materiales que se gastan, lo presupuestado contra lo real y las tres maneras de convertir el avance en factura.</p></header>
+<section><div class="prose"><p>Los capítulos anteriores vendían cosas: sillas, mesas, tableros. Pero en Muebles del Roble hay un cliente, Facundo Peñaloza, que compró una cocina integral y además contrató su instalación a domicilio. El mueble es una caja que sale del almacén en una entrega. La instalación no: son semanas de trabajo de Wilmer Bustamante y su cuadrilla, con medidas, desmontaje de la cocina vieja, gabinetes y remates, y nadie sabe exactamente cuánto va a costar hasta que termina. Este capítulo cuenta cómo un <b>ERP</b> (<i>Enterprise Resource Planning</i>, planificación de recursos de la empresa) lleva ese tipo de venta con el módulo de <b>proyectos</b> (<i>projects</i>).</p><p>El caso es el proyecto <code>PRY/2026/0002</code> de la base del curso: contrato de 1.400,00 sin impuesto, 100 horas y 150,00 de materiales presupuestados, y un cierre con 113 horas y 161,50 de materiales. Lo acompaña el de <b>Constructora Altamira</b> (<code>PRY/2026/0001</code>), que encargó 12 cocinas y las paga por hitos. Si no sabes cómo se instala el proyecto del curso, el <a href="https://aaramirez.github.io/sistemas-erp/01-de-las-hojas-al-sistema-unico.html" target="_blank" rel="noopener">capítulo 1</a> lo explica.</p></div></section>
+<section><h2>Vender horas y no cajas: en qué se parece y en qué no un proyecto a un pedido</h2><div class="analogia"><b>Imagínalo así</b><p>Piensa en la diferencia entre comprar una silla en una tienda y contratar a un plomero. La silla tiene precio de etiqueta, está en un estante y sabes lo que costó cuando la compraste. Al plomero lo llamas, trabaja unas horas, usa tubos y llaves que no sabías que iba a necesitar, y la cuenta se arma al final con lo que de verdad hizo. En el segundo caso el producto es el tiempo de una persona, y el costo se descubre mientras pasa.</p></div><div class="prose"><p>Un <b>pedido de venta</b> (<i>sales order</i>) y un proyecto comparten lo esencial: los dos terminan en una factura y en un asiento, y los dos tienen un cliente y un estado. La diferencia está en <b>de dónde sale el costo</b>. En un pedido, el costo ya existe antes de vender: las sillas están en el almacén y cada una vale 55,70 por el costeo estándar (el <a href="https://aaramirez.github.io/sistemas-erp/05-inventario-y-almacenes.html" target="_blank" rel="noopener">capítulo 5</a> lo explica). En un proyecto, el costo es el tiempo de la gente y los materiales que se van gastando, y crece cada día hasta que se cierra.</p></div><figure class="fig fig-comparacion" id="07-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 330" style="min-width:760px" role="img" aria-label="Una comparación de dos columnas, el pedido de venta y el proyecto, en cuatro filas. Qué se vende: el pedido vende cosas, 10 sillas a 85 dólares; el proyecto vende trabajo, instalar una cocina por 1.400. De dónde sale el costo: en el pedido, del inventario, 55,70 por silla; en el proyecto, del tiempo de la cuadrilla (113 horas) y de los materiales (161,50). Cuándo se conoce el costo: en el pedido, al entregar, porque ya estaba en el estante; en el proyecto, mientras se trabaja, y crece con cada parte de horas. Qué dispara la factura: en el pedido, lo entregado o lo pedido según la política; en el proyecto, el avance, un hito o las horas, según el contrato.">
+  <defs><marker id="g071-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g071-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker><marker id="g071-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker><marker id="g071-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker></defs>
+  <rect x="205" y="14" width="335" height="48" rx="10" class="c-red"/>
+  <text x="372.5" y="43" text-anchor="middle" class="t t-b">PEDIDO DE VENTA: se venden cosas</text>
+  <rect x="560" y="14" width="320" height="48" rx="10" class="c-apl"/>
+  <text x="720.0" y="43" text-anchor="middle" class="t t-b">PROYECTO: se vende trabajo</text>
+  <rect x="14" y="76" width="180" height="58" rx="10" class="caja"/>
+  <text x="104" y="110" text-anchor="middle" class="t t-b">Qué se vende</text>
+  <rect x="205" y="76" width="335" height="58" rx="10" class="caja"/>
+  <text x="222" y="100" class="t">10 sillas a US$85,00 cada una</text>
+  <text x="222" y="119" class="t t-s t-m">(pedido PV/2026/0477)</text>
+  <rect x="560" y="76" width="320" height="58" rx="10" class="caja"/>
+  <text x="576" y="100" class="t">Instalar una cocina por 1.400,00</text>
+  <text x="576" y="119" class="t t-s t-m">(proyecto PRY/2026/0002)</text>
+  <rect x="14" y="138" width="180" height="58" rx="10" class="caja"/>
+  <text x="104" y="166" text-anchor="middle" class="t t-b">De dónde sale</text>
+  <text x="104" y="184" text-anchor="middle" class="t t-b">el costo</text>
+  <rect x="205" y="138" width="335" height="58" rx="10" class="caja"/>
+  <text x="222" y="162" class="t">Del inventario: 55,70 por silla</text>
+  <text x="222" y="181" class="t t-s t-m">(costo estándar de la categoría)</text>
+  <rect x="560" y="138" width="320" height="58" rx="10" class="caja"/>
+  <text x="576" y="162" class="t">Del tiempo de la cuadrilla (113 h)</text>
+  <text x="576" y="181" class="t t-s t-m">y de los materiales (161,50)</text>
+  <rect x="14" y="200" width="180" height="58" rx="10" class="caja"/>
+  <text x="104" y="228" text-anchor="middle" class="t t-b">Cuándo se conoce</text>
+  <text x="104" y="246" text-anchor="middle" class="t t-b">el costo</text>
+  <rect x="205" y="200" width="335" height="58" rx="10" class="caja"/>
+  <text x="222" y="224" class="t">Al entregar: ya estaba en el estante</text>
+  <text x="222" y="243" class="t t-s t-m">y tenía su valor</text>
+  <rect x="560" y="200" width="320" height="58" rx="10" class="caja"/>
+  <text x="576" y="224" class="t">Mientras se trabaja: crece con</text>
+  <text x="576" y="243" class="t t-s t-m">cada parte de horas</text>
+  <rect x="14" y="262" width="180" height="58" rx="10" class="caja"/>
+  <text x="104" y="290" text-anchor="middle" class="t t-b">Qué dispara</text>
+  <text x="104" y="308" text-anchor="middle" class="t t-b">la factura</text>
+  <rect x="205" y="262" width="335" height="58" rx="10" class="caja"/>
+  <text x="222" y="286" class="t">Lo entregado o lo pedido,</text>
+  <text x="222" y="305" class="t t-s t-m">según la política de facturación</text>
+  <rect x="560" y="262" width="320" height="58" rx="10" class="caja"/>
+  <text x="576" y="286" class="t">El avance, un hito o las horas,</text>
+  <text x="576" y="305" class="t t-s t-m">según el contrato</text>
+</svg></div><figcaption><b>Cosas contra trabajo.</b> Dos columnas, el pedido de venta y el proyecto, comparadas en cuatro filas. Qué se vende: 10 sillas a 85,00 contra instalar una cocina por 1.400,00. De dónde sale el costo: del inventario (55,70 por silla) contra el tiempo de la cuadrilla y los materiales. Cuándo se conoce el costo: al entregar, porque ya estaba en el estante, contra mientras se trabaja. Qué dispara la factura: lo entregado o lo pedido contra el avance, un hito o las horas.</figcaption></figure><div class="prose"><p>En la práctica los dos conviven: Facundo compró la cocina con un pedido (<code>PV/2026/0468</code>, 1.250,00 sin impuesto) y la instalación con un proyecto (<code>PRY/2026/0002</code>, 1.400,00). Son dos documentos enlazados, porque el proyecto guarda su <code>pedido_id</code>. Y hay un caso intermedio, el de Constructora Altamira: el pedido <code>PV/2026/0369</code> vende 12 cocinas por 15.000,00 sin impuesto con política de facturación «por hitos», y es el <b>proyecto</b> el que decide cuándo se factura cada parte.</p><p><i>En otra empresa pasa lo mismo:</i> una consultora vende horas de analistas; una constructora, obras por etapas; una clínica, tratamientos de varias sesiones; un operador de internet, la instalación de un cliente corporativo. Todos usan el mismo patrón: un proyecto con tareas, horas registradas y facturas que salen del avance.</p></div></section>
+<section><h2>Proyecto, tareas, etapas y partes de horas</h2><div class="prose"><p><i>Esta sección tiene código; si no programas, lee el primer párrafo y la tabla, y salta al laboratorio.</i> En <code>erp-ejemplo</code>, el módulo <code>proyectos</code> depende de <code>ventas</code> (para el pedido y la factura) y de <code>nomina</code> (para saber cuánto cuesta cada hora de cada persona). Su modelo es pequeño y se parece al de cualquier ERP:</p></div><figure class="fig fig-esquema" id="07-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 360" style="min-width:760px" role="img" aria-label="El modelo de datos de un proyecto. En el centro, proyectos.proyecto, con número, cliente, modo de facturación, monto del contrato y presupuestos. Arriba, el pedido de venta relacionado, opcional. A la izquierda, sus tareas, con horas previstas, peso y etapa, y sus hitos, con porcentaje, monto y estado. A la derecha, los partes de horas, con empleado, horas y costo por hora, y los materiales, con producto, cantidad y costo, cada uno ligado a un traslado de inventario. Abajo, las facturas del proyecto, que son facturas de contabilidad con el campo proyecto.">
+  <defs><marker id="g072-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g072-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker><marker id="g072-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker><marker id="g072-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker></defs>
+  <rect x="325" y="100" width="250" height="118" rx="10" class="c-apl"/>
+  <text x="337" y="122" class="t t-b">proyectos.proyecto</text>
+  <text x="337" y="143" class="t t-s">PRY/2026/0002</text>
+  <text x="337" y="160" class="t t-s">modo: hitos, avance u horas</text>
+  <text x="337" y="177" class="t t-s">monto_contrato, tarifa_hora</text>
+  <text x="337" y="194" class="t t-s">presupuesto_horas / materiales</text>
+  <rect x="325" y="8" width="250" height="56" rx="10" class="caja"/>
+  <text x="337" y="30" class="t t-b">ventas.pedido (opcional)</text>
+  <text x="337" y="49" class="t t-s t-m">el pedido de la cocina misma</text>
+  <line x1="450" y1="64" x2="450" y2="98" class="ln ln-d" style="stroke-width:1.6" marker-end="url(#g072-m)"/>
+  <rect x="18" y="18" width="245" height="100" rx="10" class="c-red"/>
+  <text x="30" y="40" class="t t-b">proyectos.tarea</text>
+  <text x="30" y="61" class="t t-s">nombre, horas_previstas</text>
+  <text x="30" y="78" class="t t-s">peso en el avance</text>
+  <text x="30" y="95" class="t t-s">etapa: por hacer, en curso, hecha</text>
+  <rect x="18" y="150" width="245" height="100" rx="10" class="c-enl"/>
+  <text x="30" y="172" class="t t-b">proyectos.hito</text>
+  <text x="30" y="193" class="t t-s">nombre, porcentaje, monto</text>
+  <text x="30" y="210" class="t t-s">estado: pendiente, cumplido,</text>
+  <text x="30" y="227" class="t t-s">facturado</text>
+  <rect x="637" y="18" width="245" height="100" rx="10" class="c-fis"/>
+  <text x="649" y="40" class="t t-b">proyectos.parte (de horas)</text>
+  <text x="649" y="61" class="t t-s">empleado, fecha, horas</text>
+  <text x="649" y="78" class="t t-s">costo_hora (sale del empleado)</text>
+  <text x="649" y="95" class="t t-s">facturado: sí o no</text>
+  <rect x="637" y="150" width="245" height="100" rx="10" class="c-tra"/>
+  <text x="649" y="172" class="t t-b">proyectos.material</text>
+  <text x="649" y="193" class="t t-s">producto, cantidad, costo</text>
+  <text x="649" y="210" class="t t-s">traslado de inventario (CPY/…)</text>
+  <text x="649" y="227" class="t t-s">sale del almacén al proyecto</text>
+  <rect x="300" y="270" width="300" height="72" rx="10" class="d-sis"/>
+  <text x="312" y="292" class="t t-b">contabilidad.factura</text>
+  <text x="312" y="313" class="t t-s">con proyecto_id: avance, hito u horas</text>
+  <text x="312" y="330" class="t t-s">cada una deja su asiento</text>
+  <line x1="263" y1="68" x2="323" y2="128" class="ln" style="stroke-width:1.8" marker-end="url(#g072-m)"/>
+  <line x1="263" y1="200" x2="323" y2="190" class="ln" style="stroke-width:1.8" marker-end="url(#g072-m)"/>
+  <line x1="637" y1="68" x2="577" y2="128" class="ln" style="stroke-width:1.8" marker-end="url(#g072-m)"/>
+  <line x1="637" y1="200" x2="577" y2="190" class="ln" style="stroke-width:1.8" marker-end="url(#g072-m)"/>
+  <line x1="450" y1="218" x2="450" y2="268" class="ln" style="stroke-width:1.8" marker-end="url(#g072-m)"/>
+  <text x="160" y="134" text-anchor="middle" class="t t-s t-m">1 proyecto, muchas tareas</text>
+  <text x="160" y="268" text-anchor="middle" class="t t-s t-m">y hitos de cobro</text>
+  <text x="740" y="134" text-anchor="middle" class="t t-s t-m">muchas horas y materiales</text>
+  <text x="740" y="268" text-anchor="middle" class="t t-s t-m">imputados a un proyecto</text>
+  <text x="462" y="250" class="t t-s t-m">se factura</text>
+</svg></div><figcaption><b>El modelo de datos de un proyecto.</b> En el centro, <code>proyectos.proyecto</code>, con número, cliente, modo de facturación, monto del contrato y presupuestos. Arriba, el pedido de venta relacionado, opcional. A la izquierda, sus tareas (con horas previstas, peso y etapa) y sus hitos (con porcentaje, monto y estado). A la derecha, los partes de horas (empleado, horas y costo por hora) y los materiales (producto, cantidad, costo y el traslado de inventario del que salieron). Abajo, las facturas del proyecto, que son facturas de contabilidad con el campo <code>proyecto_id</code>.</figcaption></figure><div class="prose"><ul><li><b>Proyecto</b> (<i>project</i>): el contrato. Guarda al cliente, el monto, el presupuesto de horas y de materiales y el <b>modo de facturación</b>. Su <b>máquina de estados</b> (<i>state machine</i>: la lista de estados y de pasos permitidos entre ellos) es corta: planificado, en curso, terminado o cancelado.</li><li><b>Tarea</b> (<i>task</i>): un pedazo de trabajo con sus horas previstas, su <b>peso</b> en el avance y su etapa (por hacer, en curso, hecha). Las tareas de Facundo son cuatro: medidas y diseño (12 horas), desmontaje de la cocina vieja (16), instalación de gabinetes (40, con peso 3) y conexiones y remates (32, con peso 2).</li><li><b>Parte de horas</b> (<i>timesheet</i>): quién trabajó, cuántas horas, qué día y en qué tarea. Es el documento más repetido del módulo: el proyecto de Facundo tiene 16.</li><li><b>Hito</b> (<i>milestone</i>): un punto del contrato al que se le asigna un porcentaje del precio y que se factura cuando se cumple. Más abajo se ve cómo se usa.</li></ul><p>Lo interesante del parte de horas es el <b>costo de la hora</b>. No lo escribe quien registra: sale del empleado. En <code>modulos/nomina/modelos.py</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">def costo_hora(self):</span>
+<span class="ln">    """Salario, aporte patronal y provisión por hora: sirve para imputar horas a proyectos."""</span>
+<span class="ln">    return round(self.salario / HORAS_MES * 1.1617, 2)      # HORAS_MES = 240 (inventado); 1,1617 = 1 + 12 % + 4,17 %</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Así, una hora de Wilmer (salario de 1.350,00) cuesta 6,53 y una de un instalador de la cuadrilla (880,00), 4,26. Cuando el parte se crea, copia ese costo y lo congela: si el salario sube el mes que viene, las horas ya registradas no cambian. Esa copia es una regla general de los ERP para todo lo que se imputa: el valor se fija en el momento, no se recalcula.</p><p>Tres detalles que conviene saber antes del laboratorio. Primero, <b>las horas no dejan asiento contable</b>: el gasto de personal ya está en la nómina (<a href="https://aaramirez.github.io/sistemas-erp/08-recursos-humanos-y-nomina.html" target="_blank" rel="noopener">capítulo 8</a>); el parte solo reparte ese costo entre proyectos, para saber cuánto cuesta cada uno. Segundo, <b>los materiales sí dejan asiento</b>: se sacan del almacén hacia una ubicación virtual «Proyectos» (un traslado de inventario, <code>CPY/2026/0016</code> por ejemplo) y su costo va a la cuenta <code>5410 Costo de proyectos</code> contra <code>1405 Inventario de materias primas</code>. Tercero, los derechos son por grupo: Wilmer, del grupo <code>proyectos</code>, puede crear proyectos y partes; contabilidad y los jefes de ventas y del almacén los ven sin modificarlos. Y las tareas, los partes de horas, los materiales y los hitos siguen la empresa del proyecto mediante reglas por registro: quien no ve el proyecto no ve nada de lo que cuelga de él (el <a href="https://aaramirez.github.io/sistemas-erp/11-arquitectura-de-un-erp.html" target="_blank" rel="noopener">capítulo 11</a> lo explica).</p></div></section>
+<section><h2>Presupuesto contra real: horas, materiales y gastos imputados al proyecto</h2><div class="prose"><p>Un <b>presupuesto</b> (<i>budget</i>) es una promesa que se hace antes de empezar: «esta cocina nos va a llevar 100 horas y 150,00 de materiales». Lo real es lo que los partes y los traslados van sumando. El ERP los compara en todo momento, y esa comparación es la razón de ser del módulo.</p></div><div class="lab" id="07-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>La instalación de una cocina</h3></div><p class="hint">Recorre día por día el proyecto de la cocina de Facundo Peñaloza, con sus 16 partes de horas, sus seis salidas de material (en dos tandas, el 20 de octubre y el 3 de noviembre) y sus tres facturas. En cada día mira el avance por tareas contra el avance facturado, las horas y los materiales contra el presupuesto, el costo real y el margen. Mueve el contrato para ver qué precio habría dado un margen distinto.</p><style>
+[id="07-lab-1"] .e71-doc{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+[id="07-lab-1"] .e71-cab{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--paper)}
+[id="07-lab-1"] .e71-tipo{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="07-lab-1"] .e71-num{font:700 1.05rem var(--f-mono);color:var(--ink)}
+[id="07-lab-1"] .e71-est{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+[id="07-lab-1"] .e71-est span{font:600 .72rem var(--f-display);padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+[id="07-lab-1"] .e71-est span.on{background:var(--accent);border-color:var(--accent);color:var(--card)}
+[id="07-lab-1"] .e71-est span.pas{border-color:var(--good);color:var(--good)}
+[id="07-lab-1"] .e71-cuerpo{display:grid;gap:10px;padding:10px 12px}
+[id="07-lab-1"] .e71-datos{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px 14px}
+[id="07-lab-1"] .e71-datos div{display:grid;gap:1px;min-width:0}
+[id="07-lab-1"] .e71-datos small{color:var(--muted);font:600 .68rem var(--f-display);letter-spacing:.06em;text-transform:uppercase}
+[id="07-lab-1"] .e71-datos b{font:600 .86rem var(--f-display);overflow-wrap:anywhere}
+[id="07-lab-1"] .e71-tw{overflow-x:auto}
+[id="07-lab-1"] table.e71-t{width:100%;border-collapse:collapse;font:500 .8rem var(--f-display)}
+[id="07-lab-1"] .e71-t th{text-align:left;color:var(--muted);font:700 .68rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid var(--line);padding:3px 6px}
+[id="07-lab-1"] .e71-t td{padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+[id="07-lab-1"] .e71-t td.n,[id="07-lab-1"] .e71-t th.n{text-align:right;font-family:var(--f-mono);white-space:nowrap}
+[id="07-lab-1"] .e71-asi{border:1px dashed var(--accent);border-radius:10px;background:var(--accent-soft);padding:8px 10px;display:grid;gap:4px}
+[id="07-lab-1"] .e71-asi h4,[id="07-lab-1"] h4.e71-h{margin:0;font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="07-lab-1"] .e71-asi .reg{color:var(--muted);font-size:.74rem}
+[id="07-lab-1"] .e71-vacio{color:var(--muted);font:italic .82rem var(--f-display)}
+[id="07-lab-1"] .e71-err{color:var(--warm);font-weight:700}
+[id="07-lab-1"] .e71-ok{color:var(--good);font-weight:700}
+[id="07-lab-1"] button[aria-pressed="true"]{outline:2px solid var(--accent)}
+
+[id="07-lab-1"] .e71-bar{height:14px;border-radius:4px;background:var(--paper);border:1px solid var(--line);position:relative;overflow:visible}
+[id="07-lab-1"] .e71-bar i{display:block;height:100%;background:var(--good);border-radius:3px;transition:width .25s}
+[id="07-lab-1"] .e71-bar i.pasa{background:var(--warm)}
+[id="07-lab-1"] .e71-bar b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+[id="07-lab-1"] .e71-med{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;gap:4px 10px;align-items:center;font:500 .8rem var(--f-display)}
+[id="07-lab-1"] .e71-med span:last-child{font-family:var(--f-mono);text-align:right}
+[id="07-lab-1"] .e71-log{list-style:none;margin:0;padding:0;display:grid;gap:2px;font:500 .78rem var(--f-display);max-height:150px;overflow-y:auto}
+[id="07-lab-1"] .e71-log li{border-left:3px solid var(--line);padding-left:8px}
+[id="07-lab-1"] .e71-log li.nuevo{border-color:var(--accent);background:var(--accent-soft)}
+[id="07-lab-1"] .e71-par{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px}
+@media (max-width:700px){[id="07-lab-1"] .e71-par{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="btns">
+  <button class="primary" id="e71-paso" type="button">Siguiente día</button>
+  <button id="e71-auto" type="button" aria-pressed="false">Iniciar</button>
+  <button id="e71-reset" type="button">Reiniciar</button>
+</div>
+<div class="ctls">
+  <label class="ctl">Día del proyecto <output id="e71-ov"></output><input id="e71-dia" type="range" min="0" max="14" step="1" value="0"></label>
+  <label class="ctl">Contrato (sin impuesto) <output id="e71-oc"></output><input id="e71-con" type="range" min="1000" max="2000" step="50" value="1400"></label>
+</div>
+<div class="e71-doc">
+  <div class="e71-cab"><span class="e71-tipo">Proyecto</span><span class="e71-num">PRY/2026/0002</span><span>Cocina integral de Facundo Peñaloza</span><div class="e71-est" id="e71-est"></div></div>
+  <div class="e71-cuerpo">
+    <div class="e71-datos" id="e71-datos"></div>
+    <div class="e71-par">
+      <div style="display:grid;gap:10px;align-content:start">
+        <h4 class="e71-h">Tareas: horas previstas contra reales</h4>
+        <div class="e71-tw"><table class="e71-t" id="e71-tab"></table></div>
+        <h4 class="e71-h">Presupuesto contra real</h4>
+        <div id="e71-med" style="display:grid;gap:8px"></div>
+      </div>
+      <div style="display:grid;gap:10px;align-content:start">
+        <h4 class="e71-h">Lo que pasó cada día</h4>
+        <ul class="e71-log" id="e71-log"></ul>
+        <div class="e71-asi" id="e71-asi" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="readout texto" aria-live="polite" id="e71-out"></div>
+<p class="hint">Son las 16 partes de horas, las seis salidas de material (en dos tandas, el 20-10 y el 3-11) y las tres facturas por avance del proyecto <b>PRY/2026/0002</b> de la base del curso (corte del 30-11-2026). Lo único que cambia aquí es el contrato: el deslizador reescribe el monto del contrato (el real es 1.400,00) para que veas cómo se mueve el margen. El costo por hora de cada persona sale de su salario (Wilmer 6,53; los tres miembros de la cuadrilla que acompañan, entre 4,16 y 4,26). Las fechas son de 2026 (día-mes).</p></div><div class="prose"><p>Al final del proyecto de Facundo, los números son estos:</p><div class="tbl"><table><thead><tr><th>Concepto</th><th>Presupuesto</th><th>Real</th><th>Desvío</th></tr></thead><tbody><tr><td>Horas</td><td>100</td><td>113</td><td>+13 %</td></tr><tr><td>Materiales (USD)</td><td>150,00</td><td>161,50</td><td>+7,7 %</td></tr><tr><td>Costo de las horas (USD)</td><td></td><td>572,35</td><td></td></tr><tr><td>Costo real (horas + materiales, USD)</td><td></td><td>733,85</td><td></td></tr><tr><td>Facturado sin impuesto (USD)</td><td>1.400,00</td><td>1.400,00</td><td></td></tr><tr><td>Margen (USD)</td><td></td><td>666,15</td><td>47,6 % de lo facturado</td></tr></tbody></table></div></div><figure class="fig fig-comparacion" id="07-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 380" style="min-width:760px" role="img" aria-label="Presupuesto contra real de la cocina de Facundo Peñaloza. A la izquierda, horas por tarea, previsto contra real: levantamiento de medidas 12 contra 12, desmontaje de la cocina vieja 16 contra 24, instalación de gabinetes 40 contra 47, conexiones y remates 32 contra 30. A la derecha, los totales: horas 100 contra 113, un desvío de 13 por ciento; materiales 150,00 contra 161,50, un desvío de 7,7 por ciento; y el costo real de 733,85 contra los 1.400,00 facturados, con un margen de 666,15.">
+  <defs><marker id="g073-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g073-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker><marker id="g073-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker><marker id="g073-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker></defs>
+  <text x="18" y="24" class="t t-xs t-b t-m">HORAS POR TAREA: PREVISTO CONTRA REAL</text>
+  <text x="18" y="58" class="t t-s t-b">Medidas y diseño</text>
+  <rect x="190" y="44" width="72.0" height="16" rx="3" class="caja" style="fill:var(--paper)"/>
+  <text x="268.0" y="56" class="t t-s t-m">previsto 12 h</text>
+  <rect x="190" y="64" width="72.0" height="16" rx="3" class="c-enl"/>
+  <text x="268.0" y="76" class="t t-s t-b">real 12 h</text>
+  <text x="18" y="116" class="t t-s t-b">Desmontaje cocina vieja</text>
+  <rect x="190" y="102" width="96.0" height="16" rx="3" class="caja" style="fill:var(--paper)"/>
+  <text x="292.0" y="114" class="t t-s t-m">previsto 16 h</text>
+  <rect x="190" y="122" width="144.0" height="16" rx="3" class="c-fis"/>
+  <text x="340.0" y="134" class="t t-s t-b">real 24 h (+8)</text>
+  <text x="18" y="174" class="t t-s t-b">Instalación de gabinetes</text>
+  <rect x="190" y="160" width="240.0" height="16" rx="3" class="caja" style="fill:var(--paper)"/>
+  <text x="436.0" y="172" class="t t-s t-m">previsto 40 h</text>
+  <rect x="190" y="180" width="282.0" height="16" rx="3" class="c-fis"/>
+  <text x="478.0" y="192" class="t t-s t-b">real 47 h (+7)</text>
+  <text x="18" y="232" class="t t-s t-b">Conexiones y remates</text>
+  <rect x="190" y="218" width="192.0" height="16" rx="3" class="caja" style="fill:var(--paper)"/>
+  <text x="388.0" y="230" class="t t-s t-m">previsto 32 h</text>
+  <rect x="190" y="238" width="180.0" height="16" rx="3" class="c-enl"/>
+  <text x="376.0" y="250" class="t t-s t-b">real 30 h (-2)</text>
+  <line x1="190" y1="40" x2="190" y2="276" class="ln"/>
+  <text x="18" y="300" class="t t-s t-m">Naranja: pasó de lo previsto. Verde: dentro de lo previsto.</text>
+  <text x="18" y="318" class="t t-s t-m">El desvío de horas vino del desmontaje (+8) y de los gabinetes (+7);</text>
+  <text x="18" y="334" class="t t-s t-m">las conexiones ahorraron 2.</text>
+  <rect x="560" y="14" width="326" height="352" rx="10" class="caja"/>
+  <text x="576" y="38" class="t t-xs t-b t-m">TOTALES DEL PROYECTO</text>
+  <text x="576" y="66" class="t t-s t-b">Horas</text>
+  <rect x="576" y="74" width="120.0" height="14" rx="3" class="caja" style="fill:var(--paper)"/>
+  <rect x="576" y="92" width="135.6" height="14" rx="3" class="c-fis"/>
+  <text x="576" y="124" class="t t-s">100 previstas, 113 reales: +13 %</text>
+  <text x="576" y="160" class="t t-s t-b">Materiales (USD)</text>
+  <rect x="576" y="168" width="120.0" height="14" rx="3" class="caja" style="fill:var(--paper)"/>
+  <rect x="576" y="186" width="129.24" height="14" rx="3" class="c-fis"/>
+  <text x="576" y="218" class="t t-s">150,00 previstos, 161,50 reales: +7,7 %</text>
+  <text x="576" y="254" class="t t-s t-b">Dinero (USD, sin impuesto)</text>
+  <rect x="576" y="262" width="152.01178571428574" height="14" rx="3" class="c-fis"/>
+  <text x="734.0117857142857" y="273" class="t t-s">costo 733,85</text>
+  <rect x="576" y="280" width="290" height="14" rx="3" class="c-enl"/>
+  <text x="576" y="314" class="t t-s t-m">facturado 1.400,00 (la barra completa)</text>
+  <text x="576" y="336" class="t t-b">Margen: 1.400,00 - 733,85 = 666,15</text>
+  <text x="576" y="354" class="t t-s t-m">(47,6 % de lo facturado)</text>
+</svg></div><figcaption><b>Presupuesto contra real de la cocina de Facundo.</b> A la izquierda, horas por tarea, previsto contra real: medidas y diseño 12 contra 12, desmontaje 16 contra 24, gabinetes 40 contra 47, conexiones 32 contra 30. A la derecha, los totales: 100 horas previstas contra 113 reales (+13 %), materiales de 150,00 contra 161,50 (+7,7 %), y el costo real de 733,85 contra los 1.400,00 facturados, con margen de 666,15.</figcaption></figure><div class="prose"><p>La tabla por tarea cuenta algo que el total esconde: el desvío no fue parejo. El desmontaje de la cocina vieja llevó 8 horas más de lo previsto y los gabinetes, 7; las conexiones ahorraron 2. Un proyecto que se pasa de horas casi nunca se pasa en todas las tareas, y el ERP deja ver cuál fue, para que la próxima cotización de un desmontaje sea más realista.</p><p>Hay un efecto que el laboratorio muestra con claridad: <b>el avance por tareas y el avance facturado no son lo mismo</b>. Con los pesos de Facundo (1, 1, 3 y 2, suman 7), terminar la primera tarea es el 14,3 % del avance; sin embargo, el 16 de octubre se facturó el 30 %. No es un descuido: es el primer cobro pactado en el contrato (30, 70 y 100 %), y va por delante del trabajo hecho. El 70 % del 5 de noviembre, en cambio, casi coincide con el avance por tareas: 5 de 7 por peso son el 71,4 %. El módulo no obliga a que los dos avances coincidan: quien factura decide el porcentaje, y por eso el contrato debe decir en qué punto se cobra cada parte. Cuando el cobro pactado va muy por delante del trabajo, se está facturando por adelantado algo que todavía no se ha hecho, y hay que poder justificarlo.</p><p><i>Esta sección tiene código; si no programas, salta a la tabla siguiente.</i> Presupuesto contra real es una función de unas pocas líneas:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">def presupuesto_contra_real(self):</span>
+<span class="ln">    """Lo presupuestado contra lo real, en horas y en materiales."""</span>
+<span class="ln">    return {"horas": (self.presupuesto_horas, self.horas_reales, round(100 * (self.horas_reales / self.presupuesto_horas - 1), 1)),</span>
+<span class="ln">            "materiales": (self.presupuesto_materiales, self.costo_materiales, ...)}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Todo lo demás (<code>horas_reales</code>, <code>costo_horas</code>, <code>costo_materiales</code>, <code>costo_real</code>, <code>facturado</code>, <code>margen</code>) son <b>campos calculados</b> (<i>computed fields</i>): no se guardan, se suman al consultarlos a partir de los partes, los materiales y las facturas. Es la misma idea del inventario que se calcula sumando movimientos: lo que se puede derivar no se duplica.</p></div></section>
+<section><h2>Facturar por hitos, por avance o por horas consumidas</h2><div class="prose"><p>El mismo trabajo se puede cobrar de tres maneras, y elegir una es una decisión de contrato, no del sistema:</p><div class="tbl"><table><thead><tr><th>Modo</th><th>Qué se factura</th><th>Quién carga con un imprevisto</th><th>Ejemplo del curso</th></tr></thead><tbody><tr><td><b>Por hitos</b> (<i>milestones</i>)</td><td>un porcentaje del contrato cuando se cumple cada hito</td><td>la empresa: el monto no cambia</td><td>Constructora Altamira: 30 % de anticipo, 40 % a la mitad, 30 % a la entrega</td></tr><tr><td><b>Por avance</b> (<i>progress billing</i>)</td><td>la diferencia entre el avance acumulado y lo ya facturado</td><td>la empresa: el monto del contrato es fijo</td><td>Facundo: 30 %, 70 % y 100 %</td></tr><tr><td><b>Por horas</b> (<i>time and materials</i>)</td><td>las horas de los partes aún sin facturar, a una tarifa</td><td>el cliente: paga cada hora trabajada</td><td>dos proyectos de la cuadrilla, con tarifas de 12,00 y 11,00 por hora</td></tr></tbody></table></div></div><figure class="fig fig-comparacion" id="07-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 360" style="min-width:760px" role="img" aria-label="Tres líneas de tiempo del 12 de octubre al 20 de noviembre de 2026 para la cocina de Facundo Peñaloza, contrato de 1.400,00. Por hitos: tres facturas de 420,00, 560,00 y 420,00 el 12 de octubre, el 5 y el 20 de noviembre. Por avance, como ocurrió: 420,00 el 16 de octubre al llegar al 30 por ciento, 560,00 el 5 de noviembre al llegar al 70 y 420,00 el 20 de noviembre al terminar. Por horas, con una tarifa de ejemplo de 12,00: 432,00 el 26 de octubre, 564,00 el 9 de noviembre y 360,00 el 20 de noviembre, en total 1.356,00 por las 113 horas.">
+  <defs><marker id="g074-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g074-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker><marker id="g074-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker><marker id="g074-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker></defs>
+  <text x="60" y="24" text-anchor="middle" class="t t-s t-m">12 oct</text>
+  <text x="850.0" y="24" text-anchor="middle" class="t t-s t-m">20 nov</text>
+  <text x="60" y="48" class="t t-xs t-b t-m">POR HITOS (30 / 40 / 30)</text>
+  <line x1="60" y1="80" x2="850" y2="80" class="ln" style="stroke-width:2"/>
+  <rect x="20.0" y="56" width="80" height="24" rx="6" class="c-enl"/>
+  <text x="60.0" y="73" text-anchor="middle" class="t t-s t-b">420,00</text>
+  <line x1="60.0" y1="80" x2="60.0" y2="86" class="ln"/>
+  <text x="60.0" y="102" text-anchor="middle" class="t t-s t-m">12 oct: anticipo</text>
+  <rect x="506.1538461538462" y="56" width="80" height="24" rx="6" class="c-enl"/>
+  <text x="546.1538461538462" y="73" text-anchor="middle" class="t t-s t-b">560,00</text>
+  <line x1="546.1538461538462" y1="80" x2="546.1538461538462" y2="86" class="ln"/>
+  <text x="546.1538461538462" y="102" text-anchor="middle" class="t t-s t-m">5 nov: mitad</text>
+  <rect x="770.0" y="56" width="80" height="24" rx="6" class="c-enl"/>
+  <text x="810.0" y="73" text-anchor="middle" class="t t-s t-b">420,00</text>
+  <line x1="850.0" y1="80" x2="850.0" y2="86" class="ln"/>
+  <text x="830.0" y="102" text-anchor="middle" class="t t-s t-m">20 nov: entrega</text>
+  <text x="60" y="148" class="t t-xs t-b t-m">POR AVANCE (como ocurrió)</text>
+  <line x1="60" y1="180" x2="850" y2="180" class="ln" style="stroke-width:2"/>
+  <rect x="101.02564102564102" y="156" width="80" height="24" rx="6" class="c-red"/>
+  <text x="141.02564102564102" y="173" text-anchor="middle" class="t t-s t-b">420,00</text>
+  <line x1="141.02564102564102" y1="180" x2="141.02564102564102" y2="186" class="ln"/>
+  <text x="141.02564102564102" y="202" text-anchor="middle" class="t t-s t-m">16 oct: 30 %</text>
+  <rect x="506.1538461538462" y="156" width="80" height="24" rx="6" class="c-red"/>
+  <text x="546.1538461538462" y="173" text-anchor="middle" class="t t-s t-b">560,00</text>
+  <line x1="546.1538461538462" y1="180" x2="546.1538461538462" y2="186" class="ln"/>
+  <text x="546.1538461538462" y="202" text-anchor="middle" class="t t-s t-m">5 nov: 70 %</text>
+  <rect x="770.0" y="156" width="80" height="24" rx="6" class="c-red"/>
+  <text x="810.0" y="173" text-anchor="middle" class="t t-s t-b">420,00</text>
+  <line x1="850.0" y1="180" x2="850.0" y2="186" class="ln"/>
+  <text x="830.0" y="202" text-anchor="middle" class="t t-s t-m">20 nov: 100 %</text>
+  <text x="60" y="248" class="t t-xs t-b t-m">POR HORAS (12,00 por hora, cada 14 días)</text>
+  <line x1="60" y1="280" x2="850" y2="280" class="ln" style="stroke-width:2"/>
+  <rect x="303.5897435897436" y="256" width="80" height="24" rx="6" class="c-fis"/>
+  <text x="343.5897435897436" y="273" text-anchor="middle" class="t t-s t-b">432,00</text>
+  <line x1="343.5897435897436" y1="280" x2="343.5897435897436" y2="286" class="ln"/>
+  <text x="343.5897435897436" y="302" text-anchor="middle" class="t t-s t-m">26 oct</text>
+  <rect x="587.1794871794872" y="256" width="80" height="24" rx="6" class="c-fis"/>
+  <text x="627.1794871794872" y="273" text-anchor="middle" class="t t-s t-b">564,00</text>
+  <line x1="627.1794871794872" y1="280" x2="627.1794871794872" y2="286" class="ln"/>
+  <text x="627.1794871794872" y="302" text-anchor="middle" class="t t-s t-m">9 nov</text>
+  <rect x="770.0" y="256" width="80" height="24" rx="6" class="c-fis"/>
+  <text x="810.0" y="273" text-anchor="middle" class="t t-s t-b">360,00</text>
+  <line x1="850.0" y1="280" x2="850.0" y2="286" class="ln"/>
+  <text x="830.0" y="302" text-anchor="middle" class="t t-s t-m">20 nov</text>
+  <text x="18" y="340" class="t t-s t-m">El total cambia solo por horas (1.356,00 con 113 horas); en las otras dos el contrato fija el monto aunque el trabajo se alargue.</text>
+</svg></div><figcaption><b>Tres formas de facturar la misma cocina.</b> Tres líneas de tiempo del 12 de octubre al 20 de noviembre de 2026, con contrato de 1.400,00. Por hitos: 420,00, 560,00 y 420,00 el 12 de octubre, el 5 y el 20 de noviembre. Por avance, como ocurrió: 420,00 el 16 de octubre, 560,00 el 5 de noviembre y 420,00 el 20. Por horas, con una tarifa de ejemplo de 12,00 y una factura cada 14 días: 432,00, 564,00 y 360,00, en total 1.356,00 por las 113 horas.</figcaption></figure><div class="prose"><p><i>Esta sección tiene código; si no programas, lee la tabla y salta al laboratorio.</i> Cada modo es un método del proyecto, y los tres terminan llamando a la misma función <code>_facturar</code>, que arma una factura de cliente y la confirma, con su asiento. El de avance tiene una sola idea:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">@publico</span>
+<span class="ln">def facturar_avance(self, porcentaje_acumulado):</span>
+<span class="ln">    """Por avance: se factura la diferencia entre el avance acumulado y lo ya facturado."""</span>
+<span class="ln">    p = self.uno()                              # el proyecto sobre el que se llamó</span>
+<span class="ln">    delta = porcentaje_acumulado - p.avance_facturado</span>
+<span class="ln">    if delta &lt;= 0:</span>
+<span class="ln">        raise ErrorERP(f"{p.numero}: el avance {porcentaje_acumulado:g} % no supera el ya facturado")</span>
+<span class="ln">    f = p._facturar(f"...: avance del {p.avance_facturado:g} % al {porcentaje_acumulado:g} %", p.monto_contrato * delta / 100, "SRV-INST")</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Fíjate en el error: no se puede facturar el 60 % si ya se facturó el 70 %. El ERP se protege solo de un error muy común, el de cobrar dos veces el mismo tramo. Y un proyecto por hitos no puede facturarse por avance: <code>facturar_hito</code> rechaza un proyecto cuyo modo es otro.</p></div><div class="lab" id="07-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Tres formas de facturar el mismo proyecto</h3></div><p class="hint">Elige por hitos, por avance o por horas para la cocina de Facundo y mira, en una línea de tiempo, cuándo entra el dinero contra cuándo se gasta. Mueve la tarifa por hora, la frecuencia con que se factura y las horas de más por imprevistos, y mira quién paga lo imprevisto en cada modo.</p><style>
+[id="07-lab-2"] .e72-sw{overflow-x:auto}
+[id="07-lab-2"] svg{width:100%;height:auto;display:block;background:var(--card);border-radius:8px;font-family:var(--f-display);min-width:520px}
+[id="07-lab-2"] svg .ej{stroke:var(--line);stroke-width:1}
+[id="07-lab-2"] svg .tx{fill:var(--muted);font-size:10.5px}
+[id="07-lab-2"] svg .co{stroke:var(--muted);stroke-width:2.4;fill:none}
+[id="07-lab-2"] svg .fa{stroke:var(--accent);stroke-width:3;fill:none}
+[id="07-lab-2"] svg .pt{fill:var(--accent)}
+[id="07-lab-2"] .e72-tw{overflow-x:auto}
+[id="07-lab-2"] table.e72-t{width:100%;border-collapse:collapse;font:500 .8rem var(--f-display)}
+[id="07-lab-2"] .e72-t th{text-align:left;color:var(--muted);font:700 .68rem var(--f-display);text-transform:uppercase;border-bottom:1px solid var(--line);padding:3px 6px}
+[id="07-lab-2"] .e72-t td{padding:4px 6px;border-bottom:1px solid var(--line)}
+[id="07-lab-2"] .e72-t td.n,[id="07-lab-2"] .e72-t th.n{text-align:right;font-family:var(--f-mono);white-space:nowrap}
+</style>
+<div class="opciones" role="group" aria-label="Modo de facturación">
+  <button type="button" data-m="hitos" aria-pressed="false">Por hitos</button>
+  <button type="button" data-m="avance" aria-pressed="true">Por avance</button>
+  <button type="button" data-m="horas" aria-pressed="false">Por horas</button>
+</div>
+<div class="ctls">
+  <label class="ctl">Tarifa por hora (solo «por horas») <output id="e72-ot"></output><input id="e72-tar" type="range" min="8" max="16" step="0.5" value="12"></label>
+  <label class="ctl">Facturar las horas cada <output id="e72-of"></output><input id="e72-frec" type="range" min="7" max="28" step="7" value="14"></label>
+  <label class="ctl">Horas de más por imprevistos <output id="e72-oh"></output><input id="e72-ex" type="range" min="0" max="40" step="2" value="0"></label>
+</div>
+<div class="e72-sw"><svg id="e72-svg" viewBox="0 0 640 290" role="img" aria-label="Línea de tiempo del costo acumulado y del dinero facturado y cobrado del proyecto de la cocina, del 12 de octubre al 20 de noviembre"></svg></div>
+<div class="legend"><span><i style="background:var(--muted)"></i>Costo acumulado (horas y materiales)</span><span><i style="background:var(--accent)"></i>Facturado y cobrado acumulado</span></div>
+<div class="e72-tw"><table class="e72-t" id="e72-tab"></table></div>
+<div class="readout texto" aria-live="polite" id="e72-out"></div>
+<p class="hint">Es la cocina de Facundo Peñaloza (<b>PRY/2026/0002</b>, contrato de 1.400,00 sin impuesto, 113 horas y 161,50 de materiales entre el 12-10 y el 20-11 de 2026). «Por avance» es lo que pasó de verdad; «por hitos» y «por horas» son lo que habría pasado con otro contrato, y la tarifa por hora (12,00, la del proyecto PRY/2026/0007) y la frecuencia son de ejemplo. Se cobra el mismo día de cada factura, como en la simulación. El costo ignora cuándo se paga el sueldo: se cuenta el día que se trabaja.</p></div><div class="prose"><p>Cada factura de proyecto es una factura de cliente normal: lleva el servicio como producto (<code>SRV-INST</code> o <code>SRV-HITO</code>), el <b>IVA</b> (impuesto al valor agregado) del 15 % y la cuenta <code>4140 Ventas de servicios</code>. Las de Facundo, por ejemplo: <code>FAC/2026/0486</code> por 420,00 más 63,00 de IVA, con un asiento de 483,00 contra clientes. Después sigue el camino de toda factura: viaja al fisco (<a href="https://aaramirez.github.io/sistemas-erp/09-contabilidad-e-impuestos.html" target="_blank" rel="noopener">capítulo 9</a>) y se cobra.</p></div><figure class="fig fig-flujo" id="07-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 472" style="min-width:760px" role="img" aria-label="Secuencia de la hora al dinero en un proyecto, con cinco participantes: la cuadrilla, el proyecto, el almacén, la contabilidad y el cliente. Uno: la cuadrilla registra un parte de horas, 8 horas de Wilmer a 6,53 por hora, y el costo se suma al proyecto sin crear asiento. Dos: el proyecto pide material al almacén, que lo mueve a la ubicación Proyectos y deja el asiento de costo de proyectos contra inventario. Tres: se cierra una tarea y el avance sube. Cuatro: el proyecto pide a la contabilidad facturar el 30 por ciento, la factura FAC/2026/0486 por 420,00 más 63,00 de IVA. Cinco: la contabilidad entrega al cliente la factura, que se envía al fisco. Seis: el cliente paga 483,00 y el cobro deja su asiento contra clientes.">
+  <defs><marker id="g75-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g75-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker><marker id="g75-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker><marker id="g75-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker></defs>
+  <rect x="35.0" y="14" width="130" height="48" rx="10" class="c-enl"/>
+  <text x="100" y="35" text-anchor="middle" class="t t-b">Cuadrilla</text>
+  <text x="100" y="52" text-anchor="middle" class="t t-s">Wilmer y su gente</text>
+  <line x1="100" y1="62" x2="100" y2="462" class="vida"/>
+  <rect x="225.0" y="14" width="150" height="48" rx="10" class="c-apl"/>
+  <text x="300" y="35" text-anchor="middle" class="t t-b">Proyecto</text>
+  <text x="300" y="52" text-anchor="middle" class="t t-s">PRY/2026/0002</text>
+  <line x1="300" y1="62" x2="300" y2="462" class="vida"/>
+  <rect x="435.0" y="14" width="130" height="48" rx="10" class="c-tra"/>
+  <text x="500" y="35" text-anchor="middle" class="t t-b">Almacén</text>
+  <text x="500" y="52" text-anchor="middle" class="t t-s">inventario</text>
+  <line x1="500" y1="62" x2="500" y2="462" class="vida"/>
+  <rect x="625.0" y="14" width="130" height="48" rx="10" class="c-fis"/>
+  <text x="690" y="35" text-anchor="middle" class="t t-b">Contabilidad</text>
+  <text x="690" y="52" text-anchor="middle" class="t t-s">facturas y asientos</text>
+  <line x1="690" y1="62" x2="690" y2="462" class="vida"/>
+  <rect x="785.0" y="14" width="110" height="48" rx="10" class="caja"/>
+  <text x="840" y="35" text-anchor="middle" class="t t-b">Cliente</text>
+  <text x="840" y="52" text-anchor="middle" class="t t-s">Facundo</text>
+  <line x1="840" y1="62" x2="840" y2="462" class="vida"/>
+  <line x1="103" y1="100" x2="297" y2="100" class="ln" style="stroke-width:2.2;stroke:var(--good)" marker-end="url(#g75-g)"/>
+  <text x="200.0" y="92" text-anchor="middle" class="t t-s">parte de horas: 8 h</text>
+  <circle cx="116" cy="116" r="10" class="caja"/>
+  <text x="116" y="120" text-anchor="middle" class="t t-s t-b">1</text>
+  <text x="312" y="120" class="t t-s t-m">suma 8 h x 6,53 = 52,24 al costo; no hay asiento</text>
+  <line x1="303" y1="162" x2="497" y2="162" class="ln" style="stroke-width:2.2" marker-end="url(#g75-m)"/>
+  <text x="400.0" y="154" text-anchor="middle" class="t t-s">imputar material</text>
+  <circle cx="316" cy="178" r="10" class="caja"/>
+  <text x="316" y="182" text-anchor="middle" class="t t-s t-b">2</text>
+  <text x="512" y="182" class="t t-s t-m">traslado CPY/…: costo de proyectos contra inventario</text>
+  <line x1="103" y1="224" x2="297" y2="224" class="ln" style="stroke-width:2.2;stroke:var(--good)" marker-end="url(#g75-g)"/>
+  <text x="200.0" y="216" text-anchor="middle" class="t t-s">tarea hecha</text>
+  <circle cx="116" cy="240" r="10" class="caja"/>
+  <text x="116" y="244" text-anchor="middle" class="t t-s t-b">3</text>
+  <text x="312" y="244" class="t t-s t-m">el avance por tareas sube</text>
+  <line x1="303" y1="286" x2="687" y2="286" class="ln" style="stroke-width:2.2;stroke:var(--warm)" marker-end="url(#g75-w)"/>
+  <text x="495.0" y="278" text-anchor="middle" class="t t-s">facturar el 30 %</text>
+  <circle cx="316" cy="302" r="10" class="caja"/>
+  <text x="316" y="306" text-anchor="middle" class="t t-s t-b">4</text>
+  <text x="702" y="306" class="t t-s t-m">420,00 + 63,00 de IVA</text>
+  <line x1="693" y1="348" x2="837" y2="348" class="ln" style="stroke-width:2.2;stroke:var(--accent)" marker-end="url(#g75-a)"/>
+  <text x="765.0" y="340" text-anchor="middle" class="t t-s">factura (y al fisco)</text>
+  <circle cx="706" cy="364" r="10" class="caja"/>
+  <text x="706" y="368" text-anchor="middle" class="t t-s t-b">5</text>
+  <text x="678" y="382" text-anchor="end" class="t t-s t-m">asiento: 1205 / 4140 / 2408</text>
+  <line x1="837" y1="418" x2="693" y2="418" class="ln" style="stroke-width:2.2;stroke:var(--accent)" marker-end="url(#g75-a)"/>
+  <text x="765.0" y="410" text-anchor="middle" class="t t-s">paga 483,00</text>
+  <circle cx="824" cy="434" r="10" class="caja"/>
+  <text x="824" y="438" text-anchor="middle" class="t t-s t-b">6</text>
+  <text x="678" y="452" text-anchor="end" class="t t-s t-m">cobro: 1105 contra 1205</text>
+</svg></div><figcaption><b>De la hora al dinero en un proyecto.</b> Cinco participantes arriba, cada uno con su línea de vida: la cuadrilla, el proyecto <code>PRY/2026/0002</code>, el almacén, la contabilidad y el cliente. Las flechas numeradas se leen de arriba hacia abajo. 1: la cuadrilla registra un parte de horas (8 horas de Wilmer a 6,53 son 52,24 de costo, sin asiento). 2: el proyecto imputa material del almacén, con su traslado y su asiento de costo de proyectos contra inventario. 3: una tarea se cierra y sube el avance por tareas. 4: el proyecto pide facturar el 30 %: 420,00 más 63,00 de IVA. 5: la contabilidad emite la factura (y la manda al fisco) con su asiento. 6: el cliente paga 483,00 y el cobro se asienta contra clientes.</figcaption></figure><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Crea un proyecto, registra sus horas y factúralo</h3></div><p>Vas a correr, con el proyecto <code>erp-ejemplo</code>, la misma secuencia que sigue la simulación: crear un proyecto por avance con tres tareas, registrar horas de la cuadrilla, sacar materiales del almacén y facturar el 40 % y el 100 %. Necesitas el proyecto instalado, como explica el <a href="https://aaramirez.github.io/sistemas-erp/01-de-las-hojas-al-sistema-unico.html" target="_blank" rel="noopener">capítulo 1</a>. Abre una terminal en la raíz de <code>erp-ejemplo</code>, con el entorno virtual activado. La práctica <b>escribe en la base</b>: agrega un proyecto, dos facturas, partes de horas y salidas de material. Por eso la corres sobre una base aparte, <code>proyecto.db</code>, que crea el primer comando (unos 10 segundos), y tu <code>erp.db</code> con las cifras del curso queda intacta. Las horas, el contrato y el presupuesto son de ejemplo: los inventa el archivo <code>cap07/proyecto_nuevo.py</code>.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>$env:ERP_DB = "proyecto.db"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.iniciar</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m cap07.proyecto_nuevo</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.ver proyectos.proyecto PRY/2026/0012</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.ver contabilidad.factura FAC/2026/0727</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m cap07.proyecto_nuevo --contrato 2000</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>Remove-Item Env:ERP_DB</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>export ERP_DB=proyecto.db</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.iniciar</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m cap07.proyecto_nuevo</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.ver proyectos.proyecto PRY/2026/0012</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.ver contabilidad.factura FAC/2026/0727</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m cap07.proyecto_nuevo --contrato 2000</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>unset ERP_DB</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Los números <code>PRY/2026/0012</code> y <code>FAC/2026/0727</code> valen <b>en una base recién creada</b> (trae once proyectos y 727 facturas de cliente): si corres el script una segunda vez sobre la misma base, el proyecto y las facturas nuevas llevan los números siguientes. <code>erp.ver</code> muestra cada documento completo, con sus tareas, partes, materiales y líneas.</p><ol class="steps"><li><span>Compara el resumen que imprimió el script con la tabla de este capítulo: horas presupuestadas contra reales, materiales y margen.</span></li><li><span>Mira la descripción de cada línea de factura: dice «avance del 0 % al 40 %» y «del 40 % al 100 %». Busca en <code>facturar_avance</code> de <code>modulos/proyectos/modelos.py</code> qué variable las arma.</span></li><li><span>Abre las líneas del asiento de cada factura y compáralas con las de <code>FAC/2026/0486</code>.</span></li><li><span>Compara la última corrida del bloque, con <code>--contrato 2000</code>, con la primera: qué cambia (el costo no; la factura y el margen, sí). Queda en <code>proyecto.db</code>: puedes borrar ese archivo cuando termines.</span></li></ol><p><b>Qué observar:</b> de dónde sale cada línea de la factura. El importe no lo escribió nadie: es el porcentaje que cambió multiplicado por el monto del contrato. La descripción sale del avance anterior y del nuevo. El producto, de un servicio configurado en los datos. Y el asiento, de la categoría de ese servicio (<code>4140</code>) y del impuesto, no del proyecto. Observa también que al confirmar las facturas el IVA suma 15 % y el total de la primera es 552,00 (480,00 + 72,00).</p></div></section>
+<section><h2>Servicio técnico en campo: órdenes de trabajo, técnicos y repuestos</h2><div class="prose"><p>Un proyecto sirve para trabajos que tienen principio y fin y que se presupuestan: una cocina, una obra, una consultoría. El <b>servicio técnico en campo</b> (<i>field service</i>) es otra cosa: muchas visitas cortas e independientes, cada una con un técnico, una dirección, un horario y a veces un repuesto. En un ERP grande, se resuelve con <b>órdenes de trabajo</b> (<i>work orders</i>) que se agendan, se asignan a un técnico, consumen repuestos del almacén y terminan en una factura o en una garantía.</p><p><code>erp-ejemplo</code> no trae un módulo de órdenes de trabajo: la cuadrilla de Wilmer lleva todo con proyectos. Es una elección honesta, porque cada instalación de cocina es un proyecto de pocas semanas. Si Muebles del Roble tuviera una flota de técnicos haciendo visitas de una hora, ese módulo se agregaría con las herramientas del <a href="https://aaramirez.github.io/sistemas-erp/12-construir-un-modulo.html" target="_blank" rel="noopener">capítulo 12</a>, que construye justo un módulo de garantías. Los ERP del mercado traen la aplicación hecha: Odoo la llama <a href="https://www.odoo.com/documentation/19.0/applications/services/field_service.html" target="_blank" rel="noopener">Field Service</a> y se apoya en proyectos y partes de horas, con la visita como tarea.</p><p>Dos vecinos conviene no confundir con esto. El <b>servicio al cliente</b>, que es el que recibe la llamada y abre el caso («mi cocina no cierra bien»), es del <b>CRM</b> (<i>Customer Relationship Management</i>, gestión de la relación con clientes): el <a href="https://aaramirez.github.io/sistemas-crm/09-servicio-al-cliente.html" target="_blank" rel="noopener">capítulo 9 del curso de CRM</a> lo desarrolla. Y el funcionamiento completo de una orden en campo, con despacho, citas y rutas, está en el curso de <a href="https://aaramirez.github.io/gestion-de-servicio-en-campo/02-tipos-de-orden.html" target="_blank" rel="noopener">«Gestión de servicio en campo»</a>. El ERP pone lo que le toca: el costo de las horas y los repuestos, y la factura.</p></div></section>
+<section><h2>Contratos recurrentes y suscripciones como módulo del ERP</h2><div class="prose"><p>Hasta aquí cada proyecto se factura una vez, por partes, y se acaba. Una <b>suscripción</b> (<i>subscription</i>) o <b>contrato recurrente</b> (<i>recurring contract</i>) es lo opuesto: no tiene fin previsto y factura el mismo importe cada mes. Piensa en un plan de mantenimiento anual de las cocinas instaladas, con una visita al año y una cuota fija: Muebles del Roble no lo tiene (es un ejemplo de lo que podría sumar), pero muestra el mecanismo.</p><p>Un módulo de suscripciones guarda tres cosas: <b>qué se cobra</b> (el producto y la cuota), <b>cada cuánto</b> (mensual, anual) y <b>desde cuándo y hasta cuándo</b>. Una <b>tarea programada</b> (<i>scheduled action</i>, que en otros sistemas se llama <i>cron</i>), que corre cada noche, busca los contratos cuya próxima fecha de facturación llegó y genera sus facturas. Cada factura sigue el mismo camino que una de proyecto: asiento, fisco, cobro. Lo difícil no es generarla, sino las excepciones: un cambio de cuota a mitad de mes, una pausa, un descuento, una devolución. Odoo trae la aplicación de <a href="https://www.odoo.com/documentation/19.0/applications/sales/subscriptions.html" target="_blank" rel="noopener">suscripciones</a> y ERPNext tiene la suya.</p><p>La diferencia con lo que un operador de internet hace es de escala, no de idea. Un operador factura a miles de clientes cada mes, con consumos medidos, planes, promociones y una facturación que casi no se toca a mano; por eso eso vive en un sistema especializado, el <b>BSS</b> (<i>Business Support Systems</i>, sistemas de apoyo al negocio), que explica el capítulo de <a href="https://aaramirez.github.io/bss/07-facturacion.html" target="_blank" rel="noopener">facturación</a> del curso de BSS. El módulo de suscripciones de un ERP sirve cuando son decenas o cientos de contratos y el resto de la empresa ya vive en el mismo sistema.</p></div><div class="caso"><b>Un caso real</b><p>Un fabricante de muebles de la región vendía cocinas con instalación y fijaba el precio de la instalación como un porcentaje del mueble. Cuando empezó a registrar partes de horas por proyecto, descubrió que las instalaciones de cocinas con isla y de cocinas en esquina llevaban bastantes más horas que las lineales, y que buena parte del desvío estaba en el desmontaje de la cocina vieja, un trabajo que nunca se había presupuestado por separado. No cambió ningún software: empezó a cotizar el desmontaje como una tarea aparte, con sus horas previstas, y a revisar el presupuesto contra lo real al cerrar cada proyecto.</p></div><div class="ml"><b>En la práctica</b><p>Los ERP del mercado resuelven proyectos con el mismo modelo. En Odoo, la aplicación <a href="https://www.odoo.com/documentation/19.0/applications/services/project.html" target="_blank" rel="noopener">Proyecto</a> lleva tareas y etapas, y <a href="https://www.odoo.com/documentation/19.0/applications/services/timesheets.html" target="_blank" rel="noopener">Partes de horas</a> registra el tiempo, que se factura contra el pedido de venta. ERPNext, sobre Frappe, trae el módulo de <a href="https://docs.frappe.io/erpnext/user/manual/en/projects" target="_blank" rel="noopener">Proyectos</a> con tareas y hojas de tiempo. SAP S/4HANA, Oracle y Dynamics 365 tienen su gestión de proyectos, con una contabilidad de proyectos mucho más completa (costos indirectos, capitalización, facturación por contratos complejos). <b>En otra empresa:</b> una consultora de sistemas factura por horas y por hitos, y su margen por proyecto es su indicador principal; una distribuidora casi no usa este módulo.</p></div><div class="prose"><p>Lo que te llevas: <b>en un proyecto el producto es el tiempo: cada hora imputada es costo y, según el contrato, también factura.</b></p></div><div class="quiz"><h3>Pruébate</h3><details><summary>¿De dónde sale el costo de una hora en un parte de horas, y por qué se copia en vez de recalcularse?</summary><p>Sale del empleado (salario, aporte patronal y provisión entre las horas del mes). Se copia en el momento para que un cambio de salario posterior no altere el costo de lo ya trabajado.</p></details><details><summary>¿Por qué las horas de un proyecto no dejan asiento y los materiales sí?</summary><p>Porque el gasto de personal ya está contabilizado por la nómina y el parte solo lo reparte entre proyectos; los materiales salen del inventario con un movimiento valorado, que deja su asiento (costo de proyectos contra inventario).</p></details><details><summary>En la cocina de Facundo se presupuestaron 100 horas y se trabajaron 113. ¿Cuál es el desvío y quién lo absorbe con un contrato por avance?</summary><p>+13 %. Lo absorbe la empresa, porque el contrato fija el monto en 1.400,00; si fuera por horas, lo pagaría el cliente.</p></details><details><summary>¿Por qué el ERP rechaza facturar el 60 % de un proyecto al que ya se facturó el 70 %?</summary><p>Porque el avance se factura como diferencia con lo ya facturado, y esa diferencia sería negativa. Es la protección contra cobrar dos veces el mismo tramo.</p></details><details><summary>Constructora Altamira compró 12 cocinas y las paga por hitos 30/40/30. ¿Qué documento decide cuándo se factura cada parte?</summary><p>El proyecto: aunque las cocinas salen en entregas del pedido, la factura de cada hito la genera el proyecto cuando el hito se cumple.</p></details><details><summary>¿Cuándo conviene una orden de trabajo en lugar de un proyecto?</summary><p>Cuando son muchas visitas cortas e independientes (un técnico, una dirección, un horario), y no un trabajo único con presupuesto y varias semanas de duración.</p></details></div><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es el valor ganado (<i>earned value</i>) en la gestión de proyectos y qué dice que no dice el presupuesto contra real?<small>Pista: busca «earned value management».</small></li><li>¿Qué es un contrato de costo más margen (<i>cost-plus</i>), en qué casos le conviene al cliente y en cuáles al contratista?<small>Pista: busca «cost-plus contract advantages disadvantages».</small></li><li>¿Qué es la capacidad de un equipo y por qué un parte de horas lleno no significa que el equipo esté bien cargado?<small>Pista: busca «resource utilization billable hours».</small></li><li>¿Qué es el reconocimiento de ingresos en un proyecto por porcentaje de avance y por qué lo exigen las normas contables?<small>Pista: busca «percentage of completion revenue recognition».</small></li></ol></div><div class="vids"><span>Para saber más</span><a class="vid" href="https://www.odoo.com/documentation/19.0/applications/services/project.html" target="_blank" rel="noopener">Aplicación Proyecto, documentación de Odoo 19 (inglés) <small>referencia</small></a><a class="vid" href="https://www.odoo.com/documentation/19.0/applications/services/timesheets.html" target="_blank" rel="noopener">Partes de horas, documentación de Odoo 19 (inglés) <small>referencia</small></a><a class="vid" href="https://docs.frappe.io/erpnext/user/manual/en/projects" target="_blank" rel="noopener">Proyectos, manual de ERPNext (inglés) <small>referencia</small></a><a class="vid" href="https://aaramirez.github.io/bss/07-facturacion.html" target="_blank" rel="noopener">«Facturación», curso BSS <small>lectura</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const R=document.querySelector('[id="07-lab-1"]');const q=s=>R.querySelector(s);
+  const NF=new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const f2=x=>NF.format(x);const f1=x=>new Intl.NumberFormat('de-DE',{maximumFractionDigits:1}).format(x);
+  const EMP={W:['Wilmer',6.53],B:['Un instalador',4.26],E:['Otro instalador',4.26],C:['Otro miembro de la cuadrilla',4.16]};
+  const T=[{n:'Levantamiento de medidas y diseño',p:12,w:1},{n:'Desmontaje de la cocina vieja',p:16,w:1},{n:'Instalación de gabinetes',p:40,w:3},{n:'Conexiones, tiradores y remates',p:32,w:2}];
+  const D=[
+    {f:'14-10',h:[['W',6,0]]},
+    {f:'15-10',h:[['W',6,0]],c:0},
+    {f:'16-10',fa:30},
+    {f:'20-10',m:[['Tornillo 4x40 mm',9.6],['Cierre suave para puerta',16.8],['Tirador de acero 128 mm',17.6]]},
+    {f:'21-10',h:[['B',8,1]]},
+    {f:'22-10',h:[['E',8,1]]},
+    {f:'23-10',h:[['C',8,1]],c:1},
+    {f:'03-11',h:[['W',8,2],['B',8,2]],m:[['Barniz poliuretano',44],['Perno de anclaje',10.5],['Tablero MDF 15 mm',63]]},
+    {f:'04-11',h:[['E',8,2],['C',8,2]]},
+    {f:'05-11',h:[['W',8,2],['B',7,2]],c:2,fa:70},
+    {f:'12-11',h:[['W',8,3],['E',5,3]]},
+    {f:'13-11',h:[['C',5,3],['B',7,3]]},
+    {f:'14-11',h:[['W',5,3]],c:3},
+    {f:'20-11',fa:100,fin:1}];
+  let k=0,timer=null;
+  function estado(n){
+    const e={horas:0,mat:0,costoH:0,fa:0,por:[0,0,0,0],hechas:[0,0,0,0],log:[]};
+    for(let i=0;i<n;i++){const d=D[i];
+      (d.h||[]).forEach(([w,h,t])=>{e.horas+=h;e.costoH+=h*EMP[w][1];e.por[t]+=h;e.log.push([i,`${EMP[w][0]} registra ${h} h en «${T[t].n}»`]);});
+      (d.m||[]).forEach(([nom,c])=>{e.mat+=c;e.log.push([i,`Sale del almacén ${nom}: costo ${f2(c)}`]);});
+      if(d.c!=null){e.hechas[d.c]=1;e.log.push([i,`Tarea hecha: «${T[d.c].n}»`]);}
+      if(d.fa){e.fa=d.fa;e.log.push([i,`Se factura el avance acumulado: ${d.fa} %`]);}
+      if(d.fin)e.log.push([i,'El proyecto pasa a «terminado»']);
+    }
+    return e;
+  }
+  function bar(v,pres,max){return '<div class="e71-bar"><i class="'+(v>pres?'pasa':'')+'" style="width:'+Math.min(100,100*v/max)+'%"></i><b style="left:'+(100*pres/max)+'%" title="presupuesto"></b></div>';}
+  function pintar(){
+    const e=estado(k),con=+q('#e71-con').value;
+    const costo=e.costoH+e.mat,fact=con*e.fa/100,pesoT=7;
+    const av=T.reduce((s,t,i)=>s+(e.hechas[i]?t.w:0),0)/pesoT*100;
+    q('#e71-dia').value=k;q('#e71-ov').textContent=k+' de '+D.length+(k?' · '+D[k-1].f:' · antes de empezar');
+    q('#e71-oc').textContent=f2(con);
+    const est=['Planificado','En curso','Terminado'];const cur=k===0?0:(k>=D.length?2:1);
+    q('#e71-est').innerHTML=est.map((s,i)=>'<span class="'+(i===cur?'on':(i<cur?'pas':''))+'">'+s+'</span>').join('');
+    q('#e71-datos').innerHTML=[['Cliente','Facundo Peñaloza'],['Modo de facturación','Por avance'],['Contrato',f2(con)],['Avance por tareas',f1(av)+' %'],['Avance facturado',e.fa+' %']].map(x=>'<div><small>'+x[0]+'</small><b>'+x[1]+'</b></div>').join('');
+    q('#e71-tab').innerHTML='<tr><th>Tarea</th><th class="n">Prev.</th><th class="n">Real</th><th>Estado</th></tr>'+T.map((t,i)=>'<tr><td>'+t.n+'</td><td class="n">'+t.p+'</td><td class="n '+(e.por[i]>t.p?'e71-err':'')+'">'+e.por[i]+'</td><td>'+(e.hechas[i]?'hecha':(e.por[i]?'en curso':'por hacer'))+'</td></tr>').join('');
+    const fila=(n,v,pres,max,txt)=>'<div class="e71-med"><span>'+n+'</span>'+bar(v,pres,max)+'<span>'+txt+'</span></div>';
+    q('#e71-med').innerHTML=fila('Horas',e.horas,100,130,e.horas+' / 100')+fila('Materiales',e.mat,150,180,f2(e.mat)+' / 150,00')+
+      fila('Costo real',costo,733.85,900,f2(costo))+fila('Facturado',fact,con,Math.max(2000,con),f2(fact));
+    q('#e71-log').innerHTML=e.log.length?e.log.slice().reverse().map(l=>'<li class="'+(l[0]===k-1?'nuevo':'')+'"><b>'+D[l[0]].f+'</b> '+l[1]+'</li>').join(''):'<li>Todavía no hay movimientos.</li>';
+    const mar=fact-costo;
+    q('#e71-asi').innerHTML='<h4>Margen del proyecto (facturado menos costo)</h4><div class="e71-med"><span>'+f2(fact)+' − '+f2(costo)+'</span><span></span><span class="'+(mar<0?'e71-err':'e71-ok')+'">'+f2(mar)+'</span></div><div class="reg">Las horas no hacen asiento: su gasto ya está en la nómina. Cada material sí: costo de proyectos (5410) contra inventario.</div>';
+    let msg;
+    if(!k)msg='<b>Antes de empezar.</b> El proyecto está planificado: cuatro tareas, 100 horas y 150,00 de materiales presupuestados. Avanza día por día.';
+    else{const d=D[k-1];msg='<b>Día '+d.f+'.</b> Llevas '+e.horas+' horas ('+(e.horas>100?'ya pasaste lo presupuestado':'dentro del presupuesto')+') y un costo real de '+f2(costo)+'. '+
+      (e.fa?'Facturaste '+f2(fact)+' ('+e.fa+' %) mientras las tareas llevan '+f1(av)+' %: '+(e.fa===30?'es el primer cobro pactado en el contrato (30, 70 y 100 %), no un descuido, aunque va por delante del trabajo. ':(e.fa===70?'ahora los dos avances casi coinciden (5 de 7 tareas por peso son el 71,4 %). ':'las cuatro tareas están hechas y el contrato queda facturado completo. ')):'Todavía no has facturado nada. ')+
+      (k===D.length?'Final: 113 horas contra 100 (+13 %), materiales '+f2(e.mat)+' contra 150,00 y un margen de '+f2(mar)+' con este contrato.':'');}
+    q('#e71-out').innerHTML='<span>'+msg+'</span>';
+    q('#e71-paso').disabled=k>=D.length;
+  }
+  function parar(){if(timer){clearInterval(timer);timer=null;}const b=q('#e71-auto');b.textContent='Iniciar';b.setAttribute('aria-pressed','false');}
+  q('#e71-paso').addEventListener('click',()=>{if(k<D.length)k++;pintar();});
+  q('#e71-dia').addEventListener('input',e=>{k=+e.target.value;pintar();});
+  q('#e71-con').addEventListener('input',pintar);
+  q('#e71-reset').addEventListener('click',()=>{parar();k=0;pintar();});
+  q('#e71-auto').addEventListener('click',()=>{if(timer){parar();return;}if(k>=D.length)k=0;const b=q('#e71-auto');b.textContent='Pausa';b.setAttribute('aria-pressed','true');k++;pintar();
+    timer=setInterval(()=>{if(k<D.length){k++;pintar();}if(k>=D.length)parar();},1100);});
+  pintar();
+})();
+</script>
+<script>
+(function(){
+  const R=document.querySelector('[id="07-lab-2"]');const q=s=>R.querySelector(s);const NS='http://www.w3.org/2000/svg';
+  const NF=new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});const f2=x=>NF.format(x);
+  // día 0 = 12-10; días de la simulación (día desde el 12-10), horas, costo por día
+  const DIA=(m,d)=>m===10?d-12:(m===11?d+19:0);
+  const H=[[14,10,6,6.53],[15,10,6,6.53],[21,10,8,4.26],[22,10,8,4.26],[23,10,8,4.16],[3,11,8,6.53],[3,11,8,4.26],[4,11,8,4.26],[4,11,8,4.16],[5,11,8,6.53],[5,11,7,4.26],[12,11,8,6.53],[12,11,5,4.26],[13,11,5,4.16],[13,11,7,4.26],[14,11,5,6.53]]
+    .map(([d,m,h,c])=>({dia:DIA(m,d),h:h,c:c}));
+  const M=[{dia:DIA(10,20),c:44},{dia:DIA(11,3),c:117.5}];
+  const FIN=39,CON=1400;
+  const NOM=d=>{const t=d+12;return t<=31?(t+'-10'):((t-31)+'-11');};
+  let modo='avance';
+  function datos(){
+    const ex=+q('#e72-ex').value,tar=+q('#e72-tar').value,fr=+q('#e72-frec').value;
+    const hs=H.slice();if(ex)hs.push({dia:DIA(11,13),h:ex,c:4.26});
+    const cost=[];hs.forEach(x=>cost.push({dia:x.dia,v:x.h*x.c}));M.forEach(x=>cost.push({dia:x.dia,v:x.c}));
+    const fac=[];
+    if(modo==='hitos'){fac.push({dia:0,v:CON*.3,r:'anticipo 30 %'},{dia:24,v:CON*.4,r:'mitad 40 %'},{dia:FIN,v:CON*.3,r:'entrega 30 %'});}
+    else if(modo==='avance'){fac.push({dia:4,v:CON*.3,r:'avance 0→30 %'},{dia:24,v:CON*.4,r:'avance 30→70 %'},{dia:FIN,v:CON*.3,r:'avance 70→100 %'});}
+    else{let desde=-1;const cortes=[];for(let d=fr;d<FIN;d+=fr)cortes.push(d);cortes.push(FIN);
+      cortes.forEach(c=>{const h=hs.filter(x=>x.dia>desde&&x.dia<=c).reduce((s,x)=>s+x.h,0);if(h>0)fac.push({dia:c,v:h*tar,r:h+' h x '+f2(tar)});desde=c;});}
+    return {hs,cost,fac,tar,fr,ex};
+  }
+  function acum(ev){const o=[];let s=0;ev.slice().sort((a,b)=>a.dia-b.dia).forEach(e=>{s+=e.v;o.push([e.dia,s]);});return o;}
+  function valor(ac,d){let v=0;ac.forEach(([x,s])=>{if(x<=d)v=s;});return v;}
+  function el(n,a,t){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e;}
+  function pintar(){
+    const D=datos();q('#e72-ot').textContent=f2(D.tar);q('#e72-of').textContent=D.fr+' días';q('#e72-oh').textContent='+'+D.ex+' h';
+    q('#e72-tar').disabled=q('#e72-frec').disabled=modo!=='horas';
+    const ac=acum(D.cost),af=acum(D.fac);
+    const maxY=Math.max(1600,valor(ac,FIN)*1.05,valor(af,FIN)*1.05);
+    const X=d=>50+(d/FIN)*560,Y=v=>240-(v/maxY)*210;
+    const s=q('#e72-svg');s.textContent='';
+    for(let v=0;v<=maxY;v+=400){s.appendChild(el('line',{x1:50,x2:610,y1:Y(v),y2:Y(v),class:'ej'}));s.appendChild(el('text',{x:44,y:Y(v)+3,'text-anchor':'end',class:'tx'},v));}
+    [[0,'12-10'],[13,'25-10'],[26,'7-11'],[39,'20-11']].forEach(([d,t])=>s.appendChild(el('text',{x:X(d),y:262,'text-anchor':'middle',class:'tx'},t)));
+    const pasos=(ac)=>{let d='M'+X(0)+' '+Y(0);let prev=0;ac.forEach(([x,v])=>{d+=' L'+X(x)+' '+Y(prev)+' L'+X(x)+' '+Y(v);prev=v;});d+=' L'+X(FIN)+' '+Y(prev);return d;};
+    s.appendChild(el('path',{d:pasos(ac),class:'co'}));s.appendChild(el('path',{d:pasos(af),class:'fa'}));
+    af.forEach(([x,v])=>s.appendChild(el('circle',{cx:X(x),cy:Y(v),r:4.5,class:'pt'})));
+    const costoT=valor(ac,FIN),factT=valor(af,FIN);
+    let adel=0,dia0=null;for(let d=0;d<=FIN;d++){const g=valor(ac,d)-valor(af,d);if(g>adel){adel=g;dia0=d;}}
+    q('#e72-tab').innerHTML='<tr><th>Fecha</th><th>Factura</th><th class="n">Importe</th><th class="n">Acumulado</th></tr>'+D.fac.map((f,i)=>'<tr><td>'+NOM(f.dia)+'</td><td>'+f.r+'</td><td class="n">'+f2(f.v)+'</td><td class="n">'+f2(af[i][1])+'</td></tr>').join('');
+    const horas=D.hs.reduce((a,x)=>a+x.h,0);
+    const quien=modo==='horas'?'El cliente paga cada hora de más: ':'El contrato fija el monto, así que ';
+    q('#e72-out').innerHTML='<span><b>'+({hitos:'Por hitos',avance:'Por avance',horas:'Por horas'})[modo]+'.</b> Primer cobro el '+NOM(D.fac[0].dia)+'; total facturado '+f2(factT)+' contra un costo de '+f2(costoT)+': margen '+f2(factT-costoT)+'. La empresa llegó a adelantar como máximo '+f2(adel)+(adel>0?' (el '+NOM(dia0)+')':'')+' antes de cobrar. '+
+      (D.ex?quien+(modo==='horas'?'las '+D.ex+' horas extra suman '+f2(D.ex*D.tar)+' a la factura y '+f2(D.ex*4.26)+' al costo.':'las '+D.ex+' horas de más cuestan '+f2(D.ex*4.26)+' y no se pueden cobrar: las absorbe la empresa.'):'Con '+horas+' horas trabajadas'+(modo==='horas'?' a '+f2(D.tar)+' dan '+f2(horas*D.tar)+', contra los 1.400,00 del contrato.':' y un contrato fijo, mueve el deslizador de horas de más y mira quién paga el imprevisto.'))+'</span>';
+  }
+  R.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>{modo=b.dataset.m;R.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));pintar();}));
+  ['#e72-tar','#e72-frec','#e72-ex'].forEach(i=>q(i).addEventListener('input',pintar));
+  pintar();
+})();
+</script>
+</body>
+</html>

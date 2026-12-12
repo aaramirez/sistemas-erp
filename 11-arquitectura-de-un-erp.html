@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Arquitectura de un ERP · ERP: el sistema que lleva la empresa · ERP: el sistema que lleva la empresa</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Qué es un ERP y cómo funciona por dentro: los datos maestros, los procesos de la venta al cobro, de la compra al pago, el inventario, la manufactura y la nómina, la contabilidad que nace sola de cada operación, la arquitectura de módulos, ORM y permisos, las integraciones, cómo se construye un módulo y cómo se elige, se implanta y se migra un ERP sin que fracase.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="arquitectura-de-un-erp">
+<header class="topbar"><a class="brand" href="index.html"><b>ERP</b>: el sistema que lleva la empresa</a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 11 DE 16</span><h1>La arquitectura de un ERP: módulos, ORM, flujos y permisos</h1><p class="lede">El 1 de octubre de 2026 Muebles del Roble abre una segunda empresa en otro país y Hernán Villalobos, el administrador, no instala otro sistema: abre una empresa en el mismo. Este capítulo abre el sistema por dentro, lee el código del núcleo de erp-ejemplo para ver cómo se declaran los modelos, cómo se extienden sin tocarlos, cómo se describen las pantallas y cómo se aplican los permisos y las monedas, y lo pone al lado de Odoo y de Frappe.</p></header>
+<section><div class="prose"><p>Hernán Villalobos escribe y mantiene los módulos de Muebles del Roble. El 1 de octubre de 2026 la empresa abre <b>Muebles del Roble Sur S.A.S.</b> en otro país, con moneda en pesos, <b>IVA</b> (impuesto al valor agregado, <i>value-added tax</i>) del 19 % y su propia contabilidad. Hernán no instala un segundo sistema: crea una empresa dentro del mismo, comparte el catálogo y los proveedores, separa los clientes y las cuentas, y le da a una contadora, <code>csur</code>, un usuario que solo ve lo suyo (y las líneas de cada documento siguen al documento al que pertenecen). Es posible porque el <b>ERP</b> (<i>enterprise resource planning</i>, el sistema que lleva la empresa) es un <b>marco</b> (<i>framework</i>): un núcleo pequeño con módulos de negocio encima. Este capítulo abre ese marco con el código de <code>erp-ejemplo</code>, y es la base de los capítulos <a href="https://aaramirez.github.io/sistemas-erp/12-construir-un-modulo.html" target="_blank" rel="noopener">12</a> y <a href="https://aaramirez.github.io/sistemas-erp/13-personalizar-sin-romper.html" target="_blank" rel="noopener">13</a>.</p><p><i>Este capítulo tiene más código que los anteriores. Cada sección empieza con una explicación sin código y una analogía: si no programas, lee eso, mira las figuras, usa los laboratorios y salta los bloques de Python. Los lectores que programan van a poder leer el núcleo entero: son unas 1.700 líneas en <code>nucleo/</code>.</i></p></div><div class="analogia"><b>Imagínalo así</b><p>Imagina un edificio de oficinas. El edificio trae lo que todas las oficinas necesitan: estructura, ascensores, electricidad, portería con lista de quién puede entrar a qué piso. Cada empresa arrienda un piso y lo adapta a lo suyo: los muebles, las paredes, la recepción. Si una empresa quiere una puerta más, la agrega en <b>su</b> piso, no rompe la estructura. Y si llega una empresa nueva, se le da un piso y una llave que abre solo ese piso. El núcleo del ERP es el edificio; los módulos (ventas, compras, inventario, nómina) son los pisos; el manifiesto es el contrato de arriendo que dice qué piso necesita cuál (el de compras necesita el de inventario debajo); y los permisos son la portería.</p></div><figure class="fig fig-arquitectura" id="11-diagrama-1"><div class="lienzo"><svg viewBox="0 0 960 640" style="min-width:960px" role="img" aria-label="El edificio: un núcleo y doce módulos de erp-ejemplo, de abajo hacia arriba por dependencias. Abajo, el núcleo con sus piezas: base, ORM, registro, módulos, permisos, vistas, estados y secuencias. Encima, base_roble; producto, que depende de base_roble; contabilidad, que depende de base_roble y producto, con sus localizaciones l10n_ejemplo y l10n_co_simple; inventario y nomina, que dependen de contabilidad; ventas, que depende de inventario, y compras, que depende de inventario; manufactura, que depende de ventas y compras; proyectos, que depende de ventas y nomina; y arriba reportes, que depende de casi todos.">
+  <defs><marker id="g111-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g111-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g111-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker><marker id="g111-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g111-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g111-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g111-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker></defs>
+  <rect x="410.0" y="20" width="140" height="34" rx="8" class="c-red"/>
+  <text x="480.0" y="41.5" text-anchor="middle" class="t t-b t-s">reportes</text>
+  <rect x="260.0" y="92" width="140" height="34" rx="8" class="c-tra"/>
+  <text x="330.0" y="113.5" text-anchor="middle" class="t t-b t-s">manufactura</text>
+  <rect x="570.0" y="92" width="140" height="34" rx="8" class="c-tra"/>
+  <text x="640.0" y="113.5" text-anchor="middle" class="t t-b t-s">proyectos</text>
+  <rect x="180.0" y="164" width="140" height="34" rx="8" class="c-tra"/>
+  <text x="250.0" y="185.5" text-anchor="middle" class="t t-b t-s">ventas</text>
+  <rect x="370.0" y="164" width="140" height="34" rx="8" class="c-tra"/>
+  <text x="440.0" y="185.5" text-anchor="middle" class="t t-b t-s">compras</text>
+  <rect x="260.0" y="236" width="140" height="34" rx="8" class="c-tra"/>
+  <text x="330.0" y="257.5" text-anchor="middle" class="t t-b t-s">inventario</text>
+  <rect x="570.0" y="236" width="140" height="34" rx="8" class="c-tra"/>
+  <text x="640.0" y="257.5" text-anchor="middle" class="t t-b t-s">nomina</text>
+  <rect x="735.0" y="236" width="130" height="34" rx="8" class="c-enl"/>
+  <text x="800.0" y="257.5" text-anchor="middle" class="t t-b t-s">l10n_ejemplo</text>
+  <rect x="800.0" y="308" width="130" height="34" rx="8" class="c-enl"/>
+  <text x="865.0" y="329.5" text-anchor="middle" class="t t-b t-s">l10n_co_simple</text>
+  <rect x="450.0" y="308" width="140" height="34" rx="8" class="c-fis"/>
+  <text x="520.0" y="329.5" text-anchor="middle" class="t t-b t-s">contabilidad</text>
+  <rect x="230.0" y="380" width="140" height="34" rx="8" class="c-fis"/>
+  <text x="300.0" y="401.5" text-anchor="middle" class="t t-b t-s">producto</text>
+  <rect x="230.0" y="452" width="140" height="34" rx="8" class="c-fis"/>
+  <text x="300.0" y="473.5" text-anchor="middle" class="t t-b t-s">base_roble</text>
+  <line x1="480" y1="54" x2="330" y2="91" class="ln" style="stroke-width:1.3" marker-end="url(#g111-muted)"/>
+  <line x1="480" y1="54" x2="640" y2="91" class="ln" style="stroke-width:1.3" marker-end="url(#g111-muted)"/>
+  <text x="300" y="40" text-anchor="end" class="t t-s t-m">además lee de casi todos los demás</text>
+  <line x1="330" y1="126" x2="250" y2="163" class="ln" style="stroke-width:1.5" marker-end="url(#g111-muted)"/>
+  <line x1="330" y1="126" x2="440" y2="163" class="ln" style="stroke-width:1.5" marker-end="url(#g111-muted)"/>
+  <line x1="640" y1="126" x2="250" y2="163" class="ln" style="stroke-width:1.3" marker-end="url(#g111-muted)"/>
+  <line x1="640" y1="126" x2="640" y2="235" class="ln" style="stroke-width:1.5" marker-end="url(#g111-muted)"/>
+  <line x1="250" y1="198" x2="330" y2="235" class="ln" style="stroke-width:1.5" marker-end="url(#g111-muted)"/>
+  <line x1="440" y1="198" x2="330" y2="235" class="ln" style="stroke-width:1.5" marker-end="url(#g111-muted)"/>
+  <line x1="330" y1="270" x2="520" y2="307" class="ln" style="stroke-width:1.5" marker-end="url(#g111-muted)"/>
+  <line x1="640" y1="270" x2="520" y2="307" class="ln" style="stroke-width:1.5" marker-end="url(#g111-muted)"/>
+  <line x1="760" y1="270" x2="570" y2="307" class="ln" style="stroke-width:1.3" marker-end="url(#g111-muted)"/>
+  <line x1="800" y1="325" x2="592" y2="325" class="ln" style="stroke-width:1.3" marker-end="url(#g111-muted)"/>
+  <line x1="520" y1="342" x2="340" y2="379" class="ln" style="stroke-width:1.5" marker-end="url(#g111-muted)"/>
+  <line x1="520" y1="342" x2="340" y2="451" class="ln" style="stroke-width:1.3" marker-end="url(#g111-muted)"/>
+  <line x1="300" y1="414" x2="300" y2="451" class="ln" style="stroke-width:1.5" marker-end="url(#g111-muted)"/>
+  <text x="660" y="190" text-anchor="start" class="t t-s t-m">flecha: «necesita a»</text>
+  <text x="660" y="206" text-anchor="start" class="t t-s t-m">el cargador instala siempre</text>
+  <text x="660" y="222" text-anchor="start" class="t t-s t-m">las dependencias primero</text>
+  <rect x="20" y="520" width="920" height="100" rx="12" class="c-fis"/>
+  <text x="40" y="544" text-anchor="start" class="t t-b">nucleo/ (unas 1.700 líneas): el marco que explica este capítulo</text>
+  <rect x="36" y="558" width="105" height="40" rx="6" class="caja"/>
+  <text x="88.5" y="582.5" text-anchor="middle" class="t t-s t-mono">base.py</text>
+  <rect x="149" y="558" width="105" height="40" rx="6" class="caja"/>
+  <text x="201.5" y="582.5" text-anchor="middle" class="t t-s t-mono">orm.py</text>
+  <rect x="262" y="558" width="105" height="40" rx="6" class="caja"/>
+  <text x="314.5" y="582.5" text-anchor="middle" class="t t-s t-mono">registro.py</text>
+  <rect x="375" y="558" width="105" height="40" rx="6" class="caja"/>
+  <text x="427.5" y="582.5" text-anchor="middle" class="t t-s t-mono">modulos.py</text>
+  <rect x="488" y="558" width="105" height="40" rx="6" class="caja"/>
+  <text x="540.5" y="582.5" text-anchor="middle" class="t t-s t-mono">permisos.py</text>
+  <rect x="601" y="558" width="105" height="40" rx="6" class="caja"/>
+  <text x="653.5" y="582.5" text-anchor="middle" class="t t-s t-mono">vistas.py</text>
+  <rect x="714" y="558" width="105" height="40" rx="6" class="caja"/>
+  <text x="766.5" y="582.5" text-anchor="middle" class="t t-s t-mono">estados.py</text>
+  <rect x="827" y="558" width="105" height="40" rx="6" class="caja"/>
+  <text x="879.5" y="582.5" text-anchor="middle" class="t t-s t-mono">secuencias.py</text>
+  <line x1="300" y1="486" x2="300" y2="519" class="ln" style="stroke-width:1.5" marker-end="url(#g111-muted)"/>
+</svg></div><figcaption><b>El edificio: un núcleo y doce módulos.</b> Abajo, la franja del núcleo (<code>nucleo/</code>) con sus piezas: el <b>ORM</b> (<i>object-relational mapping</i>, la capa que traduce las clases de Python a tablas de la base), registro de modelos, cargador de módulos, permisos, vistas, estados y secuencias. Encima, los doce módulos de <code>erp-ejemplo</code> en el orden de sus dependencias: <code>base_roble</code> y <code>producto</code> en la base; <code>contabilidad</code> con sus dos localizaciones (<code>l10n_ejemplo</code> y <code>l10n_co_simple</code>); <code>inventario</code>; <code>ventas</code> y <code>compras</code>; <code>manufactura</code>, <code>nomina</code> y <code>proyectos</code>; y arriba <code>reportes</code>. Las flechas van del módulo a lo que necesita. Una nota indica que el cargador instala siempre las dependencias primero.</figcaption></figure></section>
+<section><h2>Un núcleo y muchos módulos: dependencias, instalación y actualización</h2><div class="prose"><p>Un <b>módulo</b> (<i>module</i>) es una carpeta con el código de un tema de negocio: modelos, pantallas, permisos y datos iniciales. Se identifica por un archivo, el <b>manifiesto</b> (<i>manifest</i>), que es un diccionario de Python con su nombre, su versión, lo que necesita y la lista de archivos que trae. Este es el de <code>ventas</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">{</span>
+<span class="ln">    "nombre": "ventas",</span>
+<span class="ln">    "version": "1.0",</span>
+<span class="ln">    "resumen": "Cotización, pedido, reserva y entrega, política de facturación, límite de crédito, devoluciones y máquina de estados.",</span>
+<span class="ln">    "depende": ["inventario"],</span>
+<span class="ln">    "seguridad": ["seguridad/acceso.csv", "seguridad/reglas.csv"],</span>
+<span class="ln">    "vistas": ["vistas/pedido.xml"],</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La clave que manda es <code>depende</code>: dice que <code>ventas</code> necesita a <code>inventario</code> (que necesita a <code>contabilidad</code>, que necesita a <code>base_roble</code> y <code>producto</code>). El comando <code>python -m erp.modulos</code> imprime el árbol completo: <code>base_roble</code> y <code>producto</code> primero; <code>contabilidad</code> con sus localizaciones; <code>inventario</code>; <code>ventas</code>; <code>compras</code>; <code>manufactura</code>, <code>nomina</code> y <code>proyectos</code>; y al final <code>reportes</code>, que depende de casi todos.</p><p><b>Instalar</b> un módulo es una secuencia fija, y está en <code>nucleo/modulos.py</code>:</p><ol class="steps"><li><span><b>Ordenar</b> las dependencias (un recorrido en profundidad, de modo que cada módulo vaya después de lo que necesita). Si falta una, el error lo dice: <i>el módulo 'ventas' depende de 'inventario', que no se encuentra en las rutas de módulos</i>. Si dos módulos se necesitan entre sí, también: <i>dependencias en ciclo: a -&gt; b -&gt; a</i>.</span></li><li><span><b>Importar</b> el código de Python del módulo: sus clases de modelos se anotan en el registro.</span></li><li><span><b>Crear las tablas</b> que falten y <b>agregar las columnas</b> nuevas.</span></li><li><span><b>Cargar</b> la seguridad (derechos y reglas), las vistas y los datos iniciales (archivos <b>CSV</b>, <i>comma-separated values</i>, texto con valores separados por comas).</span></li><li><span><b>Anotar</b> el módulo como instalado, con su versión.</span></li></ol></div><figure class="fig fig-flujo" id="11-diagrama-7"><div class="lienzo"><svg viewBox="0 0 900 490" style="min-width:720px" role="img" aria-label="Secuencia de la instalación de un módulo con python -m erp.instalar ventas, entre el administrador, el cargador de módulos y la base de datos. Uno: el cargador ordena las dependencias, de modo que cada módulo vaya después de lo que necesita; si falta una o hay un ciclo, se detiene con un error claro. Dos: importa el código del módulo y sus clases entran al registro de modelos. Estos dos pasos ocurren en memoria. Tres: crea las tablas que faltan y agrega las columnas nuevas. Cuatro: carga la seguridad, las vistas y los datos iniciales. Cinco: anota el módulo como instalado, con su versión. Los pasos tres a cinco escriben en la base. Al final el administrador recibe la confirmación. Actualizar un módulo ya instalado repite los pasos dos, tres y cuatro, pero no vuelve a cargar los datos iniciales.">
+  <defs><marker id="g117-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker></defs>
+  <rect x="45" y="14" width="190" height="48" rx="10" class="caja"/>
+  <text x="140" y="35" text-anchor="middle" class="t t-b">Administrador</text>
+  <text x="140" y="52" text-anchor="middle" class="t t-s">Hernán Villalobos</text>
+  <line x1="140" y1="62" x2="140" y2="450" class="vida"/>
+  <rect x="325" y="14" width="190" height="48" rx="10" class="c-apl"/>
+  <text x="420" y="35" text-anchor="middle" class="t t-b">Cargador</text>
+  <text x="420" y="52" text-anchor="middle" class="t t-s">nucleo/modulos.py</text>
+  <line x1="420" y1="62" x2="420" y2="450" class="vida"/>
+  <rect x="605" y="14" width="190" height="48" rx="10" class="d-sis"/>
+  <text x="700" y="35" text-anchor="middle" class="t t-b">Base de datos</text>
+  <text x="700" y="52" text-anchor="middle" class="t t-s">erp.db</text>
+  <line x1="700" y1="62" x2="700" y2="450" class="vida"/>
+
+  <text x="280" y="98" text-anchor="middle" class="t t-xs t-mono">python -m erp.instalar ventas</text>
+  <line x1="143" y1="108" x2="417" y2="108" class="ln" style="stroke-width:2.2" marker-end="url(#g117-m)"/>
+
+  <circle cx="420" cy="153" r="10" class="caja"/>
+  <text x="420" y="157" text-anchor="middle" class="t t-s t-b">1</text>
+  <rect x="442" y="130" width="236" height="46" rx="8" class="caja"/>
+  <text x="454" y="148" class="t t-s">ordena las dependencias</text>
+  <text x="454" y="164" class="t t-xs t-m">si falta una o hay ciclo: error claro</text>
+
+  <circle cx="420" cy="219" r="10" class="caja"/>
+  <text x="420" y="223" text-anchor="middle" class="t t-s t-b">2</text>
+  <rect x="442" y="196" width="236" height="46" rx="8" class="caja"/>
+  <text x="454" y="214" class="t t-s">importa el código del módulo</text>
+  <text x="454" y="230" class="t t-xs t-m">sus clases entran al registro</text>
+
+  <text x="470" y="276" class="t t-s">crea tablas y agrega columnas</text>
+  <line x1="423" y1="286" x2="697" y2="286" class="ln" style="stroke-width:2.2" marker-end="url(#g117-m)"/>
+  <circle cx="445" cy="272" r="10" class="caja"/>
+  <text x="445" y="276" text-anchor="middle" class="t t-s t-b">3</text>
+
+  <text x="470" y="326" class="t t-s">seguridad, vistas y datos</text>
+  <line x1="423" y1="336" x2="697" y2="336" class="ln" style="stroke-width:2.2" marker-end="url(#g117-m)"/>
+  <circle cx="445" cy="322" r="10" class="caja"/>
+  <text x="445" y="326" text-anchor="middle" class="t t-s t-b">4</text>
+
+  <text x="470" y="376" class="t t-s">anota el módulo y su versión</text>
+  <line x1="423" y1="386" x2="697" y2="386" class="ln" style="stroke-width:2.2" marker-end="url(#g117-m)"/>
+  <circle cx="445" cy="372" r="10" class="caja"/>
+  <text x="445" y="376" text-anchor="middle" class="t t-s t-b">5</text>
+
+  <text x="280" y="418" text-anchor="middle" class="t t-s">módulo instalado</text>
+  <line x1="417" y1="428" x2="143" y2="428" class="ln ln-d" style="stroke-width:2.2" marker-end="url(#g117-m)"/>
+
+  <path d="M770 128v116" class="ln" style="stroke-width:3;stroke:var(--accent)"/>
+  <text x="782" y="180" class="t t-xs t-b k-apl">EN MEMORIA</text>
+  <text x="782" y="194" class="t t-xs t-m">no toca la base</text>
+  <path d="M770 262v132" class="ln" style="stroke-width:3;stroke:var(--warm)"/>
+  <text x="782" y="320" class="t t-xs t-b k-warm">ESCRIBE</text>
+  <text x="782" y="334" class="t t-xs t-m">en la base</text>
+  <text x="14" y="476" class="t t-xs t-m">Actualizar repite 2, 3 y 4 y no vuelve a cargar los datos iniciales.</text>
+</svg></div><figcaption><b>Instalar un módulo, paso a paso.</b> Tres participantes: el administrador, el cargador de módulos y la base de datos. Los pasos 1 y 2 (ordenar las dependencias, importar el código) ocurren en memoria; los pasos 3, 4 y 5 (crear tablas y columnas, cargar seguridad, vistas y datos, anotar el módulo) escriben en la base.</figcaption></figure><div class="prose"><p><b>Actualizar</b> (<i>update</i>) un módulo repite los pasos 2, 3 y 4 para uno ya instalado: aparecen las columnas nuevas y se releen la seguridad y las vistas. Los <b>datos iniciales no se vuelven a cargar</b>, porque podrían haber cambiado en producción. Esa asimetría (el código se actualiza, los datos son del cliente) es la razón por la que el <a href="https://aaramirez.github.io/sistemas-erp/13-personalizar-sin-romper.html" target="_blank" rel="noopener">capítulo 13</a> dedica tanto espacio a las actualizaciones.</p><p><i>En otra empresa:</i> en una distribuidora, el módulo de rutas de reparto depende de inventario y ventas; en un operador de internet, el de instalaciones depende de contratos y de inventario de equipos; en una clínica, el de historias clínicas depende del de pacientes. El mapa de dependencias es el primer plano del consultor.</p></div></section>
+<section><h2>El ORM: modelos, campos, relaciones y campos calculados</h2><div class="prose"><p>El ORM (correspondencia objeto-relacional) es la capa que traduce entre dos mundos: el de la base de datos, hecho de tablas y filas, y el de Python, hecho de clases y objetos. Quien programa un módulo no escribe <b>SQL</b> (<i>Structured Query Language</i>, el lenguaje de las bases de datos): declara una clase con campos y el ORM crea la tabla, valida los datos, aplica los permisos y recalcula los totales. Las tablas y el SQL a fondo están en <a href="https://aaramirez.github.io/bases-de-datos/" target="_blank" rel="noopener">«Bases de datos»</a>.</p><p>La analogía es un formulario de papel con casillas. Quien lo diseña dice «aquí va el nombre (texto), aquí la fecha, aquí el cliente (uno de la lista de clientes)»; el archivo, que es la base, se organiza solo para guardar cada casilla en su columna. Declarar el modelo es diseñar el formulario.</p><p>Así se declara una parte del pedido de venta (<code>modulos/ventas/modelos.py</code>):</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">class Pedido(Modelo):</span>
+<span class="ln">    _nombre = "ventas.pedido"</span>
+<span class="ln">    _estados_bloqueados = ("confirmado", "cerrado", "cancelado")</span>
+<span class="ln">    numero = Caracter(defecto="Cotización")</span>
+<span class="ln">    cliente_id = Muchos2Uno("base.tercero", requerido=True, etiqueta="Cliente")</span>
+<span class="ln">    fecha = Fecha(requerido=True, defecto=lambda m: m.env.fecha)</span>
+<span class="ln">    canal = Seleccion([("tienda", "Tienda"), ("en_linea", "En línea"), ("mayorista", "Mayorista")], defecto="tienda")</span>
+<span class="ln">    lineas = Uno2Muchos("ventas.pedido_linea", "pedido_id")</span>
+<span class="ln">    base = Calculado(Monetario(), "calcular_base", almacenado=True)</span>
+<span class="ln"></span>
+<span class="ln">    @depende("lineas.base_neta")</span>
+<span class="ln">    def calcular_base(self):</span>
+<span class="ln">        return round(sum(l.base_neta for l in self.lineas), 2)</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Cada clase de campo tiene un papel:</p><div class="tbl"><table><thead><tr><th>Campo</th><th>Qué guarda</th><th>Columna en la tabla</th></tr></thead><tbody><tr><td><code>Caracter</code>, <code>Entero</code>, <code>Decimal</code>, <code>Monetario</code></td><td>texto, enteros, números (cantidades con 4 decimales, dinero con 2)</td><td><code>TEXT</code>, <code>INTEGER</code>, <code>REAL</code></td></tr><tr><td><code>Fecha</code>, <code>FechaHora</code>, <code>Booleano</code></td><td>fechas (en texto <code>2026-10-14</code>) y sí o no</td><td><code>TEXT</code>, <code>INTEGER</code></td></tr><tr><td><code>Seleccion</code></td><td>un valor entre una lista cerrada; otro valor es un error</td><td><code>TEXT</code></td></tr><tr><td><code>Muchos2Uno</code></td><td>un registro de otro modelo (el cliente del pedido)</td><td><code>INTEGER</code> con índice: guarda el id</td></tr><tr><td><code>Uno2Muchos</code></td><td>los registros de otro modelo que apuntan a este (las líneas)</td><td><b>ninguna</b>: vive en la otra tabla</td></tr><tr><td><code>Calculado</code></td><td>un valor que sale de una fórmula; puede guardarse o no</td><td>una columna solo si es <code>almacenado</code></td></tr></tbody></table></div><p>El nombre del modelo, <code>ventas.pedido</code>, pasa a nombre de tabla cambiando el punto por un guion bajo: <code>ventas_pedido</code>. Un <code>Uno2Muchos</code> no crea columna: el pedido «tiene» líneas porque cada línea guarda el id de su pedido. Esa es la <b>relación</b> (<i>relation</i>) típica de un documento: <b>uno a muchos</b> de la cabecera a las líneas, y <b>muchos a uno</b> de cada línea al producto.</p><p>Los <b>campos calculados</b> (<i>computed fields</i>) son la parte más fina. El total del pedido no se escribe a mano: es la suma de sus líneas. Con <code>@depende("lineas.base_neta")</code> el modelo declara de qué campos depende el cálculo, y el registro (más adelante) arma una <b>tabla de disparadores</b>: cuando alguien escribe, crea o borra una línea, el ORM recalcula el total del pedido solo. Un calculado <code>almacenado</code> guarda el resultado en una columna (se puede buscar y ordenar por él); uno no almacenado se calcula cada vez que se lee. Las existencias de inventario son el ejemplo extremo: no existe columna, se suman los movimientos al leer.</p><p>El <b>conjunto de registros</b> (<i>recordset</i>) es la otra idea central. En este ORM, <code>env["ventas.pedido"]</code> no es un pedido: es el conjunto <b>vacío</b> de pedidos, y <code>buscar</code> devuelve un conjunto con los registros que cumplen un <b>dominio</b> (<i>domain</i>): una lista de condiciones <code>(campo, operador, valor)</code> que se compone con <code>&amp;</code>, <code>|</code> y <code>!</code> en notación polaca y que puede seguir relaciones con un punto:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">pedidos = env["ventas.pedido"].buscar([("estado", "=", "bloqueado"), ("cliente_id.nombre", "like", "Lumen")])</span>
+<span class="ln">for p in pedidos:</span>
+<span class="ln">    print(p.numero, p.total)</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Un conjunto puede tener cero, uno o muchos registros; el mismo código sirve para todos. Y el ORM impone <b>reglas de documento</b> que un ERP necesita: <code>_estados_bloqueados</code> impide editar un pedido confirmado; <code>_solo_crear</code> hace que los movimientos de inventario nunca se editen ni se borren; <code>_auditar</code> guarda en el rastro quién hizo qué y cuándo.</p></div><figure class="fig fig-flujo" id="11-diagrama-2"><div class="lienzo"><svg viewBox="0 0 960 380" style="min-width:960px" role="img" aria-label="Del modelo a la tabla. A la izquierda, la clase Pedido de Python con cuatro campos: numero como Caracter, cliente_id como Muchos2Uno a base.tercero, fecha como Fecha y canal como Seleccion, más lineas como Uno2Muchos y base como Calculado almacenado (almacenado=True). Una flecha pasa por el ORM y llega a la derecha, a la sentencia SQL que crea la tabla ventas_pedido: id con clave primaria automática y una columna por cada campo almacenado, incluida base REAL, y un índice sobre cliente_id. Dos anotaciones: el Uno2Muchos lineas no genera columna porque vive en ventas_pedido_linea como pedido_id, y un Calculado sin almacenado tampoco.">
+  <defs><marker id="g112-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g112-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g112-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker><marker id="g112-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g112-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g112-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g112-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker></defs>
+  <rect x="20" y="30" width="360" height="250" rx="12" class="caja"/>
+  <text x="34" y="62" text-anchor="start" class="t t-s t-mono">class Pedido(Modelo):</text>
+  <text x="34" y="84" text-anchor="start" class="t t-s t-mono">  _nombre = "ventas.pedido"</text>
+  <text x="34" y="106" text-anchor="start" class="t t-s t-mono">  numero = Caracter()</text>
+  <text x="34" y="128" text-anchor="start" class="t t-s t-mono">  cliente_id = Muchos2Uno("base.tercero")</text>
+  <text x="34" y="150" text-anchor="start" class="t t-s t-mono">  fecha = Fecha()</text>
+  <text x="34" y="172" text-anchor="start" class="t t-s t-mono">  canal = Seleccion([...])</text>
+  <text x="34" y="194" text-anchor="start" class="t t-s t-mono">  lineas = Uno2Muchos("ventas.pedido_linea",</text>
+  <text x="34" y="216" text-anchor="start" class="t t-s t-mono">                      "pedido_id")</text>
+  <text x="34" y="238" text-anchor="start" class="t t-s t-mono">  base = Calculado(Monetario(), "calcular_base",</text>
+  <text x="34" y="260" text-anchor="start" class="t t-s t-mono">                   almacenado=True)</text>
+  <rect x="410" y="120" width="130" height="70" rx="10" class="c-fis"/>
+  <text x="475.0" y="151.5" text-anchor="middle" class="t t-b">ORM</text>
+  <text x="475.0" y="167.5" text-anchor="middle" class="t t-s t-mono">crear_tablas()</text>
+  <line x1="382" y1="155" x2="408" y2="155" class="ln" style="stroke-width:2" marker-end="url(#g112-muted)"/>
+  <line x1="542" y1="155" x2="568" y2="155" class="ln" style="stroke-width:2" marker-end="url(#g112-muted)"/>
+  <rect x="570" y="30" width="370" height="250" rx="12" class="caja"/>
+  <text x="584" y="62" text-anchor="start" class="t t-s t-mono">CREATE TABLE ventas_pedido (</text>
+  <text x="584" y="84" text-anchor="start" class="t t-s t-mono">  id INTEGER PRIMARY KEY AUTOINCREMENT,</text>
+  <text x="584" y="106" text-anchor="start" class="t t-s t-mono">  numero TEXT,</text>
+  <text x="584" y="128" text-anchor="start" class="t t-s t-mono">  cliente_id INTEGER,</text>
+  <text x="584" y="150" text-anchor="start" class="t t-s t-mono">  fecha TEXT,</text>
+  <text x="584" y="172" text-anchor="start" class="t t-s t-mono">  canal TEXT,</text>
+  <text x="584" y="194" text-anchor="start" class="t t-s t-mono">  base REAL</text>
+  <text x="584" y="216" text-anchor="start" class="t t-s t-mono">);</text>
+  <text x="584" y="238" text-anchor="start" class="t t-s t-mono">CREATE INDEX ix_ventas_pedido_cliente_id</text>
+  <text x="584" y="260" text-anchor="start" class="t t-s t-mono">  ON ventas_pedido(cliente_id);</text>
+  <rect x="20" y="300" width="450" height="64" rx="10" class="c-red"/>
+  <text x="245.0" y="320.5" text-anchor="middle" class="t t-s t-b">lineas (Uno2Muchos): sin columna aquí</text>
+  <text x="245.0" y="336.5" text-anchor="middle" class="t t-s">las líneas viven en ventas_pedido_linea,</text>
+  <text x="245.0" y="352.5" text-anchor="middle" class="t t-s">cada una con su pedido_id</text>
+  <rect x="490" y="300" width="450" height="64" rx="10" class="c-apl"/>
+  <text x="715.0" y="320.5" text-anchor="middle" class="t t-s t-b">base (almacenado=True): sí tiene columna</text>
+  <text x="715.0" y="336.5" text-anchor="middle" class="t t-s">guarda el resultado (base REAL); un Calculado</text>
+  <text x="715.0" y="352.5" text-anchor="middle" class="t t-s">sin almacenado no la tendría: se calcula al leer</text>
+</svg></div><figcaption><b>Del modelo a la tabla.</b> A la izquierda, la clase <code>Pedido</code> con cuatro campos y una línea. Una flecha pasa por el ORM y llega a la derecha, a la sentencia SQL que crea la tabla <code>ventas_pedido</code>: <code>id</code> con clave primaria automática y una columna por cada campo almacenado (<code>numero TEXT</code>, <code>cliente_id INTEGER</code>, <code>fecha TEXT</code>, <code>canal TEXT</code>, <code>base REAL</code>), más un índice sobre <code>cliente_id</code>. Dos anotaciones: el <code>Uno2Muchos lineas</code> no genera columna (vive en <code>ventas_pedido_linea</code> como <code>pedido_id</code>), y un <code>Calculado</code> sin <code>almacenado=True</code> tampoco (<code>base</code> sí la tiene).</figcaption></figure><div class="lab" id="11-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Del modelo a la tabla</h3></div><p class="hint">Arma el modelo de la factura (<code>contabilidad.factura</code>) eligiendo campos (texto, fecha, selección, relación a otro modelo, calculado almacenado o no) y mira, al instante, la clase de Python que lo declara y el SQL que el ORM ejecutaría para crear la tabla y sus índices. Después «instala» el módulo <code>proyectos</code>, que extiende la factura de contabilidad, y mira que no recrea la tabla: le agrega la columna.</p><style>
+[id="11-lab-1"] .e11a-par{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+@media (max-width:760px){[id="11-lab-1"] .e11a-par{grid-template-columns:minmax(0,1fr)}}
+[id="11-lab-1"] .e11a-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;display:grid;gap:6px;align-content:start;min-width:0}
+[id="11-lab-1"] .e11a-caja h4{margin:0;font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="11-lab-1"] .e11a-pal{display:flex;flex-wrap:wrap;gap:6px}
+[id="11-lab-1"] .e11a-pal button{font:600 .76rem var(--f-mono);padding:4px 9px}
+[id="11-lab-1"] .e11a-pal button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+[id="11-lab-1"] pre{margin:0;font:500 .76rem/1.45 var(--f-mono);color:var(--ink);white-space:pre;overflow-x:auto;background:var(--paper);border-radius:8px;padding:8px 10px}
+[id="11-lab-1"] pre .k{color:var(--accent)}
+[id="11-lab-1"] pre .m{color:var(--muted)}
+[id="11-lab-1"] pre .nuevo{background:var(--good-soft);color:var(--good);display:inline-block;width:100%}
+[id="11-lab-1"] pre .sin{background:var(--warm-soft);color:var(--warm);display:inline-block;width:100%}
+[id="11-lab-1"] .e11a-cols{display:flex;flex-wrap:wrap;gap:5px}
+[id="11-lab-1"] .e11a-col{font:600 .72rem var(--f-mono);border:1px solid var(--line);border-radius:6px;padding:2px 7px;background:var(--paper)}
+[id="11-lab-1"] .e11a-col.nueva{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+[id="11-lab-1"] .e11a-col.huerfana{background:var(--warm-soft);border-color:var(--warm);color:var(--warm);text-decoration:line-through}
+[id="11-lab-1"] .e11a-vacio{font:italic .8rem var(--f-display);color:var(--muted)}
+[id="11-lab-1"] .btns button.prim{background:var(--accent);color:var(--card);border-color:var(--accent)}
+[id="11-lab-1"] .btns button:disabled{opacity:.45;cursor:default}
+[id="11-lab-1"] .e11a-cal{display:flex;gap:8px;align-items:center;font:600 .8rem var(--f-display);color:var(--muted)}
+</style>
+<div class="e11a-caja">
+  <h4>Campos del modelo <code>contabilidad.factura</code> (toca para agregar o quitar)</h4>
+  <div class="e11a-pal" id="e11a-pal" role="group" aria-label="Campos disponibles"></div>
+  <label class="e11a-cal"><input type="checkbox" id="e11a-alm" checked> El campo calculado <code>base</code> es <b>almacenado</b></label>
+</div>
+<div class="btns" role="group" aria-label="Instalación">
+  <button type="button" class="prim" id="e11a-inst">Instalar el módulo contabilidad</button>
+  <button type="button" id="e11a-act">Actualizar el módulo contabilidad</button>
+  <button type="button" id="e11a-ext">Instalar el módulo proyectos (extiende la factura)</button>
+  <button type="button" id="e11a-rein">Reiniciar</button>
+</div>
+<div class="e11a-par">
+  <div class="e11a-caja"><h4>Lo que escribe quien programa (Python)</h4><pre id="e11a-py"></pre></div>
+  <div class="e11a-caja"><h4>Lo que ejecuta el ORM al instalar o actualizar (SQL)</h4><pre id="e11a-sql"></pre></div>
+</div>
+<div class="e11a-caja"><h4>Columnas de la tabla <code>contabilidad_factura</code> en la base ahora</h4><div class="e11a-cols" id="e11a-cols"></div></div>
+<div class="readout texto" aria-live="polite" id="e11a-out"></div>
+<p class="hint">Es una simulación de <code>nucleo/base.py</code> (<code>crear_tablas</code>): si la tabla no existe, la crea con un <code>id</code> automático y una columna por cada campo almacenado; si existe, solo agrega con <code>ALTER TABLE … ADD COLUMN</code> las columnas que faltan. Los nombres de campo son los reales de la factura de <code>erp-ejemplo</code>, con menos campos. Quitar un campo del código no borra su columna.</p></div><div class="prose"><p><i>En Odoo y Frappe:</i> el ORM de <b>Odoo</b> funciona igual de fondo: los modelos son clases de Python (<code>models.Model</code> con <code>_name</code>), se opera sobre <i>recordsets</i> y los campos calculados se marcan con <code>@api.depends</code> (se almacenan solo con <code>store=True</code>). En <b>Frappe</b> el centro no es una clase sino el <b>DocType</b>: una definición, guardada como datos, que crea una tabla con prefijo <code>tab</code> (el DocType <code>Article</code> vive en <code>tabArticle</code>) y trae sus vistas de lista y de formulario.</p></div></section>
+<section><h2>Modelos que se extienden por herencia: cómo un módulo agrega campos a otro sin tocarlo</h2><div class="prose"><p>Esta es la idea que hace posible un ERP modular y la que los capítulos 12 y 13 usan todo el tiempo. Pregunta: ¿cómo hace <code>ventas</code> para guardar en cada <b>entrega</b> el pedido del que vino, si el modelo de la entrega (<code>inventario.traslado</code>) es de <code>inventario</code>, que no sabe nada de pedidos? La respuesta no es editar el archivo de <code>inventario</code>. Es <b>extenderlo</b> desde <code>ventas</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">class TrasladoVentas(Modelo):</span>
+<span class="ln">    _hereda = "inventario.traslado"</span>
+<span class="ln">    pedido_id = Muchos2Uno("ventas.pedido", etiqueta="Pedido de venta")</span>
+<span class="ln"></span>
+<span class="ln">    def _valores_derivados(self):</span>
+<span class="ln">        return {**super()._valores_derivados(), "pedido_id": self.pedido_id.id}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Una clase con <code>_nombre</code> <b>crea</b> un modelo; una con <code>_hereda</code> lo <b>extiende</b>: agrega campos y puede sobrescribir métodos llamando a <code>super()</code> para conservar lo que hacía el anterior. Al arrancar, el <b>registro de modelos</b> (<code>nucleo/registro.py</code>) junta las clases de todos los módulos en el orden de las dependencias y fabrica la clase final de cada modelo con una sola línea:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">final = type(nombre, tuple(reversed(clases)), {"_final": True, "_nombre": nombre, "_tabla": nombre.replace(".", "_")})</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Esa línea hace la magia: la clase final <b>hereda de todas</b>, con la del último módulo instalado primero. Al llamar a un método, Python recorre las clases en ese orden y cada <code>super()</code> pasa la llamada a la siguiente. Al instalar el módulo se agrega la columna del campo nuevo (<code>ALTER TABLE … ADD COLUMN</code>), sin recrear la tabla ni perder datos.</p><p>El mejor ejemplo del proyecto es la entrega. Con <code>python -m cap11.examinar_modelo inventario.traslado</code> se ve que <b>cuatro módulos</b> arman ese modelo, y que <code>_valores_derivados</code> tiene cuatro versiones encadenadas:</p></div><figure class="fig fig-esquema" id="11-diagrama-3"><div class="lienzo"><svg viewBox="0 0 960 420" style="min-width:960px" role="img" aria-label="Un modelo, cuatro módulos. Cuatro capas apiladas, de abajo hacia arriba en el orden de instalación: inventario crea inventario.traslado con número, tipo, estado, origen y destino; ventas le agrega pedido_id; compras le agrega orden_compra_id; manufactura le agrega orden_produccion_id. A la derecha, el camino de la llamada a _valores_derivados: entra por manufactura, cada capa llama a super() y baja a compras, a ventas y por último a inventario, que devuelve su diccionario base. Abajo, una nota: la entrega de la silla de Benjamín Escalante usa pedido_id, la recepción de Herrajes Andinos usa orden_compra_id, y las dos son el mismo modelo.">
+  <defs><marker id="g113-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g113-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g113-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker><marker id="g113-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g113-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g113-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g113-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker></defs>
+  <rect x="30" y="30" width="560" height="64" rx="10" class="c-red"/>
+  <text x="310.0" y="58.5" text-anchor="middle" class="t t-b">manufactura</text>
+  <text x="310.0" y="74.5" text-anchor="middle" class="t t-s">agrega orden_produccion_id</text>
+  <rect x="30" y="110" width="560" height="64" rx="10" class="c-tra"/>
+  <text x="310.0" y="138.5" text-anchor="middle" class="t t-b">compras</text>
+  <text x="310.0" y="154.5" text-anchor="middle" class="t t-s">agrega orden_compra_id</text>
+  <rect x="30" y="190" width="560" height="64" rx="10" class="c-apl"/>
+  <text x="310.0" y="218.5" text-anchor="middle" class="t t-b">ventas</text>
+  <text x="310.0" y="234.5" text-anchor="middle" class="t t-s">agrega pedido_id</text>
+  <rect x="30" y="270" width="560" height="64" rx="10" class="c-fis"/>
+  <text x="310.0" y="298.5" text-anchor="middle" class="t t-b">inventario</text>
+  <text x="310.0" y="314.5" text-anchor="middle" class="t t-s">crea inventario.traslado: numero, tipo, estado, origen, destino…</text>
+  <text x="310" y="22" text-anchor="middle" class="t t-s t-m">módulo (de la última capa instalada a la primera)</text>
+  <text x="40" y="358" text-anchor="start" class="t t-s t-m">orden de instalación: inventario, ventas, compras, manufactura</text>
+  <text x="660" y="22" text-anchor="start" class="t t-s t-b">llamada a _valores_derivados()</text>
+  <rect x="640" y="38" width="160" height="48" rx="8" class="caja"/>
+  <text x="720.0" y="58.5" text-anchor="middle" class="t t-s t-mono">super()</text>
+  <text x="720.0" y="74.5" text-anchor="middle" class="t t-s t-m">manufactura</text>
+  <line x1="720" y1="88" x2="720" y2="116" class="ln" style="stroke-width:2;stroke:var(--warm)" marker-end="url(#g113-warm)"/>
+  <rect x="640" y="118" width="160" height="48" rx="8" class="caja"/>
+  <text x="720.0" y="138.5" text-anchor="middle" class="t t-s t-mono">super()</text>
+  <text x="720.0" y="154.5" text-anchor="middle" class="t t-s t-m">compras</text>
+  <line x1="720" y1="168" x2="720" y2="196" class="ln" style="stroke-width:2;stroke:var(--warm)" marker-end="url(#g113-warm)"/>
+  <rect x="640" y="198" width="160" height="48" rx="8" class="caja"/>
+  <text x="720.0" y="218.5" text-anchor="middle" class="t t-s t-mono">super()</text>
+  <text x="720.0" y="234.5" text-anchor="middle" class="t t-s t-m">ventas</text>
+  <line x1="720" y1="248" x2="720" y2="276" class="ln" style="stroke-width:2;stroke:var(--warm)" marker-end="url(#g113-warm)"/>
+  <rect x="640" y="278" width="160" height="48" rx="8" class="caja"/>
+  <text x="720.0" y="298.5" text-anchor="middle" class="t t-s t-mono">devuelve el base</text>
+  <text x="720.0" y="314.5" text-anchor="middle" class="t t-s t-m">inventario</text>
+  <text x="815" y="70" text-anchor="start" class="t t-s k-warm">entra aquí</text>
+  <text x="815" y="310" text-anchor="start" class="t t-s t-m">el diccionario base,</text>
+  <text x="815" y="326" text-anchor="start" class="t t-s t-m">y cada capa sube</text>
+  <text x="815" y="342" text-anchor="start" class="t t-s t-m">agregando su campo</text>
+  <rect x="30" y="372" width="900" height="40" rx="10" class="caja"/>
+  <text x="480.0" y="396.5" text-anchor="middle" class="t t-s">La entrega de la silla de Benjamín usa pedido_id; la recepción de Herrajes Andinos, orden_compra_id. Es el mismo modelo.</text>
+</svg></div><figcaption><b>Un modelo, cuatro módulos.</b> Cuatro capas apiladas, de abajo hacia arriba en el orden de instalación: <code>inventario</code> crea <code>inventario.traslado</code> (campos: número, tipo, estado, origen, destino…), <code>ventas</code> le agrega <code>pedido_id</code>, <code>compras</code> le agrega <code>orden_compra_id</code> y <code>manufactura</code> le agrega <code>orden_produccion_id</code>. A la derecha, una flecha marca el camino de la llamada a <code>_valores_derivados</code>: entra por <code>manufactura</code>, cada capa llama a <code>super()</code> y baja a <code>compras</code>, a <code>ventas</code> y por último a <code>inventario</code>, que devuelve su diccionario base; al subir, cada capa le suma su campo. Abajo, una nota: la entrega de la silla de Benjamín Escalante usa <code>pedido_id</code>, la recepción de Herrajes Andinos usa <code>orden_compra_id</code>, y las dos son el mismo modelo.</figcaption></figure><div class="prose"><p>Que una entrega, una recepción y un consumo de producción sean <b>el mismo modelo</b> permite que el inventario tenga un solo conjunto de movimientos y que las existencias se calculen una vez. El costo es que, para entender un modelo, hay que ver <b>quién lo extiende</b>: la práctica de abajo existe para eso.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Examina un modelo: quién lo arma, quién le agrega campos</h3></div><p>Vas a abrir dos modelos de <code>erp-ejemplo</code> con un programa que lee el registro de modelos y cuenta qué módulo declaró cada campo, qué métodos están encadenados con <code>super()</code>, qué vistas tiene y qué permisos. Necesitas el proyecto con su entorno virtual y la base creada. El programa está en <code>cap11/examinar_modelo.py</code>.</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>python -m cap11.examinar_modelo ventas.pedido</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m cap11.examinar_modelo inventario.traslado</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.vista base.tercero formulario</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>En el pedido, cuenta cuántos módulos lo arman y mira qué derechos tiene cada grupo (<code>l</code>, <code>c</code>, <code>e</code>, <code>b</code>: leer, crear, escribir, borrar) y qué reglas por registro lo filtran.</span></li><li><span>En la entrega, mira la lista de módulos, los campos que declara cada uno y la sección de métodos encadenados. Anota el orden de <code>_valores_derivados</code>.</span></li><li><span>En el formulario del tercero, mira la primera línea: «viene de: base_roble.tercero_formulario, ventas.tercero_credito». Un módulo agregó el límite de crédito a la pantalla de otro.</span></li><li><span>Compara con la documentación de Odoo sobre <a href="https://www.odoo.com/documentation/19.0/developer/reference/backend/orm.html" target="_blank" rel="noopener">herencia y extensión de modelos</a> (la sección «Inheritance and extension»): <code>_inherit</code> sin <code>_name</code> es exactamente el <code>_hereda</code> de este proyecto.</span></li></ol><p><b>Qué observar:</b> el pedido de venta lo declara <b>un solo módulo</b> (<code>ventas</code>) y nadie lo extiende; la entrega (<code>inventario.traslado</code>) la arman <b>cuatro</b> (<code>inventario</code>, <code>ventas</code>, <code>compras</code>, <code>manufactura</code>), y tres agregan un campo cada uno; la factura (<code>contabilidad.factura</code>) también cuatro. En el pedido ves 22 campos de un módulo; en la entrega ves 3 módulos que no se conocen entre sí. Eso es la herencia por módulos: el modelo es la suma de lo que cada módulo necesita de él.</p></div><div class="prose"><p><i>En otra empresa:</i> una clínica agrega a «paciente» campos de seguro médico desde el módulo de facturación y de alergias desde el de historia clínica; un operador de internet agrega al «cliente» su contrato y su zona sin tocar el módulo base de contactos.</p></div></section>
+<section><h2>Vistas declarativas: formularios, listas y búsquedas descritas como datos</h2><div class="prose"><p>Una <b>vista</b> (<i>view</i>) es la descripción de cómo se muestra un modelo: qué campos van en el formulario y en qué orden, qué columnas tiene la lista, por qué se puede filtrar. En <code>erp-ejemplo</code> las vistas <b>no son código</b>: son <b>datos</b> descritos en <b>XML</b> (<i>Extensible Markup Language</i>, texto con etiquetas anidadas), guardados en una tabla y leídos al mostrar la pantalla. El formulario del pedido se ve así:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">&lt;vista id="ventas.pedido_formulario" modelo="ventas.pedido" tipo="formulario" nombre="Pedido de venta"&gt;</span>
+<span class="ln">  &lt;formulario&gt;</span>
+<span class="ln">    &lt;grupo titulo="Pedido"&gt;</span>
+<span class="ln">      &lt;campo nombre="numero"/&gt;&lt;campo nombre="estado"/&gt;&lt;campo nombre="cliente_id"/&gt;&lt;campo nombre="fecha"/&gt;</span>
+<span class="ln">    &lt;/grupo&gt;</span>
+<span class="ln">    &lt;lineas campo="lineas"&gt;&lt;campo nombre="producto_id"/&gt;&lt;campo nombre="cantidad"/&gt;&lt;campo nombre="precio_unitario"/&gt;&lt;/lineas&gt;</span>
+<span class="ln">  &lt;/formulario&gt;</span>
+<span class="ln">&lt;/vista&gt;</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Hay tres tipos: <b>formulario</b> (un registro), <b>lista</b> (muchos, en filas) y <b>búsqueda</b> (qué campos y qué filtros ofrece). Como la vista es un dato, puede <b>heredarse</b>: otro módulo no edita el archivo, escribe una vista que apunta a la original con la dirección de lo que quiere cambiar (un <code>xpath</code>) y la posición. Así <code>ventas</code> le agrega a la pantalla del cliente el límite de crédito:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">&lt;vista id="ventas.tercero_credito" modelo="base.tercero" tipo="formulario" hereda="base_roble.tercero_formulario"&gt;</span>
+<span class="ln">  &lt;xpath expr="//campo[@nombre='condicion_pago_id']" posicion="despues"&gt;&lt;campo nombre="limite_credito"/&gt;&lt;/xpath&gt;</span>
+<span class="ln">&lt;/vista&gt;</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Las posiciones son <code>despues</code>, <code>antes</code>, <code>dentro</code>, <code>atributos</code> (cambiar propiedades) y <code>reemplazar</code>. Para mostrar una pantalla, <code>vistas.vista_final</code> toma la vista base, aplica todas las herederas en el orden de instalación y entrega el árbol resultante. Si el <code>xpath</code> no encuentra su blanco, el error es claro: <i>la vista heredada no encuentra '…' en la vista base</i>.</p><p>La analogía es una plantilla con casillas numeradas: cada oficina le pega encima una nota («después de la casilla 4, agrega esta») y quien abre el documento ve la plantilla con todas las notas. Este mecanismo es el que el <a href="https://aaramirez.github.io/sistemas-erp/13-personalizar-sin-romper.html" target="_blank" rel="noopener">capítulo 13</a> usa para personalizar sin romper una actualización.</p><p>En <b>Odoo</b> las vistas son también registros en XML con herencia (<code>inherit_id</code>); en <b>Frappe</b> no se escriben a mano: el DocType las genera a partir de sus campos.</p></div></section>
+<section><h2>Flujos y acciones: estados, botones, tareas programadas y automatizaciones</h2><div class="prose"><p>Un <b>flujo</b> (<i>workflow</i>) es el camino que sigue un documento de su creación a su fin. En un ERP se modela con una <b>máquina de estados</b> (<i>state machine</i>): una lista de estados y de las transiciones permitidas entre ellos. El pedido de venta de <code>erp-ejemplo</code> lo declara con un diccionario:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">_transiciones = {"borrador": ("confirmado", "bloqueado", "cancelado"), "bloqueado": ("confirmado", "cancelado"),</span>
+<span class="ln">                 "confirmado": ("cerrado", "cancelado"), "cerrado": (), "cancelado": ()}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><figure class="fig fig-flujo" id="11-diagrama-4"><div class="lienzo"><svg viewBox="0 0 960 400" style="min-width:960px" role="img" aria-label="La máquina de estados del pedido de venta. Cinco estados: borrador, bloqueado por crédito, confirmado, cerrado y cancelado. De borrador a confirmado, el botón confirmar. De borrador a bloqueado, confirmar cuando el cliente se pasa de su límite de crédito, como Decoraciones Lumen. De bloqueado a confirmado, aprobar crédito, solo el jefe de ventas. De confirmado a cerrado, cuando lo entregado y lo facturado completan lo pedido. De borrador, bloqueado y confirmado a cancelado, cancelar. Cerrado y cancelado son finales. Debajo, el mensaje de un intento prohibido: no se puede facturar un pedido en borrador.">
+  <defs><marker id="g114-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g114-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g114-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker><marker id="g114-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g114-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g114-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g114-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker></defs>
+  <rect x="20" y="120" width="140" height="60" rx="10" class="caja"/>
+  <text x="90.0" y="146.5" text-anchor="middle" class="t t-b">borrador</text>
+  <text x="90.0" y="162.5" text-anchor="middle" class="t t-s t-m">la cotización</text>
+  <rect x="290" y="40" width="170" height="60" rx="10" class="c-red"/>
+  <text x="375.0" y="66.5" text-anchor="middle" class="t t-b">bloqueado</text>
+  <text x="375.0" y="82.5" text-anchor="middle" class="t t-s">por crédito</text>
+  <rect x="290" y="190" width="170" height="60" rx="10" class="c-apl"/>
+  <text x="375.0" y="216.5" text-anchor="middle" class="t t-b">confirmado</text>
+  <text x="375.0" y="232.5" text-anchor="middle" class="t t-s">nace la entrega</text>
+  <rect x="600" y="190" width="150" height="60" rx="10" class="c-fis"/>
+  <text x="675.0" y="216.5" text-anchor="middle" class="t t-b">cerrado</text>
+  <text x="675.0" y="232.5" text-anchor="middle" class="t t-s">estado final</text>
+  <rect x="600" y="40" width="150" height="60" rx="10" class="caja"/>
+  <text x="675.0" y="66.5" text-anchor="middle" class="t t-b">cancelado</text>
+  <text x="675.0" y="82.5" text-anchor="middle" class="t t-s">estado final</text>
+  <line x1="162" y1="140" x2="288" y2="75" class="ln" style="stroke-width:2;stroke:var(--warm)" marker-end="url(#g114-warm)"/>
+  <text x="150" y="76" text-anchor="start" class="t t-s k-warm">confirmar:</text>
+  <text x="150" y="90" text-anchor="start" class="t t-s k-warm">el cliente se pasa</text>
+  <text x="150" y="104" text-anchor="start" class="t t-s k-warm">del límite (Lumen)</text>
+  <line x1="162" y1="165" x2="288" y2="215" class="ln" style="stroke-width:2;stroke:var(--c-apl)" marker-end="url(#g114-apl)"/>
+  <text x="160" y="232" text-anchor="start" class="t t-s k-apl">confirmar</text>
+  <line x1="375" y1="102" x2="375" y2="188" class="ln" style="stroke-width:2;stroke:var(--c-apl)" marker-end="url(#g114-apl)"/>
+  <text x="385" y="150" text-anchor="start" class="t t-s k-apl">aprobar crédito</text>
+  <text x="385" y="164" text-anchor="start" class="t t-s t-m">(solo el jefe de ventas)</text>
+  <line x1="462" y1="220" x2="598" y2="220" class="ln" style="stroke-width:2;stroke:var(--c-fis)" marker-end="url(#g114-fis)"/>
+  <text x="530" y="212" text-anchor="middle" class="t t-s k-fis">lo pedido</text>
+  <text x="530" y="242" text-anchor="middle" class="t t-s t-m">= entregado y facturado</text>
+  <line x1="462" y1="70" x2="598" y2="70" class="ln" style="stroke-width:1.5" marker-end="url(#g114-muted)"/>
+  <text x="530" y="62" text-anchor="middle" class="t t-s t-m">cancelar</text>
+  <path d="M90 120 L90 20 L598 20 L598 50" class="ln ln-d" style="stroke-width:1.3;fill:none" marker-end="url(#g114-muted)"/>
+  <text x="340" y="14" text-anchor="middle" class="t t-s t-m">cancelar (desde borrador, bloqueado o confirmado)</text>
+  <rect x="20" y="290" width="920" height="90" rx="10" class="c-red"/>
+  <text x="480.0" y="323.5" text-anchor="middle" class="t t-s t-b">Un salto que no existe se rechaza con palabras del negocio:</text>
+  <text x="480.0" y="339.5" text-anchor="middle" class="t t-mono">TransicionProhibida: no se puede facturar un pedido en borrador</text>
+  <text x="480.0" y="355.5" text-anchor="middle" class="t t-s">Todo documento confirmado queda bloqueado: no se edita, se cancela o se revierte con otro documento.</text>
+</svg></div><figcaption><b>La máquina de estados del pedido de venta.</b> Cinco estados como cajas: borrador, bloqueado por crédito, confirmado, cerrado y cancelado. Flechas rotuladas con el botón que las dispara: de borrador a confirmado, «confirmar»; de borrador a bloqueado, «confirmar» cuando el cliente se pasa de su límite de crédito (el caso de Decoraciones Lumen); de bloqueado a confirmado, «aprobar crédito» (solo el jefe de ventas, Abigail Cordero); de confirmado a cerrado, cuando lo entregado y lo facturado completan lo pedido; de cualquiera de los tres primeros a cancelado. Cerrado y cancelado son finales: no tienen flechas de salida. Debajo, el mensaje de un intento prohibido.</figcaption></figure><div class="prose"><p>Cada transición la dispara un <b>botón</b>: un método del modelo marcado como público (<code>@publico</code>): <code>confirmar</code>, <code>entregar</code>, <code>facturar</code>, <code>aprobar_credito</code>. La <b>API</b> (<i>application programming interface</i>, la puerta por la que otros programas usan el ERP) los expone sin trabajo extra (<code>POST /api/metodo/ventas.pedido.confirmar</code>), y quien llama un método público por API necesita el derecho de escribir en el modelo, como en Odoo. Si alguien intenta una transición que no existe, el sistema contesta con palabras del negocio y no con un error de programador: <i>no se puede facturar un pedido en borrador</i>. Y todo documento confirmado queda bloqueado: no se edita, se cancela o se revierte (el <a href="https://aaramirez.github.io/sistemas-erp/09-contabilidad-e-impuestos.html" target="_blank" rel="noopener">capítulo 9</a> lo muestra con los asientos).</p><p>Dos cosas más completan el flujo y <code>erp-ejemplo</code> las resuelve de forma sencilla, a propósito:</p><ul><li><b>Tareas programadas</b> (<i>scheduled jobs</i>, el reloj): lo que el ERP hace solo cada cierto tiempo. En <code>erp-ejemplo</code> no hay planificador: la regla de reabastecimiento tiene un método <code>ejecutar()</code> que la <b>simulación</b> llama cada día. <b>Odoo</b> tiene <i>acciones planificadas</i>; <b>Frappe</b> declara las suyas en <code>hooks.py</code> con <code>scheduler_events</code>.</li><li><b>Automatizaciones</b> (<i>automations</i>): reglas «cuando pase X, haz Y» sin programar el flujo. En <code>erp-ejemplo</code>, el ejemplo son los <b>webhooks salientes</b> (<code>base.webhook</code>): cuando se crea, cambia o borra un registro de un modelo, el ERP avisa por la web a una dirección, con una firma que prueba que el aviso es auténtico (el <a href="https://aaramirez.github.io/sistemas-erp/14-integraciones.html" target="_blank" rel="noopener">capítulo 14</a> los usa). En <b>Frappe</b> son los <code>doc_events</code> de <code>hooks.py</code> y los métodos del controlador del DocType.</li></ul></div></section>
+<section><h2>Permisos: grupos, derechos por modelo y reglas por registro</h2><div class="prose"><p>Los permisos responden tres preguntas, <b>en este orden</b>, y es importante no mezclarlas:</p><ol class="steps"><li><span><b>¿Qué puedes hacer con este tipo de documento?</b> Es el <b>derecho por modelo</b> (<i>access right</i>): el grupo de la persona puede leer, crear, escribir o borrar pedidos, o no. Vive en <code>seguridad/acceso.csv</code> de cada módulo.</span></li><li><span><b>¿Cuáles de esos documentos ves?</b> Es la <b>regla por registro</b> (<i>record rule</i>): un filtro que se agrega a toda búsqueda. Vive en <code>seguridad/reglas.csv</code>.</span></li><li><span><b>¿De qué empresa?</b> La <b>separación por empresa</b>: todo modelo con un campo <code>empresa_id</code> solo muestra los registros de las empresas del usuario (más los que no tienen empresa, que son compartidos). Los modelos <b>hijos</b> (las líneas, los recibos, los partes) no llevan <code>empresa_id</code>: una regla global con camino al padre los hace seguir la empresa de su documento.</span></li></ol><p>Un <b>grupo</b> (<i>group</i>) es un conjunto de personas con el mismo papel: <code>ventas_vendedor</code>, <code>ventas_jefe</code>, <code>compras</code>, <code>almacen</code>, <code>taller</code>, <code>contabilidad</code>, <code>nomina</code>, <code>proyectos</code>, <code>admin</code> y <code>servicio_tienda</code> (el usuario técnico <code>svc_tienda</code> de la tienda en línea). La analogía es la portería del edificio: la lista dice a qué pisos entra cada persona (el derecho) y, en el piso, el vigilante deja ver solo ciertas oficinas (la regla).</p><p>Para los pedidos, <code>ventas/seguridad/</code> dice:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">ventas.*,ventas_vendedor,1,1,1,0        derecho: leer, crear, escribir, no borrar</span>
+<span class="ln">ventas.*,ventas_jefe,1,1,1,1            el jefe también borra</span>
+<span class="ln">Un vendedor ve solo sus pedidos,ventas.pedido,ventas_vendedor,"[('vendedor_id','=',$usuario)]"</span>
+<span class="ln">El jefe de tienda ve todos los pedidos de sus empresas,ventas.pedido,ventas_jefe,"[('id','&gt;',0)]"</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Cómo se combinan está en <code>nucleo/permisos.py</code> y es la misma lógica que documenta Odoo: las reglas <b>de grupo se unen con «o»</b> (si el usuario pertenece a dos grupos con regla, ve lo que ve cualquiera de las dos), y las <b>reglas sin grupo (globales) se suman con «y»</b> a todo lo demás. Una regla de un grupo solo cuenta para quien es de ese grupo: quien pertenece a <code>ventas_vendedor</code> <b>y</b> a <code>contabilidad</code> ve solo sus pedidos, porque <code>contabilidad</code> no tiene regla en ventas y no «amplía» nada. Y hay otro detalle: <b>un derecho falla con error y una regla filtra en silencio</b>. Quien no tiene el derecho recibe «no tiene derecho a leer» (en la API, un <code>403</code>); quien lo tiene pero con una regla que lo recorta recibe una lista más corta y no sabe qué le falta.</p></div><figure class="fig fig-flujo" id="11-diagrama-5"><div class="lienzo"><svg viewBox="0 0 960 560" style="min-width:960px" role="img" aria-label="Tres filtros antes de ver un pedido. Entra la petición dame los pedidos de un usuario. Primer filtro, derecho por modelo: si ninguno de sus grupos puede leer ventas.pedido, se detiene con el error no tiene derecho a leer. Segundo filtro, reglas por registro: se arma un dominio con las reglas de sus grupos unidas con o; para lmora, vendedor_id igual a su id. Tercer filtro, empresa: se agrega empresa_id en sus empresas. Al final las tres condiciones se combinan con y en un solo SELECT. A la derecha el resultado para cuatro usuarios: lmora 207, acordero 696, csur 1 y hvillalobos 697. El superusuario se salta los tres filtros.">
+  <defs><marker id="g115-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g115-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g115-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker><marker id="g115-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g115-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g115-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g115-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker></defs>
+  <rect x="30" y="20" width="360" height="44" rx="10" class="caja"/>
+  <text x="210.0" y="46.5" text-anchor="middle" class="t t-b">«dame los pedidos»  (buscar)</text>
+  <line x1="210" y1="66" x2="210" y2="92" class="ln" style="stroke-width:2" marker-end="url(#g115-muted)"/>
+  <rect x="30" y="94" width="360" height="76" rx="10" class="c-tra"/>
+  <text x="210.0" y="120.5" text-anchor="middle" class="t t-b">1. Derecho por modelo</text>
+  <text x="210.0" y="136.5" text-anchor="middle" class="t t-s">¿algún grupo suyo puede leer ventas.pedido?</text>
+  <text x="210.0" y="152.5" text-anchor="middle" class="t t-s t-m">acceso.csv de cada módulo</text>
+  <line x1="392" y1="132" x2="470" y2="132" class="ln" style="stroke-width:2;stroke:var(--warm)" marker-end="url(#g115-warm)"/>
+  <rect x="472" y="108" width="250" height="48" rx="10" class="c-red"/>
+  <text x="597.0" y="128.5" text-anchor="middle" class="t t-s t-b">ERROR: no tiene derecho a leer</text>
+  <text x="597.0" y="144.5" text-anchor="middle" class="t t-s">(en la API, un 403)</text>
+  <line x1="210" y1="172" x2="210" y2="200" class="ln" style="stroke-width:2" marker-end="url(#g115-muted)"/>
+  <text x="222" y="192" text-anchor="start" class="t t-s t-b">sí</text>
+  <rect x="30" y="202" width="360" height="76" rx="10" class="c-apl"/>
+  <text x="210.0" y="228.5" text-anchor="middle" class="t t-b">2. Reglas por registro</text>
+  <text x="210.0" y="244.5" text-anchor="middle" class="t t-s">dominio de sus grupos, unidas con «o»</text>
+  <text x="210.0" y="260.5" text-anchor="middle" class="t t-s t-mono">lmora: vendedor_id = 11</text>
+  <line x1="210" y1="280" x2="210" y2="308" class="ln" style="stroke-width:2" marker-end="url(#g115-muted)"/>
+  <rect x="30" y="310" width="360" height="76" rx="10" class="c-fis"/>
+  <text x="210.0" y="336.5" text-anchor="middle" class="t t-b">3. Separación por empresa</text>
+  <text x="210.0" y="352.5" text-anchor="middle" class="t t-s">el modelo tiene empresa_id</text>
+  <text x="210.0" y="368.5" text-anchor="middle" class="t t-s t-mono">empresa_id in [sus empresas, vacío]</text>
+  <line x1="210" y1="388" x2="210" y2="416" class="ln" style="stroke-width:2" marker-end="url(#g115-muted)"/>
+  <rect x="30" y="418" width="360" height="58" rx="10" class="caja"/>
+  <text x="210.0" y="443.5" text-anchor="middle" class="t t-s t-mono">SELECT id FROM ventas_pedido</text>
+  <text x="210.0" y="459.5" text-anchor="middle" class="t t-s t-mono">WHERE empresa  AND  regla  (con «y»)</text>
+  <rect x="30" y="494" width="692" height="44" rx="10" class="caja"/>
+  <text x="376.0" y="520.5" text-anchor="middle" class="t t-s">El superusuario (admin) se salta los tres filtros.  Un derecho que falta es un error; una regla filtra en silencio.</text>
+  <text x="760" y="40" text-anchor="start" class="t t-b">Pedidos que llegan</text>
+  <text x="760" y="76" text-anchor="start" class="t t-s">lmora (vendedor)</text>
+  <rect x="760" y="84" width="50.5" height="20" rx="4" class="c-apl"/>
+  <text x="816.4878048780488" y="99" text-anchor="start" class="t t-s t-b">207</text>
+  <text x="760" y="146" text-anchor="start" class="t t-s">acordero (jefa de tienda)</text>
+  <rect x="760" y="154" width="169.8" height="20" rx="4" class="c-apl"/>
+  <text x="935.7560975609756" y="169" text-anchor="start" class="t t-s t-b">696</text>
+  <text x="760" y="216" text-anchor="start" class="t t-s">csur (contadora de Sur)</text>
+  <rect x="760" y="224" width="3.0" height="20" rx="4" class="c-apl"/>
+  <text x="769" y="239" text-anchor="start" class="t t-s t-b">1</text>
+  <text x="760" y="286" text-anchor="start" class="t t-s">hvillalobos (admin)</text>
+  <rect x="760" y="294" width="170.0" height="20" rx="4" class="c-apl"/>
+  <text x="936.0" y="309" text-anchor="start" class="t t-s t-b">697</text>
+  <text x="760" y="352" text-anchor="start" class="t t-s t-m">de 697 pedidos en la base</text>
+</svg></div><figcaption><b>Tres filtros antes de ver un pedido.</b> Un flujo de arriba abajo. Entra la petición «dame los pedidos» de un usuario. Primer filtro, <b>derecho por modelo</b>: si ninguno de sus grupos puede leer <code>ventas.pedido</code>, se detiene con el error «no tiene derecho a leer». Segundo filtro, <b>reglas por registro</b>: se arma un dominio con las reglas de sus grupos unidas con «o» (para <code>lmora</code>, <code>vendedor_id = su id</code>). Tercer filtro, <b>empresa</b>: se agrega <code>empresa_id in sus empresas</code>. Al final, las tres condiciones se combinan con «y» en un solo SELECT, y a la derecha aparece el resultado para cuatro usuarios: <code>lmora</code> 207, <code>acordero</code> 696, <code>csur</code> 1 y <code>hvillalobos</code> 697. El superusuario se salta los tres filtros.</figcaption></figure><div class="lab" id="11-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Reglas por registro</h3></div><p class="hint">Elige un usuario (un vendedor, la jefa de tienda, la contadora de la empresa Sur, el administrador) y activa o desactiva sus grupos y las reglas. Mira qué filtro agrega el ORM, cuántos pedidos le llegan de los 697 reales de la base, y si en lugar de una lista recibe un error de permiso.</p><style>
+[id="11-lab-2"] .e11b-par{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+@media (max-width:760px){[id="11-lab-2"] .e11b-par{grid-template-columns:minmax(0,1fr)}}
+[id="11-lab-2"] .e11b-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;display:grid;gap:6px;align-content:start;min-width:0}
+[id="11-lab-2"] .e11b-caja h4{margin:0;font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="11-lab-2"] .e11b-caja label{display:flex;gap:8px;align-items:flex-start;font:500 .84rem var(--f-display);color:var(--ink)}
+[id="11-lab-2"] .e11b-caja label code{font-size:.74rem}
+[id="11-lab-2"] .e11b-presets{display:flex;flex-wrap:wrap;gap:6px}
+[id="11-lab-2"] .e11b-presets button[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+[id="11-lab-2"] .e11b-cel{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px}
+[id="11-lab-2"] .e11b-c{border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--paper);display:grid;gap:2px}
+[id="11-lab-2"] .e11b-c b{font:700 1.15rem var(--f-mono);color:var(--muted)}
+[id="11-lab-2"] .e11b-c span{font:500 .74rem var(--f-display);color:var(--muted)}
+[id="11-lab-2"] .e11b-c.ve{border-color:var(--good);background:var(--good-soft)}
+[id="11-lab-2"] .e11b-c.ve b{color:var(--good)}
+[id="11-lab-2"] .e11b-c.no{opacity:.55;border-style:dashed}
+[id="11-lab-2"] .e11b-dom{font:500 .76rem/1.5 var(--f-mono);background:var(--paper);border-radius:8px;padding:8px 10px;overflow-x:auto;white-space:pre}
+[id="11-lab-2"] .e11b-err{border:1.5px solid var(--warm);background:var(--warm-soft);color:var(--warm);border-radius:10px;padding:10px 12px;font:600 .86rem var(--f-display)}
+[id="11-lab-2"] .e11b-tot{font:700 1.6rem var(--f-mono);color:var(--accent)}
+</style>
+<div class="e11b-presets" id="e11b-pre" role="group" aria-label="Usuarios de ejemplo"></div>
+<div class="e11b-par">
+  <div class="e11b-caja">
+    <h4>Quién eres</h4>
+    <label><input type="checkbox" data-g="admin"> <span>Grupo <code>admin</code> (superusuario: se salta los tres filtros)</span></label>
+    <label><input type="checkbox" data-g="ventas_vendedor"> <span>Grupo <code>ventas_vendedor</code></span></label>
+    <label><input type="checkbox" data-g="ventas_jefe"> <span>Grupo <code>ventas_jefe</code></span></label>
+    <label><input type="checkbox" data-g="contabilidad"> <span>Grupo <code>contabilidad</code></span></label>
+    <label><input type="checkbox" data-g="almacen"> <span>Grupo <code>almacen</code></span></label>
+    <label>Empresas asignadas
+      <select id="e11b-emp" aria-label="Empresas asignadas al usuario"><option value="1">Muebles del Roble</option><option value="2">Muebles del Roble Sur</option><option value="12">Las dos</option></select>
+    </label>
+  </div>
+  <div class="e11b-caja">
+    <h4>Reglas que el ERP tiene activas</h4>
+    <label><input type="checkbox" id="e11b-rv" checked> <span>Regla del vendedor: <code>vendedor_id = $usuario</code> (grupo <code>ventas_vendedor</code>)</span></label>
+    <label><input type="checkbox" id="e11b-rj" checked> <span>Regla del jefe: <code>id &gt; 0</code> (grupo <code>ventas_jefe</code>)</span></label>
+    <label><input type="checkbox" id="e11b-re" checked> <span>Separación por empresa: <code>empresa_id in empresas del usuario</code></span></label>
+    <h4 style="margin-top:6px">El pedido de ventas <code>ventas.pedido</code></h4>
+    <span style="font:500 .78rem var(--f-display);color:var(--muted)">Derecho de lectura: <code>ventas_vendedor</code>, <code>ventas_jefe</code>, <code>contabilidad</code> y <code>almacen</code>. Un grupo sin derecho recibe un error, no una lista vacía.</span>
+  </div>
+</div>
+<div class="e11b-caja" aria-live="polite">
+  <h4>El filtro que agrega el ORM</h4>
+  <div class="e11b-dom" id="e11b-dom"></div>
+  <h4>Los 697 pedidos de la base, por quién los vendió</h4>
+  <div class="e11b-cel" id="e11b-cel"></div>
+</div>
+<div class="readout texto" aria-live="polite" id="e11b-out"></div>
+<p class="hint">Datos reales de <code>erp-ejemplo</code>: en Muebles del Roble, <code>lmora</code> vendió 207 pedidos, <code>jreyes</code> 154, <code>scastillo</code> 296 y <code>acordero</code> 39; en Muebles del Roble Sur, <code>csur</code> vendió 1. Las reglas se combinan como en <code>nucleo/permisos.py</code>: las de grupo con «o», las demás con «y». Los vendedores de la tienda no se ven entre sí.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Quién ve qué: los mismos datos, nueve usuarios</h3></div><p>Vas a correr un programa que consulta pedidos y líneas de factura como nueve usuarios distintos, con las reglas reales del ERP, e imprime el dominio que el ORM agrega a cada búsqueda. Necesitas el proyecto con su entorno virtual y la base creada. El programa está en <code>cap11/quien_ve_que.py</code>.</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>python -m cap11.quien_ve_que</code><button type="button" class="copiar">Copiar</button></div></div></div><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">usuario      grupos                       empresas     pedidos  líneas de factura</span>
+<span class="ln">hvillalobos  admin                        1,2              697               1479</span>
+<span class="ln">acordero     ventas_jefe                  1                696               1478</span>
+<span class="ln">lmora        ventas_vendedor              1                207        sin derecho</span>
+<span class="ln">jreyes       ventas_vendedor              1                154        sin derecho</span>
+<span class="ln">scastillo    ventas_vendedor              1                296        sin derecho</span>
+<span class="ln">acifuentes   contabilidad                 1                696               1478</span>
+<span class="ln">czuniga      almacen                      1                696        sin derecho</span>
+<span class="ln">svc_tienda   servicio_tienda              1                696        sin derecho</span>
+<span class="ln">csur         contabilidad,ventas_jefe     2                  1                  1</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps"><li><span>Compara las columnas: <code>lmora</code> ve 207 pedidos y <code>acordero</code> 696. Sumas de los tres vendedores: 657.</span></li><li><span>Mira «sin derecho»: el grupo <code>almacen</code> puede leer pedidos pero no líneas de factura, y la lista no llega vacía: llega un error.</span></li><li><span>Mira el dominio de <code>lmora</code>: <code>[('empresa_id', 'in', [1, False]), ('vendedor_id', '=', 11)]</code>. La primera condición es la separación por empresa; la segunda, la regla del vendedor. El <code>False</code> deja pasar los registros sin empresa (los compartidos).</span></li><li><span>Mira la última sección: la comprobación de que <code>csur</code> no ve líneas de otra empresa.</span></li></ol><p><b>Qué observar:</b> <code>csur</code> ve un pedido, una factura y <b>una línea de factura</b>; las otras 1.478, de Muebles del Roble, no le llegan. La separación automática solo filtra los modelos con <code>empresa_id</code>, y las líneas (como los recibos de nómina y los partes de proyecto) no lo tienen: por eso llevan una regla global con camino al padre, <code>[('factura_id.empresa_id','in',$empresas)]</code>, en el <code>seguridad/reglas.csv</code> del módulo que las declara. Un módulo nuevo con modelos hijos debe traer la suya, o sus líneas quedarían a la vista de otra empresa. El <a href="https://aaramirez.github.io/sistemas-erp/10-reportes-y-analitica.html" target="_blank" rel="noopener">capítulo 10</a> muestra qué pasa cuando un informe se salta el ORM.</p></div><div class="prose"><p><b>Cómo lo hacen los grandes.</b> <b>Odoo</b> usa derechos por modelo en un CSV (<code>ir.model.access.csv</code>) y reglas por registro (<code>ir.rule</code>) con la misma composición: las de grupo unen, las globales intersecan, y si los derechos dan acceso y ninguna regla aplica, se permite. <b>Frappe</b> usa <i>roles</i>: cada DocType trae una tabla de permisos por rol (leer, escribir, crear, borrar, enviar, cancelar…) con <i>niveles de permiso</i>, y las restricciones por registro son <i>permisos de usuario</i> (<i>user permissions</i>).</p></div></section>
+<section><h2>Multiempresa y multimoneda: separar datos, compartir maestros, tasas de cambio y diferencias de cambio</h2><div class="prose"><p>Con una sola base y dos empresas (<b>multiempresa</b>, <i>multi-company</i>), hay que decidir <b>qué se comparte y qué se separa</b>. En <code>erp-ejemplo</code>, <code>base.empresa</code> guarda su moneda; los <b>productos y los proveedores</b> no tienen empresa (son compartidos: las dos compran herrajes a Herrajes Andinos); los <b>clientes</b>, los pedidos, las facturas, los asientos y los traslados <b>sí</b> (cada documento nace en una empresa y solo la ve quien tiene esa empresa asignada). Cada empresa tiene su <b>plan de cuentas</b> y su <b>localización</b>: la primera con el IVA del 15 % y la retención del 2 %, la de Sur con el IVA del 19 % (un módulo simplificado de ejemplo, <code>l10n_co_simple</code>). La numeración también se separa: <code>PV/2026/0477</code> en una, <code>PV-SUR/2026/0001</code> en la otra, con el sufijo de la empresa.</p><p><i>En otra empresa:</i> una distribuidora con una sociedad por país comparte el catálogo; un grupo de clínicas separa las historias y comparte los médicos; una constructora crea una empresa por obra con su propia contabilidad.</p><p>Si la segunda empresa cobra en otra moneda aparece un problema nuevo (<b>multimoneda</b>, <i>multi-currency</i>). Cada moneda guarda su <b>tasa de cambio</b> (<i>exchange rate</i>) por fecha: en el curso, 1 USD = 4.050 pesos colombianos (<b>COP</b>) desde el 1 de octubre y 4.180 COP desde el 12 de noviembre. Las tasas son <b>inventadas para el curso</b>. Una factura en dólares de la empresa de Sur se guarda en dos monedas: la de la factura y la de la empresa, con la tasa del día.</p><p>El caso del curso: el 7 de octubre de 2026 Sur vende <b>60 sillas</b> a <b>Hogar Norte Importaciones</b>, que compra en dólares: base US$5.100,00 (60 × US$85,00), IVA del 19 % de US$969,00, total <b>US$6.069,00</b>. A la tasa de ese día (4.050), la cuenta por cobrar es de <b>COP 24.579.450</b>. El 18 de noviembre el cliente paga los US$6.069,00; ese día la tasa es 4.180 y entran al banco <b>COP 25.368.420</b>. El cliente pagó lo mismo en dólares, pero esos dólares valen más pesos que cuando se facturó. La diferencia, <b>COP 788.970</b>, es una <b>ganancia por diferencia de cambio</b> (<i>exchange gain</i>) y el ERP la registra solo en una cuenta propia:</p><div class="tbl"><table><thead><tr><th>Asiento del cobro <code>ASI-SUR/2026/0004</code></th><th>Debe (COP)</th><th>Haber (COP)</th></tr></thead><tbody><tr><td><code>1105 Caja y bancos</code> (6.069 × 4.180)</td><td>25.368.420</td><td></td></tr><tr><td><code>1205 Clientes</code> (6.069 × 4.050)</td><td></td><td>24.579.450</td></tr><tr><td><code>4210 Ganancia por diferencia de cambio</code></td><td></td><td>788.970</td></tr><tr><td><b>Total</b></td><td><b>25.368.420</b></td><td><b>25.368.420</b></td></tr></tbody></table></div><p>La cuenta por cobrar se cancela con la tasa <b>de la factura</b>; el banco recibe con la tasa <b>del día del pago</b>; lo que sobra o falta va a la cuenta de ganancia (<code>4210</code>) o de pérdida (<code>5310</code>). La fórmula está en el método <code>confirmar</code> del pago: <code>diferencia = banco − deuda</code>, con <code>banco = monto × tasa del pago</code> y <code>deuda = monto × tasa de la factura</code>. Si la tasa hubiera bajado, la diferencia saldría negativa y sería una pérdida. La partida doble está en <a href="https://aaramirez.github.io/finanzas/temario.html" target="_blank" rel="noopener">«Finanzas»</a>; aquí interesa el mecanismo del ERP, que no depende de que alguien lo recuerde.</p></div><figure class="fig fig-esquema" id="11-diagrama-6"><div class="lienzo"><svg viewBox="0 0 960 360" style="min-width:960px" role="img" aria-label="La diferencia de cambio de Hogar Norte. Una línea de tiempo con dos puntos. El 7 de octubre de 2026, factura FAC-SUR/2026/0001 de seis mil sesenta y nueve dólares a tasa 4.050: la cuenta por cobrar queda en 24.579.450 pesos. El 18 de noviembre, cobro PAG-SUR/2026/0001 de los mismos 6.069 dólares a tasa 4.180: entran 25.368.420 pesos. Entre los dos, la diferencia de 788.970 pesos es una ganancia por diferencia de cambio, cuenta 4210. La fórmula es monto por la tasa del cobro menos la tasa de la factura. Las tasas son inventadas para el curso.">
+  <defs><marker id="g116-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g116-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g116-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker><marker id="g116-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g116-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g116-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g116-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker></defs>
+  <line x1="60" y1="110" x2="900" y2="110" class="ln" style="stroke-width:3" marker-end="url(#g116-muted)"/>
+  <rect x="60" y="40" width="260" height="140" rx="10" class="c-apl"/>
+  <text x="190.0" y="82.5" text-anchor="middle" class="t t-b">7 de octubre de 2026</text>
+  <text x="190.0" y="98.5" text-anchor="middle" class="t t-s t-mono">factura FAC-SUR/2026/0001</text>
+  <text x="190.0" y="114.5" text-anchor="middle" class="t t-s">US$6.069,00 a tasa 4.050</text>
+  <text x="190.0" y="130.5" text-anchor="middle" class="t t-s t-b">por cobrar: COP 24.579.450</text>
+  <text x="190.0" y="146.5" text-anchor="middle" class="t t-s t-m">(se guarda con la tasa del día)</text>
+  <rect x="640" y="40" width="260" height="140" rx="10" class="c-fis"/>
+  <text x="770.0" y="82.5" text-anchor="middle" class="t t-b">18 de noviembre de 2026</text>
+  <text x="770.0" y="98.5" text-anchor="middle" class="t t-s t-mono">cobro PAG-SUR/2026/0001</text>
+  <text x="770.0" y="114.5" text-anchor="middle" class="t t-s">US$6.069,00 a tasa 4.180</text>
+  <text x="770.0" y="130.5" text-anchor="middle" class="t t-s t-b">al banco: COP 25.368.420</text>
+  <text x="770.0" y="146.5" text-anchor="middle" class="t t-s t-m">(la tasa del día del cobro)</text>
+  <rect x="340" y="60" width="280" height="100" rx="10" class="c-tra"/>
+  <text x="480.0" y="90.5" text-anchor="middle" class="t t-b">diferencia de cambio</text>
+  <text x="480.0" y="106.5" text-anchor="middle" class="t t-b">COP 788.970</text>
+  <text x="480.0" y="122.5" text-anchor="middle" class="t t-s">ganancia (cuenta 4210)</text>
+  <text x="480.0" y="138.5" text-anchor="middle" class="t t-s t-m">si la tasa bajara: pérdida (5310)</text>
+  <rect x="60" y="210" width="840" height="56" rx="10" class="caja"/>
+  <text x="480.0" y="234.5" text-anchor="middle" class="t t-mono t-s">diferencia = monto × (tasa del cobro − tasa de la factura) = 6.069 × (4.180 − 4.050) = COP 788.970</text>
+  <text x="480.0" y="250.5" text-anchor="middle" class="t t-s t-m">la cuenta por cobrar se cancela a la tasa de la factura; el banco recibe a la tasa del cobro</text>
+  <rect x="60" y="284" width="840" height="50" rx="10" class="c-red"/>
+  <text x="480.0" y="305.5" text-anchor="middle" class="t t-s t-b">Las tasas de cambio del curso (4.050 y 4.180) son inventadas.</text>
+  <text x="480.0" y="321.5" text-anchor="middle" class="t t-s">La empresa Muebles del Roble Sur lleva su contabilidad en pesos (COP) y la factura es en dólares.</text>
+</svg></div><figcaption><b>La diferencia de cambio de Hogar Norte.</b> Una línea de tiempo con dos puntos. El 7 de octubre, factura <code>FAC-SUR/2026/0001</code> de US$6.069,00 a tasa 4.050: la cuenta por cobrar queda en COP 24.579.450. El 18 de noviembre, cobro <code>PAG-SUR/2026/0001</code> de los mismos US$6.069,00 a tasa 4.180: entran COP 25.368.420. Una barra entre los dos puntos mide la diferencia, COP 788.970, con un rótulo «ganancia por diferencia de cambio (4210)». Abajo, la fórmula: monto × (tasa del cobro − tasa de la factura). Una nota aclara que las tasas son inventadas para el curso.</figcaption></figure><div class="lab" id="11-lab-3"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Multimoneda</h3></div><p class="hint">Cambia la tasa de la factura, la tasa del cobro y el monto cobrado (entero o parcial) y mira el asiento que el ERP generaría, con su debe y su haber, y la diferencia de cambio como ganancia o como pérdida. El caso inicial es el real del curso: 60 sillas a Hogar Norte, tasas 4.050 y 4.180, COP 788.970.</p><style>
+[id="11-lab-3"] .e11c-par{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:10px}
+@media (max-width:760px){[id="11-lab-3"] .e11c-par{grid-template-columns:minmax(0,1fr)}}
+[id="11-lab-3"] .e11c-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;display:grid;gap:6px;align-content:start;min-width:0}
+[id="11-lab-3"] .e11c-caja h4{margin:0;font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="11-lab-3"] .e11c-tbl{border-collapse:collapse;width:100%;font:500 .8rem var(--f-display)}
+[id="11-lab-3"] .e11c-tbl th{font:700 .68rem var(--f-display);color:var(--muted);text-align:right;padding:3px 6px;border-bottom:1px solid var(--line)}
+[id="11-lab-3"] .e11c-tbl th:first-child,[id="11-lab-3"] .e11c-tbl td:first-child{text-align:left}
+[id="11-lab-3"] .e11c-tbl td{padding:3px 6px;border-bottom:1px dotted var(--line);text-align:right;font-family:var(--f-mono);font-size:.76rem;white-space:nowrap}
+[id="11-lab-3"] .e11c-tbl td:first-child{font-family:var(--f-display);white-space:normal}
+[id="11-lab-3"] .e11c-tbl tr.t td{font-weight:700;border-top:1px solid var(--line);border-bottom:0}
+[id="11-lab-3"] .e11c-tbl tr.dif td{background:var(--good-soft);color:var(--good);font-weight:700}
+[id="11-lab-3"] .e11c-tbl tr.per td{background:var(--warm-soft);color:var(--warm);font-weight:700}
+[id="11-lab-3"] .e11c-f{font:500 .78rem var(--f-mono);background:var(--paper);border-radius:8px;padding:8px 10px;overflow-x:auto;white-space:pre-wrap}
+</style>
+<div class="opciones">
+  <label>Tasa de la factura (COP por US$)<input type="number" id="e11c-tf" value="4050" min="1000" max="9000" step="10"></label>
+  <label>Tasa del cobro (COP por US$)<input type="number" id="e11c-tc" value="4180" min="1000" max="9000" step="10"></label>
+  <label>Monto cobrado (US$; la factura es de 6.069)<input type="number" id="e11c-m" value="6069" min="1" max="6069" step="1"></label>
+</div>
+<div class="btns">
+  <button type="button" id="e11c-r1">Caso real (4.050 → 4.180)</button>
+  <button type="button" id="e11c-r2">Sube la tasa (4.050 → 4.300)</button>
+  <button type="button" id="e11c-r3">Baja la tasa (4.050 → 3.900)</button>
+  <button type="button" id="e11c-r4">Cobro parcial (3.000 de 6.069)</button>
+</div>
+<div class="e11c-par">
+  <div class="e11c-caja"><h4>La cuenta de la factura</h4><div class="e11c-f" id="e11c-f"></div></div>
+  <div class="e11c-caja"><h4>El asiento del cobro (pesos, COP)</h4><table class="e11c-tbl" id="e11c-t" aria-label="Asiento del cobro"></table></div>
+</div>
+<div class="readout texto" aria-live="polite" id="e11c-out"></div>
+<p class="hint">El caso inicial es el real de <code>erp-ejemplo</code>: la factura <code>FAC-SUR/2026/0001</code> de Muebles del Roble Sur a Hogar Norte (US$6.069,00 a tasa 4.050) y su cobro <code>PAG-SUR/2026/0001</code> (tasa 4.180, diferencia 788.970). Las tasas son inventadas para el curso. Las demás combinaciones que pruebes son simuladas con la misma fórmula del método <code>confirmar</code> del pago: <code>diferencia = banco − deuda</code>.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>La factura en dólares y su cobro, con la diferencia de cambio</h3></div><p>Vas a abrir, con los comandos de una línea del proyecto, la factura en dólares de Muebles del Roble Sur, su cobro y los dos asientos. Necesitas el proyecto con su entorno virtual y la base creada.</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>python -m erp.ver contabilidad.factura FAC-SUR/2026/0001</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.ver contabilidad.pago PAG-SUR/2026/0001</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>En la factura, busca <code>moneda_id</code> (USD), <code>tasa</code> (4050.0), <code>base</code> (5100.0), <code>total</code> (6069.0) y el asiento: la cuenta <code>1205 Clientes</code> queda en <b>24.579.450,00</b> pesos aunque la factura sea en dólares.</span></li><li><span>En el cobro, busca <code>tasa</code> (4180.0) y <code>diferencia_cambio</code> (788970.0). Calcula a mano 6.069 × (4.180 − 4.050) y comprueba que da lo mismo.</span></li><li><span>Mira que el asiento del cobro <b>cuadra</b>: 25.368.420,00 en el debe contra 24.579.450,00 + 788.970,00 en el haber.</span></li><li><span>Compara con la documentación de <a href="https://www.odoo.com/documentation/19.0/applications/finance/accounting/get_started/multi_currency.html" target="_blank" rel="noopener">moneda extranjera en Odoo</a>, que también registra las diferencias de cambio en cuentas y un diario propios, y con la de <a href="https://docs.frappe.io/erpnext/user/manual/en/multi-currency-accounting" target="_blank" rel="noopener">contabilidad multimoneda en ERPNext</a>.</span></li></ol><p><b>Qué observar:</b> el ERP <b>no</b> guarda la diferencia como un dato aparte que alguien tenga que digitar: nace del cobro, con las dos tasas que el documento ya trae. Y la factura queda en estado <code>pagada</code> aunque los pesos que representaban cambiaron. La empresa de Sur sigue con su plan de cuentas (<code>4135 Ventas de muebles</code>, por COP 20.655.000, es lo que facturó en octubre) y la de Roble no sabe nada de esta venta: así se ve la separación por empresa en los datos.</p></div></section>
+<section><h2>Odoo y Frappe, el marco de ERPNext, lado a lado</h2><div class="prose"><p><code>erp-ejemplo</code> imita a Odoo a propósito, pero no es Odoo: es un ERP pequeño, legible en una tarde, con las mismas ideas. Los dos grandes de código abierto resuelven el mismo problema de maneras cercanas y distintas. Esta tabla pone los conceptos del capítulo lado a lado; lo de Odoo y Frappe sale de su documentación oficial (Odoo 19.0 y Frappe, consultadas en diciembre de 2026), enlazada abajo:</p><div class="tbl"><table><thead><tr><th>Concepto</th><th><code>erp-ejemplo</code></th><th>Odoo</th><th>Frappe (ERPNext)</th></tr></thead><tbody><tr><td>Unidad de extensión</td><td>módulo (carpeta con <code>__manifiesto__.py</code>)</td><td>módulo con <code>__manifest__.py</code> y clave <code>depends</code></td><td><i>app</i> (paquete de Python con <code>hooks.py</code>), instalada en un sitio</td></tr><tr><td>Declarar un modelo</td><td>clase con <code>_nombre</code></td><td>clase con <code>_name</code></td><td><b>DocType</b> (definición guardada como datos) y su clase controladora</td></tr><tr><td>Extenderlo sin tocarlo</td><td><code>_hereda</code></td><td><code>_inherit</code> sin <code>_name</code></td><td><code>override_doctype_class</code> y <code>doc_events</code> en <code>hooks.py</code>; campos a la medida con <i>Customize Form</i></td></tr><tr><td>Campo calculado</td><td><code>Calculado</code> + <code>@depende</code></td><td><code>@api.depends</code> (almacenado con <code>store=True</code>)</td><td>lógica en los métodos del controlador (<code>validate</code>, <code>on_update</code>…)</td></tr><tr><td>Pantallas</td><td>XML heredable con <code>xpath</code></td><td>XML heredable (<code>inherit_id</code>)</td><td>formulario y lista que genera el DocType</td></tr><tr><td>Permisos</td><td><code>acceso.csv</code> + <code>reglas.csv</code></td><td><code>ir.model.access</code> + <code>ir.rule</code></td><td>roles por DocType + permisos de usuario</td></tr><tr><td>Programar tareas</td><td>la simulación llama a <code>ejecutar()</code></td><td>acciones planificadas y de servidor</td><td><code>scheduler_events</code> en <code>hooks.py</code></td></tr><tr><td>API</td><td><code>/jsonrpc</code> y <code>/api/resource</code></td><td>API externa (<b>RPC</b>, <i>remote procedure call</i>, llamada a un procedimiento remoto)</td><td><b>REST</b> (<i>representational state transfer</i>, un estilo de API web) en <code>/api/resource</code></td></tr></tbody></table></div><p>Tres diferencias de filosofía merecen una línea cada una:</p><ul><li><b>Código contra datos.</b> Odoo declara el modelo en código (Python) y las pantallas en XML; Frappe declara el DocType como datos que luego generan una clase y un formulario, y se puede crear desde la interfaz sin programar. <code>erp-ejemplo</code> está del lado de Odoo.</li><li><b>Cómo se extiende.</b> Odoo extiende modelos y vistas <b>encima</b> (herencia); Frappe, con ganchos (<b>hooks</b>) que otras <i>apps</i> declaran y que el framework llama en puntos acordados. La consecuencia para las actualizaciones es el tema del <a href="https://aaramirez.github.io/sistemas-erp/13-personalizar-sin-romper.html" target="_blank" rel="noopener">capítulo 13</a>.</li><li><b>El módulo contra la app.</b> En Odoo, todo se instala en la base de datos como módulos; en Frappe, cada <i>app</i> se agrega a un sitio con <code>bench --site &lt;sitio&gt; install-app &lt;app&gt;</code>.</li></ul><p>Para ver las APIs del lado de afuera, el <a href="https://aaramirez.github.io/sistemas-erp/14-integraciones.html" target="_blank" rel="noopener">capítulo 14</a> compara la API externa de Odoo y la REST de Frappe con las del proyecto, y el <a href="https://aaramirez.github.io/sistemas-erp/15-elegir-un-erp.html" target="_blank" rel="noopener">capítulo 15</a> usa estas diferencias para elegir.</p><p><i>En otra empresa:</i> una distribuidora que elige entre los dos pregunta cuántos módulos propios va a necesitar y en qué lenguaje programa su equipo; un operador de internet, si su proceso se parece más a un documento con estados (Frappe) o a una cadena de modelos extendidos (Odoo).</p></div><div class="caso"><b>Un caso real</b><p>Una cadena de ferreterías de la región abrió una segunda sociedad en otro país con el mismo ERP. Al principio la dueña pidió «una copia del sistema». El consultor funcional propuso una sola base con dos empresas, y lo que más ahorró fue un cuadro de dos columnas: qué se comparte (catálogo, proveedores, listas de precios) y qué se separa (clientes, contabilidad, numeración y usuarios). Dos años después, la contadora de la primera nunca había visto un documento de la segunda. El único susto fue un informe a la medida que sumaba las dos empresas y mezclaba pesos con dólares: el reporte saltó las reglas de empresa porque leía la base directamente.</p></div><div class="ml"><b>En la práctica</b><p>La arquitectura que viste es la de los ERP modernos de código abierto, y por eso quien aprende una entiende la otra a medias. <b>SAP S/4HANA</b>, <b>Oracle</b>, <b>Microsoft Dynamics 365</b> y <b>NetSuite</b> son productos cerrados con otra mecánica de extensión, pero conservan las mismas ideas: un núcleo, objetos de negocio con estados, permisos por rol y por organización, y varias empresas y monedas.</p></div><div class="prose"><p>Lo que te llevas: <b>un ERP moderno es un marco de aplicaciones: modelos declarados, extendidos por herencia, sobre un ORM con permisos por registro.</b></p></div><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué pasa con los datos iniciales de un módulo cuando se actualiza?</summary><p>No se vuelven a cargar: el código, las columnas, la seguridad y las vistas sí, pero los datos pueden haber cambiado en producción y se respetan.</p></details><details><summary><code>ventas</code> quiere guardar el pedido en cada entrega y <code>inventario</code> no sabe de pedidos. ¿Cómo lo resuelve sin editar el módulo de inventario?</summary><p>Con una clase <code>_hereda = "inventario.traslado"</code> que agrega el campo <code>pedido_id</code>. El registro junta las clases de los módulos en una sola y el cargador agrega la columna a la tabla.</p></details><details><summary>Un vendedor y la jefa de tienda piden «los pedidos». ¿Por qué uno recibe 207 y la otra 696, y por qué un jefe de almacén recibe 696 pero no puede ver líneas de factura?</summary><p>Por las reglas por registro y los derechos. El vendedor tiene una regla que filtra por su identificador; la jefa, una que deja pasar todo; y el almacén puede leer pedidos pero ningún grupo suyo tiene derecho sobre las líneas de factura (un derecho que falta es un error, no una lista vacía).</p></details><details><summary>Una factura de US$6.069,00 se emite a tasa 4.050 y se cobra a 4.180. ¿Cuánto entra al banco y qué se registra aparte?</summary><p>Entran COP 25.368.420 (6.069 × 4.180); la cuenta por cobrar se cancela por COP 24.579.450 (6.069 × 4.050) y la diferencia, COP 788.970, va como ganancia por diferencia de cambio.</p></details></div><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es una <b>migración de base de datos</b> (<i>schema migration</i>) y por qué agregar una columna es fácil pero quitarla o cambiarle el tipo no?<small>Pista: busca «database schema migration add column».</small></li><li>¿Cómo debe guardar un sistema las contraseñas de sus usuarios (<i>hash</i> con sal, bcrypt o argon2) y por qué guardarlas tal cual es un error grave?<small>Pista: busca «password hashing salt bcrypt argon2».</small></li><li>¿Qué diferencia hay entre varias empresas en una sola base (multiempresa) y una base por cliente (<i>multi-tenant</i>, multiinquilino)?<small>Pista: busca «multi-tenant vs multi-company».</small></li><li>¿Qué es una <b>inyección SQL</b> y por qué un informe a la medida no debe armar su consulta pegando texto?<small>Pista: busca «SQL injection parametrized queries».</small></li></ol></div><div class="vids"><span>Para saber más</span><a class="vid" href="https://www.odoo.com/documentation/19.0/developer/reference/backend/orm.html" target="_blank" rel="noopener">ORM API de Odoo 19: modelos, campos, <i>recordsets</i>, herencia y extensión (inglés) <small>referencia</small></a><a class="vid" href="https://www.odoo.com/documentation/19.0/developer/reference/backend/module.html" target="_blank" rel="noopener">Manifiestos de módulos de Odoo 19 (inglés) <small>referencia</small></a><a class="vid" href="https://www.odoo.com/documentation/19.0/developer/reference/backend/security.html" target="_blank" rel="noopener">Seguridad en Odoo 19: derechos de acceso, reglas por registro y errores comunes (inglés) <small>referencia</small></a><a class="vid" href="https://www.odoo.com/documentation/19.0/developer/reference/user_interface/view_records.html" target="_blank" rel="noopener">Vistas de Odoo 19: registros e herencia de vistas (inglés) <small>referencia</small></a><a class="vid" href="https://www.odoo.com/documentation/19.0/applications/finance/accounting/get_started/multi_currency.html" target="_blank" rel="noopener">Sistema multimoneda de Odoo 19 (inglés) <small>referencia</small></a><a class="vid" href="https://docs.frappe.io/framework/user/en/basics/doctypes" target="_blank" rel="noopener">DocTypes en Frappe (inglés) <small>referencia</small></a><a class="vid" href="https://docs.frappe.io/framework/user/en/basics/doctypes/controllers" target="_blank" rel="noopener">Controladores de DocType en Frappe (inglés) <small>referencia</small></a><a class="vid" href="https://docs.frappe.io/framework/user/en/basics/users-and-permissions" target="_blank" rel="noopener">Roles y permisos en Frappe (inglés) <small>referencia</small></a><a class="vid" href="https://docs.frappe.io/framework/user/en/python-api/hooks" target="_blank" rel="noopener">Ganchos de Frappe: hooks.py, eventos de documento y tareas programadas (inglés) <small>referencia</small></a><a class="vid" href="https://docs.frappe.io/framework/user/en/basics/apps" target="_blank" rel="noopener">Apps de Frappe y su instalación en un sitio (inglés) <small>referencia</small></a><a class="vid" href="https://docs.frappe.io/erpnext/user/manual/en/multi-currency-accounting" target="_blank" rel="noopener">Contabilidad multimoneda en ERPNext (inglés) <small>referencia</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const R=document.querySelector('[id="11-lab-1"]');
+  const q=s=>R.querySelector(s);
+  // campo: nombre, clase de Python, tipo SQL ('' = sin columna), argumentos, índice
+  const CAMPOS=[
+    {n:'numero',c:'Caracter',a:'defecto="Borrador"',s:'TEXT'},
+    {n:'tercero_id',c:'Muchos2Uno',a:'"base.tercero", requerido=True',s:'INTEGER',ix:true},
+    {n:'fecha',c:'Fecha',a:'requerido=True',s:'TEXT'},
+    {n:'tipo',c:'Seleccion',a:'[("cliente","Factura de cliente"), ("proveedor","Factura de proveedor")]',s:'TEXT'},
+    {n:'es_saldo_inicial',c:'Booleano',a:'',s:'INTEGER'},
+    {n:'vencimiento',c:'Fecha',a:'',s:'TEXT'},
+    {n:'tasa',c:'Decimal',a:'defecto=1',s:'REAL'},
+    {n:'lineas',c:'Uno2Muchos',a:'"contabilidad.factura_linea", "factura_id"',s:''},
+    {n:'base',c:'Calculado',a:'Monetario(), "calcular_base"',s:'REAL',calc:true}
+  ];
+  const EXT={n:'proyecto_id',c:'Muchos2Uno',a:'"proyectos.proyecto"',s:'INTEGER',ix:true};
+  let sel=new Set(['numero','tercero_id','fecha','tipo','lineas','base']);
+  let ext=false, existe=false, enBase=[]; // enBase: columnas ya creadas
+  const campoActivo=c=>sel.has(c.n);
+  function alm(){return q('#e11a-alm').checked}
+  function columna(c){ // ¿tiene columna?
+    if(!c.s)return false;
+    if(c.calc)return c.n==='base'?alm():false;
+    return true;
+  }
+  function modeloCampos(){const l=CAMPOS.filter(campoActivo);return ext?l.concat([EXT]):l}
+  function py(){
+    let t='<span class="k">class</span> Factura(Modelo):\n    _nombre = <span class="m">"contabilidad.factura"</span>\n';
+    CAMPOS.filter(campoActivo).forEach(c=>{
+      let a=c.a;
+      if(c.n==='base'&&alm())a+=', almacenado=True';
+      t+='    '+c.n+' = '+c.c+'('+a+')\n';
+    });
+    if(sel.has('base'))t+='\n    <span class="m">@depende("lineas.base_neta")</span>\n    <span class="k">def</span> calcular_base(self): ...\n';
+    if(ext){
+      t+='\n<span class="k">class</span> FacturaProyecto(Modelo):   <span class="m"># módulo proyectos</span>\n    _hereda = <span class="m">"contabilidad.factura"</span>\n    proyecto_id = Muchos2Uno("proyectos.proyecto")\n';
+    }
+    q('#e11a-py').innerHTML=t;
+  }
+  function pendientes(){return modeloCampos().filter(columna).filter(c=>!enBase.includes(c.n))}
+  function sql(){
+    const cols=modeloCampos().filter(columna);
+    let t='';
+    if(!existe){
+      t+='<span class="m">-- la tabla no existe: la crea</span>\nCREATE TABLE contabilidad_factura (\n  id INTEGER PRIMARY KEY AUTOINCREMENT'+cols.map(c=>',\n  '+c.n+' '+c.s).join('')+'\n);\n';
+      cols.filter(c=>c.ix).forEach(c=>{t+='CREATE INDEX IF NOT EXISTS ix_contabilidad_factura_'+c.n+' ON contabilidad_factura('+c.n+');\n'});
+      t+='\n<span class="m">-- pulsa «Instalar el módulo contabilidad» para ejecutarlo</span>';
+    }else{
+      const p=pendientes();
+      t+='<span class="m">-- la tabla existe: solo agrega lo que falta</span>\n';
+      if(!p.length)t+='<span class="m">-- nada que agregar</span>\n';
+      p.forEach(c=>{t+='<span class="nuevo">ALTER TABLE contabilidad_factura ADD COLUMN '+c.n+' '+c.s+';</span>\n';if(c.ix)t+='<span class="nuevo">CREATE INDEX IF NOT EXISTS ix_contabilidad_factura_'+c.n+' ON contabilidad_factura('+c.n+');</span>\n'});
+      const sin=modeloCampos().filter(c=>!columna(c));
+      sin.forEach(c=>{t+='<span class="sin">-- '+c.n+': sin columna ('+(c.calc?'calculado no almacenado':'Uno2Muchos: vive en la otra tabla')+')</span>\n'});
+    }
+    q('#e11a-sql').innerHTML=t;
+  }
+  function cols(){
+    const act=modeloCampos().filter(columna).map(c=>c.n);
+    let h='<span class="e11a-col">id</span>';
+    enBase.forEach(n=>{h+='<span class="e11a-col'+(act.includes(n)?'':' huerfana')+'">'+n+'</span>'});
+    if(!existe)h='<span class="e11a-vacio">la tabla todavía no existe</span>';
+    q('#e11a-cols').innerHTML=h;
+  }
+  function lectura(msg){
+    const l=modeloCampos(),c=l.filter(columna);
+    const ix=c.filter(x=>x.ix).length;
+    q('#e11a-out').innerHTML='<span>'+(msg?msg+' ':'')+'<b>'+l.length+' campos</b> declarados, <b>'+c.length+' columnas</b> (más el <code>id</code>) y '+ix+' índice'+(ix===1?'':'s')+'. '+
+      (sel.has('lineas')?'<code>lineas</code> no crea columna. ':'')+(sel.has('base')&&!alm()?'<code>base</code> sin almacenado se recalcula cada vez que se lee y no se puede buscar ni ordenar por ella. ':'')+'</span>';
+  }
+  function pintar(msg){
+    py();sql();cols();
+    q('#e11a-inst').disabled=existe;
+    q('#e11a-ext').disabled=!existe||ext;
+    q('#e11a-act').disabled=!(existe&&pendientes().length);
+    lectura(msg);
+  }
+  q('#e11a-pal').innerHTML=CAMPOS.map(c=>'<button type="button" data-n="'+c.n+'" aria-pressed="'+sel.has(c.n)+'">'+c.n+'</button>').join('');
+  q('#e11a-pal').addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    const n=b.dataset.n;
+    if(sel.has(n))sel.delete(n);else sel.add(n);
+    b.setAttribute('aria-pressed',sel.has(n));
+    pintar(existe?'Tocaste el código: la tabla no cambia hasta que se actualice el módulo.':'');
+  });
+  q('#e11a-alm').addEventListener('change',()=>pintar(''));
+  q('#e11a-inst').addEventListener('click',()=>{
+    if(!existe){existe=true;enBase=modeloCampos().filter(columna).map(c=>c.n);pintar('Instalado: el ORM ejecutó el <code>CREATE TABLE</code> y los <code>CREATE INDEX</code>.')}
+  });
+  q('#e11a-ext').addEventListener('click',()=>{
+    ext=true;
+    const p=pendientes();
+    enBase=enBase.concat(p.map(c=>c.n));
+    pintar('El módulo proyectos extiende la factura sin recrear la tabla; al instalarse ejecutó '+p.map(c=>'<code>ALTER TABLE contabilidad_factura ADD COLUMN '+c.n+' '+c.s+'</code>').join(' y ')+'.');
+  });
+  q('#e11a-rein').addEventListener('click',()=>{
+    sel=new Set(['numero','tercero_id','fecha','tipo','lineas','base']);ext=false;existe=false;enBase=[];q('#e11a-alm').checked=true;
+    q('#e11a-pal').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',sel.has(b.dataset.n)));
+    pintar('');
+  });
+  q('#e11a-act').addEventListener('click',()=>{
+    const p=pendientes();
+    enBase=enBase.concat(p.map(c=>c.n));
+    pintar('Actualizado: el ORM ejecutó '+(p.length?p.map(c=>'<code>ADD COLUMN '+c.n+'</code>').join(', '):'nada')+' y no tocó las demás columnas.');
+  });
+  pintar('');
+})();
+</script>
+<script>
+(function(){
+  const R=document.querySelector('[id="11-lab-2"]');
+  const q=s=>R.querySelector(s), qa=s=>Array.from(R.querySelectorAll(s));
+  const SEG=[{id:'lmora',n:'lmora · Lorena Mora',e:1,v:207},{id:'jreyes',n:'jreyes · Julián Reyes',e:1,v:154},{id:'scastillo',n:'scastillo · Sonia Castillo',e:1,v:296},{id:'acordero',n:'acordero · Abigail Cordero',e:1,v:39},{id:'csur',n:'csur · contadora de Sur',e:2,v:1}];
+  const DER=['ventas_vendedor','ventas_jefe','contabilidad','almacen'];
+  const PRE=[
+    {n:'lmora',g:['ventas_vendedor'],e:'1',yo:'lmora'},
+    {n:'acordero',g:['ventas_jefe'],e:'1',yo:'acordero'},
+    {n:'czuniga',g:['almacen'],e:'1',yo:'czuniga'},
+    {n:'csur',g:['contabilidad','ventas_jefe'],e:'2',yo:'csur'},
+    {n:'hvillalobos',g:['admin'],e:'12',yo:'hvillalobos'},
+    {n:'sin grupos',g:[],e:'1',yo:'nadie'}];
+  let yo='lmora', activo='lmora';
+  function poner(p){
+    qa('input[data-g]').forEach(c=>{c.checked=p.g.includes(c.dataset.g)});
+    q('#e11b-emp').value=p.e;yo=p.yo;activo=p.n;
+    qa('#e11b-pre button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.n===activo?'true':'false'));
+    calcular();
+  }
+  function calcular(){
+    const g=qa('input[data-g]:checked').map(c=>c.dataset.g);
+    const emp=q('#e11b-emp').value.split('').map(Number);
+    const rv=q('#e11b-rv').checked, rj=q('#e11b-rj').checked, re=q('#e11b-re').checked;
+    const sup=g.includes('admin');
+    const cel=q('#e11b-cel'), dom=q('#e11b-dom'), out=q('#e11b-out');
+    let tieneDerecho=sup||g.some(x=>DER.includes(x));
+    if(!tieneDerecho){
+      dom.textContent='(no llega a construirse: el derecho se comprueba primero)';
+      cel.innerHTML=SEG.map(s=>'<div class="e11b-c no"><b>—</b><span>'+s.n+' ('+s.v+')</span></div>').join('');
+      out.innerHTML='<div class="e11b-err">AccesoDenegado: el usuario «'+activo+'» no tiene derecho a leer en ventas.pedido.</div><span style="display:block;margin-top:6px">Un derecho que falta es un error que la persona ve; una regla por registro, en cambio, recorta la lista en silencio.</span>';
+      return;
+    }
+    let partes=[], todo=false, mios=false;
+    if(!sup){
+      if(re)partes.push("('empresa_id', 'in', ["+emp.join(', ')+", False])");
+      const porGrupo=[];
+      if(g.includes('ventas_vendedor')&&rv)porGrupo.push('vendedor');
+      if(g.includes('ventas_jefe')&&rj)porGrupo.push('jefe');
+      if(porGrupo.includes('jefe')){todo=true;partes.push("('id', '>', 0)  # regla del jefe"+(porGrupo.includes('vendedor')?"  | (vendedor_id = yo): la unión «o» deja pasar todo":''))}
+      else if(porGrupo.includes('vendedor')){mios=true;partes.push("('vendedor_id', '=', "+({lmora:11,jreyes:12,scastillo:13,acordero:5}[yo]||'su id')+")  # regla del vendedor")}
+    }
+    dom.textContent=sup?'[]   # superusuario: no se filtra nada, y tampoco por empresa':(partes.length?'['+partes.join(',\n ')+']   # unidas con «y»':'[]   # ninguna regla aplica: todo lo que el derecho permite');
+    let total=0;
+    cel.innerHTML=SEG.map(s=>{
+      let ve=true;
+      if(!sup){
+        if(re&&!emp.includes(s.e))ve=false;
+        if(mios&&s.id!==yo)ve=false;
+      }
+      if(ve)total+=s.v;
+      return '<div class="e11b-c '+(ve?'ve':'no')+'"><b>'+s.v+'</b><span>'+s.n+(s.e===2?' · empresa Sur':'')+'</span></div>';
+    }).join('');
+    let m='Ve <span class="e11b-tot">'+total+'</span> de 697 pedidos. ';
+    if(sup)m+='Es superusuario: no pasa por reglas ni por la separación de empresa.';
+    else if(!re)m+='<b>Sin la separación por empresa</b>, lo que no filtre la regla llega completo, incluidas las otras empresas: es la regla que impide que la contadora de Sur lea los pedidos de Roble.';
+    else if(mios)m+='La regla del vendedor deja solo sus pedidos; los de los demás vendedores existen pero no se ven.';
+    else if(todo&&!g.includes('ventas_vendedor'))m+='La regla del jefe deja ver todos los pedidos de sus empresas.';
+    else if(todo)m+='Tiene dos grupos con regla: las reglas de grupo se unen con «o», y la del jefe abarca a la del vendedor.';
+    else m+='Su grupo puede leer pedidos y no tiene regla propia: ve todo lo de su empresa.';
+    if(g.includes('ventas_vendedor')&&!rv)m+=' (La regla del vendedor está apagada: el vendedor vería también los pedidos de los otros.)';
+    out.innerHTML='<span>'+m+'</span>';
+  }
+  q('#e11b-pre').innerHTML=PRE.map(p=>'<button type="button" data-n="'+p.n+'" aria-pressed="false">'+p.n+'</button>').join('');
+  q('#e11b-pre').addEventListener('click',e=>{const b=e.target.closest('button');if(b)poner(PRE.find(p=>p.n===b.dataset.n))});
+  qa('input,select').forEach(i=>i.addEventListener('change',()=>{activo='a tu medida';qa('#e11b-pre button').forEach(b=>b.setAttribute('aria-pressed','false'));calcular()}));
+  poner(PRE[0]);
+})();
+</script>
+<script>
+(function(){
+  const R=document.querySelector('[id="11-lab-3"]');
+  const q=s=>R.querySelector(s);
+  const TOTAL=6069;
+  const n=(v,d)=>{const s=Math.abs(v).toFixed(d||0);const [e,x]=s.split('.');const m=e.replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (v<0?'−':'')+m+(x?','+x:'')};
+  function calcular(){
+    const tf=parseFloat(q('#e11c-tf').value)||0, tc=parseFloat(q('#e11c-tc').value)||0;
+    let m=parseFloat(q('#e11c-m').value)||0;
+    if(m>TOTAL)m=TOTAL; if(m<0)m=0;
+    const deuda=m*tf, banco=m*tc, dif=banco-deuda;
+    q('#e11c-f').textContent='factura: US$'+n(TOTAL,2)+' × '+n(tf)+' = COP '+n(TOTAL*tf)+'\ncobrado:  US$'+n(m,2)+'\nsaldo:    US$'+n(TOTAL-m,2)+(m===TOTAL?'  (pagada)':'  (parcial)')+'\n\ndeuda que se cancela = '+n(m)+' × '+n(tf)+' = '+n(deuda)+'\nbanco que entra      = '+n(m)+' × '+n(tc)+' = '+n(banco);
+    let h='<thead><tr><th>Cuenta</th><th>Debe</th><th>Haber</th></tr></thead><tbody>';
+    h+='<tr><td><code>1105</code> Caja y bancos</td><td>'+n(banco)+'</td><td></td></tr>';
+    if(dif<0)h+='<tr class="per"><td><code>5310</code> Pérdida por diferencia de cambio</td><td>'+n(-dif)+'</td><td></td></tr>';
+    h+='<tr><td><code>1205</code> Clientes</td><td></td><td>'+n(deuda)+'</td></tr>';
+    if(dif>0)h+='<tr class="dif"><td><code>4210</code> Ganancia por diferencia de cambio</td><td></td><td>'+n(dif)+'</td></tr>';
+    const debe=banco+(dif<0?-dif:0), haber=deuda+(dif>0?dif:0);
+    h+='<tr class="t"><td>Total</td><td>'+n(debe)+'</td><td>'+n(haber)+'</td></tr></tbody>';
+    q('#e11c-t').innerHTML=h;
+    let t='El asiento <b>cuadra</b>: '+n(debe)+' en el debe y '+n(haber)+' en el haber. ';
+    if(dif>0)t+='La tasa subió y se cobró más pesos de los que se debían: <b>ganancia de '+n(dif)+'</b> (cuenta 4210).';
+    else if(dif<0)t+='La tasa bajó y entró menos de lo que se contabilizó al facturar: <b>pérdida de '+n(-dif)+'</b> (cuenta 5310).';
+    else t+='Las dos tasas son iguales: no hay diferencia de cambio.';
+    t+=' La diferencia es '+n(m)+' × ('+n(tc)+' − '+n(tf)+') = '+n(dif)+'.';
+    if(m<TOTAL)t+=' Como el cobro es parcial, la diferencia es proporcional al monto cobrado y la factura sigue con saldo de US$'+n(TOTAL-m,2)+'.';
+    q('#e11c-out').innerHTML='<span>'+t+'</span>';
+  }
+  const poner=(a,b,c)=>{q('#e11c-tf').value=a;q('#e11c-tc').value=b;q('#e11c-m').value=c;calcular()};
+  q('#e11c-r1').addEventListener('click',()=>poner(4050,4180,6069));
+  q('#e11c-r2').addEventListener('click',()=>poner(4050,4300,6069));
+  q('#e11c-r3').addEventListener('click',()=>poner(4050,3900,6069));
+  q('#e11c-r4').addEventListener('click',()=>poner(4050,4180,3000));
+  R.querySelectorAll('input').forEach(i=>i.addEventListener('input',calcular));
+  calcular();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reportes y analítica · ERP: el sistema que lleva la empresa · ERP: el sistema que lleva la empresa</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Qué es un ERP y cómo funciona por dentro: los datos maestros, los procesos de la venta al cobro, de la compra al pago, el inventario, la manufactura y la nómina, la contabilidad que nace sola de cada operación, la arquitectura de módulos, ORM y permisos, las integraciones, cómo se construye un módulo y cómo se elige, se implanta y se migra un ERP sin que fracase.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="reportes-y-analitica">
+<header class="topbar"><a class="brand" href="index.html"><b>ERP</b>: el sistema que lleva la empresa</a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 10 DE 16</span><h1>Reportes y analítica: del documento al indicador</h1><p class="lede">Teodoro Arce pregunta cuánto vendió Muebles del Roble en octubre y recibe tres respuestas distintas de tres personas honestas. Este capítulo muestra los informes que trae el ERP, cómo se recorta el negocio por tienda, proyecto o línea, cuándo los datos tienen que salir a un almacén y por qué un indicador no existe hasta que alguien decide qué documentos cuenta.</p></header>
+<section><div class="prose"><p>Muebles del Roble sale de las hojas de cálculo para tener un solo dato, y a fin de octubre Teodoro Arce, el fundador, hace la pregunta más simple del mundo: «¿cuánto vendimos?». Abigail Cordero, jefa de ventas, mira los pedidos y contesta US$68.826. Casimiro Zúñiga, jefe del almacén, suma lo que salió por la puerta y contesta US$73.368. Amalia Cifuentes, de administración y finanzas, abre la contabilidad y contesta US$78.315. Los tres leen el mismo <b>ERP</b> (<i>enterprise resource planning</i>, el sistema que lleva la empresa) y ninguno se equivoca. Este capítulo resuelve ese problema de la empresa: <b>qué informes trae el sistema, cómo se recorta el negocio y qué hay que acordar para que un número sea el número</b>.</p><p><i>Este capítulo usa el proyecto <code>erp-ejemplo</code> (la instalación está en el <a href="https://aaramirez.github.io/sistemas-erp/01-de-las-hojas-al-sistema-unico.html" target="_blank" rel="noopener">capítulo 1</a>). Las secciones con código lo avisan: si no programas, lee el primer párrafo y salta al laboratorio.</i></p></div><div class="analogia"><b>Imagínalo así</b><p>Piensa en el cuaderno de un tendero. Cada venta, cada fiado y cada pago quedan anotados como líneas sueltas, con fecha y con una marca: «pagado», «fiado», «devuelto». Al final del día el tendero hace preguntas al cuaderno: ¿cuánto entró?, ¿quién me debe?, ¿qué se acabó? Para cada pregunta recorre las líneas, <b>deja pasar unas y se salta otras</b> y suma. El cuaderno no cambia; cambian las preguntas y las reglas de qué líneas cuentan. Un reporte del ERP es exactamente eso: una pregunta hecha a los documentos, con una regla sobre cuáles entran.</p></div><figure class="fig fig-flujo" id="10-diagrama-1"><div class="lienzo"><svg viewBox="0 0 960 330" style="min-width:960px" role="img" aria-label="Un reporte es una consulta con tres decisiones. De izquierda a derecha: los documentos del ERP (pedidos, entregas, facturas, asientos); un filtro que decide qué estados cuentan; un paso que decide qué fecha usar; un paso que agrupa por cliente, producto, mes o canal; y la tabla final. Las dos primeras decisiones cambian el total y la tercera solo lo reparte. Debajo de cada paso hay un ejemplo de Muebles del Roble.">
+  <defs><marker id="g101-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g101-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g101-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker><marker id="g101-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g101-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g101-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g101-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker></defs>
+  <rect x="20" y="70" width="172" height="56" rx="10" class="c-fis"/>
+  <text x="106.0" y="86.5" text-anchor="middle" class="t t-b">Documentos</text>
+  <text x="106.0" y="102.5" text-anchor="middle" class="t t-s">pedidos, entregas,</text>
+  <text x="106.0" y="118.5" text-anchor="middle" class="t t-s">facturas y asientos</text>
+  <line x1="194" y1="98" x2="205" y2="98" class="ln" style="stroke-width:2" marker-end="url(#g101-muted)"/>
+  <rect x="207" y="70" width="172" height="56" rx="10" class="c-tra"/>
+  <text x="293.0" y="86.5" text-anchor="middle" class="t t-b">Estados</text>
+  <text x="293.0" y="102.5" text-anchor="middle" class="t t-s">qué estados cuentan</text>
+  <text x="293.0" y="118.5" text-anchor="middle" class="t t-s">(la mitad del indicador)</text>
+  <line x1="381" y1="98" x2="392" y2="98" class="ln" style="stroke-width:2" marker-end="url(#g101-muted)"/>
+  <rect x="394" y="70" width="172" height="56" rx="10" class="c-tra"/>
+  <text x="480.0" y="86.5" text-anchor="middle" class="t t-b">Fecha</text>
+  <text x="480.0" y="102.5" text-anchor="middle" class="t t-s">la del pedido, la de la</text>
+  <text x="480.0" y="118.5" text-anchor="middle" class="t t-s">entrega o la de la factura</text>
+  <line x1="568" y1="98" x2="579" y2="98" class="ln" style="stroke-width:2" marker-end="url(#g101-muted)"/>
+  <rect x="581" y="70" width="172" height="56" rx="10" class="c-apl"/>
+  <text x="667.0" y="86.5" text-anchor="middle" class="t t-b">Agrupar</text>
+  <text x="667.0" y="102.5" text-anchor="middle" class="t t-s">por cliente, producto,</text>
+  <text x="667.0" y="118.5" text-anchor="middle" class="t t-s">mes, canal o proyecto</text>
+  <line x1="755" y1="98" x2="766" y2="98" class="ln" style="stroke-width:2" marker-end="url(#g101-muted)"/>
+  <rect x="768" y="70" width="172" height="56" rx="10" class="caja"/>
+  <text x="854.0" y="86.5" text-anchor="middle" class="t t-b">Tabla</text>
+  <text x="854.0" y="102.5" text-anchor="middle" class="t t-s">filas, columnas</text>
+  <text x="854.0" y="118.5" text-anchor="middle" class="t t-s">y una medida</text>
+  <rect x="20" y="14" width="553" height="28" rx="8" class="c-tra"/>
+  <text x="296.5" y="32.5" text-anchor="middle" class="t t-s t-b">estas dos decisiones CAMBIAN el total</text>
+  <rect x="581" y="14" width="172" height="28" rx="8" class="c-apl"/>
+  <text x="667.0" y="32.5" text-anchor="middle" class="t t-s t-b">esta solo lo REPARTE</text>
+  <line x1="106" y1="128" x2="106" y2="150" class="ln ln-d" style="stroke-width:1.5"/>
+  <rect x="20" y="152" width="172" height="74" rx="10" class="caja"/>
+  <text x="106.0" y="177.5" text-anchor="middle" class="t t-s">pedidos PV/2026/0477</text>
+  <text x="106.0" y="193.5" text-anchor="middle" class="t t-s">entrega ENT/2026/0476</text>
+  <text x="106.0" y="209.5" text-anchor="middle" class="t t-s t-m">factura FAC/2026/0478</text>
+  <line x1="293" y1="128" x2="293" y2="150" class="ln ln-d" style="stroke-width:1.5"/>
+  <rect x="207" y="152" width="172" height="74" rx="10" class="caja"/>
+  <text x="293.0" y="177.5" text-anchor="middle" class="t t-s">¿entra el borrador?</text>
+  <text x="293.0" y="193.5" text-anchor="middle" class="t t-s">¿y el bloqueado por crédito?</text>
+  <text x="293.0" y="209.5" text-anchor="middle" class="t t-s t-m">¿la nota de crédito resta?</text>
+  <line x1="480" y1="128" x2="480" y2="150" class="ln ln-d" style="stroke-width:1.5"/>
+  <rect x="394" y="152" width="172" height="74" rx="10" class="caja"/>
+  <text x="480.0" y="177.5" text-anchor="middle" class="t t-s">octubre: ¿pedido,</text>
+  <text x="480.0" y="193.5" text-anchor="middle" class="t t-s">entrega o factura?</text>
+  <text x="480.0" y="209.5" text-anchor="middle" class="t t-s t-m">un pedido puede pasar a otro mes</text>
+  <line x1="667" y1="128" x2="667" y2="150" class="ln ln-d" style="stroke-width:1.5"/>
+  <rect x="581" y="152" width="172" height="74" rx="10" class="caja"/>
+  <text x="667.0" y="177.5" text-anchor="middle" class="t t-s">tienda, en línea,</text>
+  <text x="667.0" y="193.5" text-anchor="middle" class="t t-s">mayoristas, instalaciones</text>
+  <text x="667.0" y="209.5" text-anchor="middle" class="t t-s t-m">(dimensión analítica)</text>
+  <line x1="854" y1="128" x2="854" y2="150" class="ln ln-d" style="stroke-width:1.5"/>
+  <rect x="768" y="152" width="172" height="74" rx="10" class="caja"/>
+  <text x="854.0" y="177.5" text-anchor="middle" class="t t-s">el total de las líneas es</text>
+  <text x="854.0" y="193.5" text-anchor="middle" class="t t-s">US$290.820,00 sin</text>
+  <text x="854.0" y="209.5" text-anchor="middle" class="t t-s t-m">importar cómo se recorte</text>
+  <rect x="20" y="256" width="920" height="50" rx="10" class="caja"/>
+  <text x="480.0" y="277.5" text-anchor="middle" class="t t-s">Ejemplo: «las ventas de octubre» son US$68.826 por pedidos, US$73.368 por entregas y US$78.315 por facturas menos notas.</text>
+  <text x="480.0" y="293.5" text-anchor="middle" class="t t-s t-m">Los tres números salen de los mismos documentos; cambian las dos primeras decisiones.</text>
+</svg></div><figcaption><b>Un reporte es una consulta con tres decisiones.</b> De izquierda a derecha: los documentos del ERP (pedidos, entregas, facturas, asientos), un primer filtro que decide <b>qué estados cuentan</b> (borrador, confirmado, cerrado, cancelado; y si la <b>nota de crédito</b>, <i>credit note</i>, el documento que devuelve parte de una venta, resta), un segundo paso que decide <b>qué fecha usar</b> (la del pedido, la de la entrega o la de la factura), un tercero que <b>agrupa</b> (por cliente, producto, mes, canal) y la tabla final. Debajo de cada paso hay un ejemplo de Muebles del Roble. Las dos primeras decisiones cambian el total; la tercera solo lo reparte.</figcaption></figure></section>
+<section><h2>Informes operativos y de gestión: existencias, ventas por cliente, antigüedad de saldos</h2><div class="prose"><p>Un <b>informe operativo</b> (<i>operational report</i>) responde «qué hago hoy»: qué hay en el almacén, qué debo cobrar esta semana. Un <b>informe de gestión</b> (<i>management report</i>) responde «cómo va el negocio»: cuánto se vende, a quién, con qué margen. Los dos salen de los mismos documentos; lo que cambia es la pregunta y quién la hace.</p><p>El módulo <code>reportes</code> de <code>erp-ejemplo</code> trae los tres informes que casi todo ERP ofrece desde el primer día. Cada uno es una consulta sobre documentos con estado:</p><div class="tbl"><table><thead><tr><th>Informe</th><th>Qué responde</th><th>De dónde sale</th><th>Regla de estados</th></tr></thead><tbody><tr><td>Existencias por ubicación</td><td>¿Cuánto hay y dónde?</td><td>Los movimientos de inventario</td><td>Solo los movimientos hechos; <b>no hay una columna «existencia»</b>, se suma</td></tr><tr><td>Ventas por cliente y producto</td><td>¿Quién compra qué?</td><td>Las líneas de los pedidos</td><td>Pedidos confirmados o cerrados; ni borradores ni cancelados</td></tr><tr><td>Antigüedad de saldos</td><td>¿Quién me debe y hace cuánto?</td><td>Las facturas con saldo</td><td>Facturas confirmadas con saldo pendiente; se agrupa por días de atraso</td></tr></tbody></table></div><p>Fíjate en la primera fila: en un ERP bien hecho las existencias no se guardan, se calculan sumando entregas y recepciones (el <a href="https://aaramirez.github.io/sistemas-erp/05-inventario-y-almacenes.html" target="_blank" rel="noopener">capítulo 5</a> lo explica). Por eso el informe de existencias y el valor del inventario en las cuentas coinciden al centavo: US$46.119,15 al corte, por los movimientos y por la contabilidad.</p><p>La <b>antigüedad de saldos</b> (<i>aged receivables</i>) es el informe que más se mira en finanzas. Agrupa lo que los clientes deben según cuánto se pasaron del vencimiento: «al día», «1 a 30 días», «31 a 60», «61 a 90» y «más de 90». Con la fecha de corte del 30 de noviembre de 2026, Muebles del Roble tiene US$37.690,00 por cobrar, y la tabla cuenta una historia que la suma sola no cuenta:</p><div class="tbl"><table><thead><tr><th>Tramo</th><th>Saldo (US$)</th><th>Quién</th></tr></thead><tbody><tr><td>Al día</td><td>26.680,00</td><td>Oficinas Prisma 10.568,50; Constructora Altamira 5.175,00; otros</td></tr><tr><td>1 a 30 días</td><td>8.418,00</td><td>Constructora Altamira 6.900,00; Interiores Andrea 966,00; Tienda La Casona 552,00</td></tr><tr><td>Más de 90 días</td><td>2.592,00</td><td>Decoraciones Lumen, con dos facturas vencidas desde junio y agosto</td></tr><tr><td><b>Total</b></td><td><b>37.690,00</b></td><td>de los cuales 11.010,00 están vencidos</td></tr></tbody></table></div></div><figure class="fig fig-comparacion" id="10-diagrama-5"><div class="lienzo"><svg viewBox="0 0 960 300" style="min-width:960px" role="img" aria-label="Antigüedad de saldos de clientes al 30 de noviembre de 2026, en dólares. Una sola barra dividida por días de atraso: al día 26.680,00; de 1 a 30 días de atraso 8.418,00; de 31 a 90 días 0,00; más de 90 días 2.592,00 (Decoraciones Lumen, con dos facturas vencidas desde junio y agosto). El total es 37.690,00 y 11.010,00 están vencidos.">
+  <defs><marker id="g105-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g105-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g105-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker><marker id="g105-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g105-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g105-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g105-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker></defs>
+  <text x="30" y="30" text-anchor="start" class="t t-b">Saldo por cobrar: US$37.690,00 (vencido: US$11.010,00)</text>
+  <rect x="30.0" y="48" width="637.1" height="44" rx="6" class="c-fis"/>
+  <text x="348.5460334306182" y="75" text-anchor="middle" class="t t-b">US$ 26.680,00</text>
+  <rect x="667.1" y="48" width="201.0" height="44" rx="6" class="c-tra"/>
+  <text x="767.5988325815866" y="75" text-anchor="middle" class="t t-b">US$ 8.418,00</text>
+  <rect x="868.1" y="48" width="61.9" height="44" rx="6" class="c-red"/>
+  <text x="899.0527991509684" y="75" text-anchor="middle" class="t t-b">US$ 2.592,00</text>
+  <rect x="30" y="130" width="230" height="64" rx="10" class="c-fis"/>
+  <text x="145.0" y="150.5" text-anchor="middle" class="t t-b">Al día</text>
+  <text x="145.0" y="166.5" text-anchor="middle" class="t t-s">US$26.680,00</text>
+  <text x="145.0" y="182.5" text-anchor="middle" class="t t-s t-m">Oficinas Prisma 10.568,50; Altamira 5.17</text>
+  <rect x="275" y="130" width="210" height="64" rx="10" class="c-tra"/>
+  <text x="380.0" y="150.5" text-anchor="middle" class="t t-b">1 a 30 días</text>
+  <text x="380.0" y="166.5" text-anchor="middle" class="t t-s">US$8.418,00</text>
+  <text x="380.0" y="182.5" text-anchor="middle" class="t t-s t-m">Altamira, Andrea, La Casona</text>
+  <rect x="500" y="130" width="200" height="64" rx="10" class="caja"/>
+  <text x="600.0" y="150.5" text-anchor="middle" class="t t-b">31 a 90 días</text>
+  <text x="600.0" y="166.5" text-anchor="middle" class="t t-s">US$0,00</text>
+  <text x="600.0" y="182.5" text-anchor="middle" class="t t-s t-m">ninguno</text>
+  <rect x="715" y="130" width="215" height="64" rx="10" class="c-red"/>
+  <text x="822.5" y="150.5" text-anchor="middle" class="t t-b">Más de 90 días</text>
+  <text x="822.5" y="166.5" text-anchor="middle" class="t t-s">US$2.592,00</text>
+  <text x="822.5" y="182.5" text-anchor="middle" class="t t-s t-m">Decoraciones Lumen</text>
+  <rect x="30" y="222" width="900" height="56" rx="10" class="caja"/>
+  <text x="480.0" y="246.5" text-anchor="middle" class="t t-s">El mismo dato (factura con saldo y vencimiento) bloqueó el pedido de Decoraciones Lumen en el capítulo 3.</text>
+  <text x="480.0" y="262.5" text-anchor="middle" class="t t-s t-m">1.350,00 (FAC/2026/0001, vence el 25-06) + 1.242,00 (FAC/2026/0074, vence el 15-08) = 2.592,00.</text>
+</svg></div><figcaption><b>La antigüedad de saldos en una sola barra.</b> Los 37.690,00 por cobrar al 30 de noviembre de 2026, repartidos por días de atraso: al día 26.680,00; de 1 a 30 días 8.418,00; de 31 a 90 días 0,00; más de 90 días 2.592,00 (Decoraciones Lumen). Los 11.010,00 vencidos son los dos últimos tramos.</figcaption></figure><div class="prose"><p>Es la misma Decoraciones Lumen cuyo pedido bloqueó el límite de crédito en el <a href="https://aaramirez.github.io/sistemas-erp/03-de-la-venta-al-cobro.html" target="_blank" rel="noopener">capítulo 3</a>: el informe y el bloqueo salen del mismo dato, la factura con saldo y vencimiento. Quien liberaba pedidos «a ojo» ahora ve la razón.</p><p><i>Esta sección tiene código; si no programas, lee este párrafo y salta a la práctica.</i> Cada informe es una función de <code>modulos/reportes/informes.py</code> que recibe un entorno (usuario, empresa y fecha) y devuelve una tabla de <code>pandas</code>, la biblioteca de Python para tablas. La antigüedad de saldos, por ejemplo, calcula <code>dias_atraso</code> con una resta de fechas en <b>SQL</b> (<i>Structured Query Language</i>, el lenguaje de consultas de las bases de datos) y agrupa con <code>pd.cut</code>, que parte los días en los tramos:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">df["tramo"] = pd.cut(df.dias_atraso, [-10**6, 0, 30, 60, 90, 10**6], labels=["al día", "1-30", "31-60", "61-90", "más de 90"])</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Los informes del módulo de reportes</h3></div><p>Vas a correr los informes que trae el ERP con el usuario de Amalia y la fecha de corte, y a mirar cómo el mismo total se recorta de dos maneras. Necesitas el proyecto <code>erp-ejemplo</code> con su entorno virtual activado y la base creada con <code>python -m erp.iniciar</code> (el <a href="https://aaramirez.github.io/sistemas-erp/01-de-las-hojas-al-sistema-unico.html" target="_blank" rel="noopener">capítulo 1</a> y el <code>README.md</code> lo explican). El programa está en <code>cap10/informes_del_modulo.py</code>.</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>python -m cap10.informes_del_modulo</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Mira la antigüedad de saldos: la fila <b>Total</b> debe dar 37.690,00, el mismo saldo de clientes que imprime <code>python -m erp.resumen</code>.</span></li><li><span>Mira «Ingresos por dimensión analítica» (la sección siguiente la explica) y suma las cuatro filas.</span></li><li><span>Mira el resultado por proyecto: busca la cocina de Facundo Peñaloza (<code>PRY/2026/0002</code>) y compara su costo con las 113 horas contra 100 presupuestadas.</span></li><li><span>Mira el bloque «La misma función con el entorno de cada usuario» y el siguiente, el de Lorena.</span></li><li><span>Compara las dos tablas finales: una por canal y otra por categoría. Los totales son iguales.</span></li></ol><p><b>Qué observar:</b> la misma función, <code>ventas_lineas</code>, da 290.820,00 con el entorno de Amalia (Muebles del Roble) y 5.100,00 con el de la contadora de Sur, que es el único pedido de esa empresa. La empresa se filtra porque la consulta trae <code>p.empresa_id = ?</code>, escrito <b>a mano</b>. Lo que el SQL directo no aplica son las <b>reglas por registro</b> del usuario: Lorena, vendedora, ve por el <b>ORM</b> (<i>object-relational mapping</i>, la capa que traduce los modelos a filas y aplica los permisos) solo sus 207 pedidos, 67.949,00, pero el informe le devuelve los 290.820,00 de toda la empresa. Es la trampa más común de un informe a la medida, y la documentación de Odoo la advierte: usar el cursor de la base «saltándose el ORM» deja sin efecto, entre otras cosas, los derechos de acceso. El <a href="https://aaramirez.github.io/sistemas-erp/11-arquitectura-de-un-erp.html" target="_blank" rel="noopener">capítulo 11</a> explica las reglas por registro.</p></div><div class="prose"><p><i>En otra empresa:</i> una distribuidora mira primero la antigüedad de saldos y las rotaciones de inventario; un operador de internet, la cartera vencida por barrio; una clínica, las cuentas por cobrar a las aseguradoras; una constructora, el avance de cada obra contra su presupuesto.</p></div></section>
+<section><h2>Dimensiones y cuentas analíticas: ver el negocio por tienda, proyecto o línea de producto</h2><div class="prose"><p>La contabilidad responde «cuánto vendimos»: cuenta 4135, Ventas de muebles, y cuenta 4140, Ventas de servicios. No responde <b>dónde</b>. Una <b>dimensión analítica</b> (<i>analytic dimension</i>, también <i>cuenta analítica</i>) es una etiqueta que se le pone a cada <b>apunte</b> (<i>journal item</i>, cada línea de un asiento) para recortar el mismo dinero por otro eje: la tienda, la tienda en línea, un proyecto, una línea de producto. La cuenta dice <b>qué</b> es el dinero; la dimensión dice <b>de dónde</b> viene.</p><p>La analogía es el ticket del supermercado. El total es uno solo, pero cada producto está marcado por su sección (frutas, lácteos, limpieza), y el gerente puede pedir «lo vendido en lácteos» sin cambiar la caja registradora.</p><p>En <code>erp-ejemplo</code> hay siete cuentas analíticas, en tres ejes: <b>canal</b> (Tienda, En línea, Mayoristas), <b>línea</b> (comedor, cocinas, dormitorio) y <b>proyecto</b> (Instalaciones). El eje «línea» existe en los datos, pero la simulación no etiqueta ninguna factura con él, así que no aparece en la tabla. Cada factura de cliente se etiqueta con la dimensión de su canal al facturarse, y el asiento hereda la etiqueta. Los ingresos del 1 de julio al 30 de noviembre de 2026 quedan así:</p></div><figure class="fig fig-esquema" id="10-diagrama-2"><div class="lienzo"><svg viewBox="0 0 960 380" style="min-width:960px" role="img" aria-label="Una factura, dos formas de leer el dinero. A la izquierda una factura de cliente con sus líneas y su etiqueta de canal. En el centro el asiento que genera, con la cuenta de ventas y la dimensión analítica. A la derecha los dos informes que salen del mismo asiento: por cuenta contable, 4135 ventas de muebles 272.115,00 y 4140 ventas de servicios 30.540,00; y por dimensión, Tienda 165.314,00, Mayoristas 69.814,00, En línea 40.237,00 e Instalaciones 27.290,00. Una nota recuerda que las notas de crédito no llevan dimensión: por eso la suma por dimensión da 302.655,00 y la contabilidad 301.413,00.">
+  <defs><marker id="g102-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g102-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g102-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker><marker id="g102-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g102-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g102-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g102-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker></defs>
+  <rect x="20" y="40" width="230" height="130" rx="10" class="c-fis"/>
+  <text x="135.0" y="77.5" text-anchor="middle" class="t t-b">Factura de cliente</text>
+  <text x="135.0" y="93.5" text-anchor="middle" class="t t-s t-mono">FAC/2026/0392</text>
+  <text x="135.0" y="109.5" text-anchor="middle" class="t t-s">línea: 20 Mesa Comedor</text>
+  <text x="135.0" y="125.5" text-anchor="middle" class="t t-s">base 10.800,00 + IVA 1.620,00</text>
+  <text x="135.0" y="141.5" text-anchor="middle" class="t t-s t-b">dimensión: Mayoristas</text>
+  <line x1="252" y1="105" x2="318" y2="105" class="ln" style="stroke-width:2" marker-end="url(#g102-muted)"/>
+  <text x="285" y="95" text-anchor="middle" class="t t-s t-m">al confirmar</text>
+  <rect x="320" y="40" width="280" height="130" rx="10" class="c-tra"/>
+  <text x="460.0" y="77.5" text-anchor="middle" class="t t-b">Asiento (debe y haber)</text>
+  <text x="460.0" y="93.5" text-anchor="middle" class="t t-s">1205 Clientes  debe 12.420,00</text>
+  <text x="460.0" y="109.5" text-anchor="middle" class="t t-s">4135 Ventas  haber 10.800,00</text>
+  <text x="460.0" y="125.5" text-anchor="middle" class="t t-s">2408 IVA  haber 1.620,00</text>
+  <text x="460.0" y="141.5" text-anchor="middle" class="t t-s t-b">la línea de ventas lleva: Mayoristas</text>
+  <line x1="602" y1="80" x2="668" y2="58" class="ln" style="stroke-width:2" marker-end="url(#g102-muted)"/>
+  <line x1="602" y1="130" x2="668" y2="205" class="ln" style="stroke-width:2" marker-end="url(#g102-muted)"/>
+  <rect x="670" y="26" width="270" height="124" rx="10" class="caja"/>
+  <text x="805.0" y="60.5" text-anchor="middle" class="t t-b">Por cuenta contable (qué es)</text>
+  <text x="805.0" y="76.5" text-anchor="middle" class="t t-s">4135 Ventas de muebles   272.115,00</text>
+  <text x="805.0" y="92.5" text-anchor="middle" class="t t-s">4140 Ventas de servicios   30.540,00</text>
+  <text x="805.0" y="108.5" text-anchor="middle" class="t t-s">4175 Devoluciones   −1.242,00</text>
+  <text x="805.0" y="124.5" text-anchor="middle" class="t t-s t-b">Ventas netas   301.413,00</text>
+  <rect x="670" y="168" width="270" height="124" rx="10" class="caja"/>
+  <text x="805.0" y="202.5" text-anchor="middle" class="t t-b">Por dimensión (de dónde viene)</text>
+  <text x="805.0" y="218.5" text-anchor="middle" class="t t-s">Tienda   165.314,00</text>
+  <text x="805.0" y="234.5" text-anchor="middle" class="t t-s">Mayoristas   69.814,00   En línea   40.237,00</text>
+  <text x="805.0" y="250.5" text-anchor="middle" class="t t-s">Instalaciones (proyecto)   27.290,00</text>
+  <text x="805.0" y="266.5" text-anchor="middle" class="t t-s t-b">Suma   302.655,00</text>
+  <rect x="20" y="220" width="560" height="70" rx="10" class="caja"/>
+  <text x="300.0" y="251.5" text-anchor="middle" class="t t-b">La cuenta contable no cambia; la etiqueta recorta.</text>
+  <text x="300.0" y="267.5" text-anchor="middle" class="t t-s">Los dos informes salen del mismo asiento. Cambia la pregunta, no el dato.</text>
+  <rect x="20" y="304" width="920" height="56" rx="10" class="c-red"/>
+  <text x="480.0" y="328.5" text-anchor="middle" class="t t-s t-b">La diferencia, US$1.242,00, son las seis notas de crédito: restan en la cuenta 4175 pero no llevan dimensión.</text>
+  <text x="480.0" y="344.5" text-anchor="middle" class="t t-s">Un informe analítico debe decir qué hace con lo que no tiene etiqueta, o su total no cierra con la contabilidad.</text>
+</svg></div><figcaption><b>Una factura, dos formas de leer el dinero.</b> A la izquierda, una factura de cliente con sus líneas y su etiqueta de canal. En el centro, el asiento que genera: la cuenta de ventas (qué es el dinero) con la dimensión (de dónde viene). A la derecha, los dos informes que salen del mismo asiento: por cuenta contable (4135 ventas de muebles 272.115,00; 4140 ventas de servicios 30.540,00) y por dimensión (Tienda 165.314,00; Mayoristas 69.814,00; En línea 40.237,00; Instalaciones 27.290,00). Una franja avisa que la nota de crédito no lleva dimensión: por eso la suma por dimensión da 302.655,00 y la contabilidad, 301.413,00.</figcaption></figure><div class="prose"><p>Sumar las cuatro dimensiones da US$302.655,00; la contabilidad dice US$301.413,00. La diferencia, US$1.242,00, es el total de las seis notas de crédito del período, que <b>no llevan dimensión</b>: se restan en la cuenta 4175 Devoluciones en ventas, pero ninguna tienda las «sufre». Un informe analítico tiene que decir qué hace con lo que no tiene etiqueta, o su total no cierra con el de la contabilidad.</p><p>Los <b>proyectos</b> son la dimensión más usada por empresas que venden trabajo y no solo cosas. El informe <code>resultado_por_proyecto</code> junta lo facturado, las horas y los materiales:</p><div class="tbl"><table><thead><tr><th>Proyecto</th><th>Ingresos</th><th>Costo (horas + materiales)</th><th>Margen</th></tr></thead><tbody><tr><td><code>PRY/2026/0002</code> Facundo Peñaloza</td><td>1.400,00</td><td>733,85</td><td>666,15 (47,6 %)</td></tr><tr><td><code>PRY/2026/0003</code> Instalación de Verónica Lugo</td><td>1.250,00</td><td>371,12</td><td>878,88</td></tr><tr><td><code>PRY/2026/0007</code> Instalación de Pablo Aguilar, por horas</td><td>1.248,00</td><td>455,86</td><td>792,14</td></tr></tbody></table></div><p>El de Facundo tiene el margen más bajo de los tres por los desvíos del <a href="https://aaramirez.github.io/sistemas-erp/07-proyectos-y-servicios.html" target="_blank" rel="noopener">capítulo 7</a>: 113 horas contra 100 presupuestadas, y 161,50 de materiales contra 150,00.</p><p><i>En otra empresa:</i> una clínica etiqueta cada atención por consultorio y especialidad; un operador de internet, cada factura por barrio o por plan; una constructora, cada compra por obra; una distribuidora, por ruta o por vendedor.</p><p><b>Cómo lo hacen los grandes.</b> En <b>Odoo</b>, la contabilidad analítica se activa en la configuración y se organiza en <i>planes</i> analíticos (por ejemplo, uno por proyecto y otro por departamento) con <i>cuentas</i> dentro de cada plan; una factura puede repartir su importe entre varias cuentas por porcentaje, y los planes pueden ser opcionales, obligatorios o no disponibles. En <b>ERPNext</b> las <i>dimensiones contables</i> (<i>accounting dimensions</i>) son etiquetas que se agregan al asiento: el centro de costo y el proyecto ya vienen, se pueden crear otras (por ejemplo, «Departamento») y cada dimensión se vuelve un filtro de los informes compatibles; lo que se registró antes de crearla no se etiqueta solo. Dos nombres distintos para la misma idea: <b>la cuenta contable no cambia; la etiqueta recorta</b>.</p></div></section>
+<section><h2>Vistas de pivote, gráficos y tableros dentro del ERP</h2><div class="prose"><p>Un <b>pivote</b> (<i>pivot table</i>, tabla dinámica) es una tabla que el lector arma a su gusto: elige qué va en las filas, qué va en las columnas y qué se mide (importe, cantidad). El ERP no sabe de antemano qué recorte hará falta, así que ofrece las dimensiones y deja que cada persona las combine. En Odoo, la <i>vista de pivote</i> (<code>&lt;pivot&gt;</code>) existe para eso: sirve para visualizar agregaciones como una tabla dinámica, y junto a ella hay una vista de gráfico; en ERPNext, el <i>Report Builder</i> permite crear informes a la medida sin programar. Ambos trabajan con las mismas piezas que <code>erp-ejemplo</code> usa en <code>informes.pivote</code>: filas, columnas, una medida y una función (suma, conteo).</p><p>Lo importante del pivote es lo que <b>no</b> cambia. Mueve las dimensiones como quieras: por canal y mes, por cliente y producto, por categoría: el total general de las líneas de venta confirmadas de Muebles del Roble entre julio y noviembre es <b>US$290.820,00</b>. Si el total cambia al reordenar, hay un error de datos, no de presentación. Eso es lo que ves en el primer laboratorio.</p></div><div class="lab" id="10-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Pivote de ventas</h3></div><p class="hint">Arrastra (o toca) las dimensiones cliente, producto, mes, canal y categoría a las filas o a las columnas y mira el mismo total recortado de cinco maneras. Usa 113 combinaciones reales de las líneas de venta de Muebles del Roble (julio a noviembre de 2026, US$, sin impuesto) y activa la casilla para ver qué pasa cuando cuentas también el pedido bloqueado por crédito.</p><style>
+[id="10-lab-1"] .e10a-zonas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:640px){[id="10-lab-1"] .e10a-zonas{grid-template-columns:minmax(0,1fr)}}
+[id="10-lab-1"] .e10a-zona{border:1.5px dashed var(--line);border-radius:10px;background:var(--paper);padding:8px 10px;min-height:74px;display:grid;gap:6px;align-content:start}
+[id="10-lab-1"] .e10a-zona.sobre{border-color:var(--accent);background:var(--accent-soft)}
+[id="10-lab-1"] .e10a-zona h4{margin:0;font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="10-lab-1"] .e10a-fichas{display:flex;flex-wrap:wrap;gap:6px}
+[id="10-lab-1"] .e10a-ficha{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 12px;font:600 .82rem var(--f-display);cursor:grab;touch-action:none}
+[id="10-lab-1"] .e10a-ficha:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[id="10-lab-1"] .e10a-zona.f .e10a-ficha,[id="10-lab-1"] .e10a-zona.c .e10a-ficha{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+[id="10-lab-1"] .e10a-vacio{font:italic .8rem var(--f-display);color:var(--muted)}
+[id="10-lab-1"] .e10a-sw{overflow:auto;max-height:340px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+[id="10-lab-1"] .e10a-tbl{border-collapse:collapse;font:500 .78rem var(--f-display);width:100%}
+[id="10-lab-1"] .e10a-tbl th,[id="10-lab-1"] .e10a-tbl td{padding:3px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+[id="10-lab-1"] .e10a-tbl td{font-family:var(--f-mono);font-size:.74rem}
+[id="10-lab-1"] .e10a-tbl th{font:700 .68rem var(--f-display);color:var(--muted);position:sticky;top:0;background:var(--card)}
+[id="10-lab-1"] .e10a-tbl th:first-child,[id="10-lab-1"] .e10a-tbl td:first-child{text-align:left;font-family:var(--f-display);font-size:.78rem;position:sticky;left:0;background:var(--card)}
+[id="10-lab-1"] .e10a-tbl tr.tot td,[id="10-lab-1"] .e10a-tbl td.tot{font-weight:700;color:var(--accent)}
+[id="10-lab-1"] .e10a-tbl td.cero{color:var(--muted);opacity:.5}
+[id="10-lab-1"] .e10a-tbl td.bq{background:var(--warm-soft);color:var(--warm)}
+[id="10-lab-1"] .e10a-med{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font:600 .82rem var(--f-display);color:var(--muted)}
+[id="10-lab-1"] .e10a-med label{display:flex;gap:6px;align-items:center}
+</style>
+<div class="e10a-med">
+  <span>Medida:</span>
+  <label><input type="radio" name="e10a-med" value="importe" checked> Importe (US$, sin impuesto)</label>
+  <label><input type="radio" name="e10a-med" value="cantidad"> Unidades</label>
+  <label><input type="checkbox" id="e10a-bq"> Contar también el pedido bloqueado por crédito (no confirmado)</label>
+</div>
+<div class="e10a-zonas" id="e10a-zonas">
+  <div class="e10a-zona" data-z="d" role="group" aria-label="Dimensiones disponibles"><h4>Disponibles</h4><div class="e10a-fichas"></div></div>
+  <div class="e10a-zona f" data-z="f" role="group" aria-label="Dimensiones en las filas"><h4>Filas (hasta 2)</h4><div class="e10a-fichas"></div></div>
+  <div class="e10a-zona c" data-z="c" role="group" aria-label="Dimensión en las columnas"><h4>Columnas (1)</h4><div class="e10a-fichas"></div></div>
+</div>
+<div class="btns">
+  <button type="button" id="e10a-r1">Canal por mes</button>
+  <button type="button" id="e10a-r2">Categoría por mes</button>
+  <button type="button" id="e10a-r3">Cliente por producto</button>
+  <button type="button" id="e10a-r4">Solo mes</button>
+  <button type="button" id="e10a-r5">Sin recorte</button>
+</div>
+<div class="e10a-sw"><table class="e10a-tbl" id="e10a-tbl" aria-label="Tabla pivote de ventas"></table></div>
+<div class="readout texto" aria-live="polite" id="e10a-out"></div>
+<p class="hint">Arrastra una ficha a otra zona o tócala: cada toque la pasa de «Disponibles» a «Filas», luego a «Columnas» y de vuelta. Los datos son 113 combinaciones (mes, canal, categoría, producto, cliente; una es la del pedido bloqueado) de las líneas de venta de Muebles del Roble S.A., 1 de julio al 30 de noviembre de 2026, que salen de <code>informes.ventas_lineas</code>. Los productos y clientes de menor venta se agrupan en «Otros» (siete productos y seis clientes quedan por nombre). Los pedidos de Muebles del Roble Sur no entran: son de otra empresa y otra moneda.</p></div><div class="prose"><p>Un <b>gráfico</b> (<i>chart</i>) es el mismo pivote dibujado, y un <b>tablero</b> (<i>dashboard</i>) es un conjunto de gráficos y cifras clave en una sola pantalla para una persona o un área: el de ventas para Abigail, el de cartera para Amalia, el de existencias para Casimiro. Los tableros de un ERP son prácticos porque nacen del mismo dato y se actualizan solos, y son limitados porque cada uno consulta la base viva. Cuando hacen falta cruces entre sistemas, historia larga o cálculos pesados, los datos salen a un almacén (sección 5). Los tableros <b>financieros</b> (flujo de caja, estados) se tratan en <a href="https://aaramirez.github.io/finanzas/temario.html" target="_blank" rel="noopener">«Finanzas»</a>.</p></div></section>
+<section><h2>Reportes impresos: plantillas de factura, remito y orden de compra</h2><div class="prose"><p>No todo reporte es una tabla en pantalla: hay documentos que salen en papel o en <b>PDF</b> (<i>portable document format</i>) y que alguien recibe. Los tres de Muebles del Roble son la <b>factura</b> (para el cliente y para el fisco), el <b>remito</b> (<i>delivery note</i>: la constancia de lo que se entrega; en otros países se llama guía de despacho o albarán) y la <b>orden de compra</b> (para el proveedor, como la <code>OC/2026/0048</code> de Herrajes Andinos).</p><p>La idea es siempre la misma y es la que separa un ERP de una hoja de cálculo: <b>el dato y su aspecto viven separados</b>. El dato es el documento (número, cliente, líneas, impuestos); el aspecto es una <b>plantilla</b> (<i>template</i>) que dice dónde va el logotipo, cuántas columnas tiene la tabla y qué texto legal va al pie. Cambiar la plantilla no toca ningún dato, y la misma factura puede salir con la plantilla de la tienda o con la de la empresa del sur sin duplicarse.</p><div class="tbl"><table><thead><tr><th>Documento</th><th>Datos que toma</th><th>Quién lo recibe</th><th>Qué suele personalizarse</th></tr></thead><tbody><tr><td>Factura (<code>FAC/2026/0392</code>)</td><td>cliente, líneas, base, impuesto, total, vencimiento</td><td>el cliente y el fisco</td><td>logotipo, datos bancarios, texto legal</td></tr><tr><td>Remito (<code>ENT/2026/0298</code>)</td><td>cliente, dirección, productos y cantidades (sin precios)</td><td>el cliente y el transportista</td><td>firma de recibido, lotes</td></tr><tr><td>Orden de compra (<code>OC/2026/0048</code>)</td><td>proveedor, productos, cantidades, precio, fecha prometida</td><td>el proveedor</td><td>condiciones de pago, dirección de entrega</td></tr></tbody></table></div><p>Odoo escribe estas plantillas en <b>QWeb</b>, su lenguaje de plantillas, y su documentación sobre informes las describe como páginas web convertidas a PDF, con un <i>formato de papel</i> que fija el tamaño y los márgenes. ERPNext las llama <i>formatos de impresión</i> (<i>print formats</i>): cada tipo de documento trae uno estándar, y se personalizan con un formulario, con un constructor visual o con código. <code>erp-ejemplo</code> no genera PDF a propósito: el capítulo trata los datos y la plantilla es una decisión de presentación que no enseña nada nuevo del sistema. La factura <b>electrónica</b>, la que el fisco valida, es otro asunto: la historia completa está en el <a href="https://aaramirez.github.io/sistemas-erp/09-contabilidad-e-impuestos.html" target="_blank" rel="noopener">capítulo 9</a> y en <a href="https://aaramirez.github.io/finanzas/temario.html" target="_blank" rel="noopener">«Finanzas»</a>.</p></div></section>
+<section><h2>Sacar los datos: réplicas de lectura, extracciones y el almacén de datos</h2><div class="prose"><p>Mientras Amalia corre un informe grande, Abigail está confirmando un pedido en la tienda. En un ERP los dos comparten la misma base de datos, y un informe que recorre medio millón de líneas le quita velocidad a quien vende. En <code>erp-ejemplo</code> se ve con claridad: la <b>API</b> (<i>application programming interface</i>, la puerta por la que otros programas le piden datos al ERP) atiende <b>una petición por vez</b> (un cerrojo protege la base), así que un informe pesado hace esperar a todas. Los sistemas grandes tienen más recursos, pero el principio es el mismo y por eso los datos que se analizan mucho <b>salen</b> de la base viva por una de tres puertas:</p></div><figure class="fig fig-arquitectura" id="10-diagrama-3"><div class="lienzo"><svg viewBox="0 0 960 420" style="min-width:960px" role="img" aria-label="Tres puertas para sacar los datos del ERP. A la izquierda el ERP con su base de datos viva, donde se vende y se factura. De ahí salen tres caminos hacia la derecha. Arriba la réplica de lectura, una copia casi al día que solo responde consultas, para informes pesados sin molestar a la venta. En el centro la extracción por la API o por archivos, un programa que lee lo que necesita y lo entrega a una hoja o a un script. Abajo el almacén de datos, una base aparte ordenada para el análisis, que junta el ERP con la tienda en línea, el CRM y el banco y guarda la historia.">
+  <defs><marker id="g103-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g103-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g103-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker><marker id="g103-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g103-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g103-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g103-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker></defs>
+  <rect x="20" y="120" width="200" height="180" rx="10" class="c-fis"/>
+  <text x="120.0" y="174.5" text-anchor="middle" class="t t-b">ERP</text>
+  <text x="120.0" y="190.5" text-anchor="middle" class="t t-s">base de datos viva</text>
+  <text x="120.0" y="206.5" text-anchor="middle" class="t t-s">se vende, se factura</text>
+  <text x="120.0" y="222.5" text-anchor="middle" class="t t-s">y se entrega aquí</text>
+  <text x="120.0" y="238.5" text-anchor="middle" class="t t-s t-m">(una petición por vez</text>
+  <text x="120.0" y="254.5" text-anchor="middle" class="t t-s t-m">en erp-ejemplo)</text>
+  <line x1="222" y1="190" x2="330" y2="70" class="ln" style="stroke-width:2;stroke:var(--c-apl)" marker-end="url(#g103-apl)"/>
+  <line x1="222" y1="210" x2="330" y2="210" class="ln" style="stroke-width:2;stroke:var(--c-tra)" marker-end="url(#g103-tra)"/>
+  <line x1="222" y1="235" x2="330" y2="350" class="ln" style="stroke-width:2;stroke:var(--c-red)" marker-end="url(#g103-red)"/>
+  <rect x="332" y="28" width="250" height="84" rx="10" class="c-apl"/>
+  <text x="457.0" y="58.5" text-anchor="middle" class="t t-b">1. Réplica de lectura</text>
+  <text x="457.0" y="74.5" text-anchor="middle" class="t t-s">copia casi al día, solo lee</text>
+  <text x="457.0" y="90.5" text-anchor="middle" class="t t-s">informes pesados sin frenar la venta</text>
+  <rect x="332" y="168" width="250" height="84" rx="10" class="c-tra"/>
+  <text x="457.0" y="198.5" text-anchor="middle" class="t t-b">2. Extracción</text>
+  <text x="457.0" y="214.5" text-anchor="middle" class="t t-s">la API REST o un archivo</text>
+  <text x="457.0" y="230.5" text-anchor="middle" class="t t-s">una copia puntual: envejece al sacarla</text>
+  <rect x="332" y="308" width="250" height="84" rx="10" class="c-red"/>
+  <text x="457.0" y="338.5" text-anchor="middle" class="t t-b">3. Almacén de datos</text>
+  <text x="457.0" y="354.5" text-anchor="middle" class="t t-s">base aparte, ordenada para analizar</text>
+  <text x="457.0" y="370.5" text-anchor="middle" class="t t-s">junta sistemas y guarda la historia</text>
+  <line x1="584" y1="70" x2="690" y2="70" class="ln" style="stroke-width:2;stroke:var(--c-apl)" marker-end="url(#g103-apl)"/>
+  <line x1="584" y1="210" x2="690" y2="210" class="ln" style="stroke-width:2;stroke:var(--c-tra)" marker-end="url(#g103-tra)"/>
+  <line x1="584" y1="350" x2="690" y2="350" class="ln" style="stroke-width:2;stroke:var(--c-red)" marker-end="url(#g103-red)"/>
+  <rect x="692" y="28" width="250" height="84" rx="10" class="caja"/>
+  <text x="817.0" y="58.5" text-anchor="middle" class="t t-b">Informes del día</text>
+  <text x="817.0" y="74.5" text-anchor="middle" class="t t-s">cartera, existencias, ventas</text>
+  <text x="817.0" y="90.5" text-anchor="middle" class="t t-s t-m">lo de ayer, con poco retraso</text>
+  <rect x="692" y="168" width="250" height="84" rx="10" class="caja"/>
+  <text x="817.0" y="198.5" text-anchor="middle" class="t t-b">Hoja o script con pandas</text>
+  <text x="817.0" y="214.5" text-anchor="middle" class="t t-s">ventas por producto y mes</text>
+  <text x="817.0" y="230.5" text-anchor="middle" class="t t-s t-m">análisis puntual (práctica)</text>
+  <rect x="692" y="308" width="250" height="84" rx="10" class="caja"/>
+  <text x="817.0" y="338.5" text-anchor="middle" class="t t-b">Tableros y cruces</text>
+  <text x="817.0" y="354.5" text-anchor="middle" class="t t-s">ERP + tienda en línea + CRM + banco</text>
+  <text x="817.0" y="370.5" text-anchor="middle" class="t t-s t-m">años de historia</text>
+</svg></div><figcaption><b>Tres puertas para sacar los datos del ERP.</b> A la izquierda, el ERP con su base de datos viva, donde se vende y se factura. De ahí salen tres caminos hacia la derecha. Arriba, la <b>réplica de lectura</b>: una copia que se mantiene al día casi al instante y solo responde consultas; sirve para informes pesados sin molestar a la venta. En el centro, la <b>extracción</b> por la API (por ejemplo una API <b>REST</b>, <i>representational state transfer</i>, el estilo de API web de la práctica) o por archivos: un programa lee lo que necesita (por ejemplo las facturas del mes) y lo entrega a una hoja de cálculo o a un script. Abajo, el <b>almacén de datos</b>: una base aparte, ordenada para el análisis, que junta el ERP con la tienda en línea, el <b>CRM</b> (<i>customer relationship management</i>, el sistema de clientes) y el banco y guarda la historia. Cada camino indica su ventaja y su costo.</figcaption></figure><div class="prose"><ol class="steps"><li><span><b>Réplica de lectura</b> (<i>read replica</i>): una copia de la base que se mantiene sincronizada y solo acepta lecturas. Los informes pesados corren ahí. PostgreSQL, por ejemplo, llama a esa capacidad <i>hot standby</i>: un servidor en espera que ejecuta consultas de solo lectura mientras reproduce los cambios del principal; su documentación avisa que los datos de la réplica llegan con un pequeño retraso. Para un informe de ayer no importa; para «cuántos pedidos van en esta hora», sí.</span></li><li><span><b>Extracción</b> (<i>extract</i>): un programa pide los datos por la API o por un archivo y los guarda en otro lugar. Es lo que haces en la práctica de abajo. Es barata y sirve para análisis puntuales, pero cada extracción es una copia: envejece desde el momento en que se hace y, si lleva datos de personas, trae consigo sus obligaciones de privacidad (<a href="https://aaramirez.github.io/proteccion-de-datos/" target="_blank" rel="noopener">«Protección de datos»</a>).</span></li><li><span><b>Almacén de datos</b> (<i>data warehouse</i>): una base separada y organizada para preguntar, que recibe datos de varios sistemas, los limpia y guarda su historia. Es lo que hace falta cuando las preguntas cruzan sistemas («¿qué vendedor trajo la oportunidad del CRM que terminó en este pedido?») o necesitan años de historia. Se estudia a fondo en <a href="https://aaramirez.github.io/ingenieria-de-datos/05-data-warehouse.html" target="_blank" rel="noopener">«Ingeniería de datos»</a>.</span></li></ol><p>Cuándo pasar de una puerta a otra es una decisión de costo y de necesidad: con 32 empleados y 697 pedidos en cinco meses, a Muebles del Roble le alcanza con informes dentro del ERP y alguna extracción. Un operador de internet con cientos de miles de facturas al mes o una cadena con tiendas en tres ciudades llegan antes al almacén.</p></div><figure class="fig fig-flujo" id="10-diagrama-6"><div class="lienzo"><svg viewBox="0 0 900 640" style="min-width:700px" role="img" aria-label="Secuencia de la extracción de ventas por la API, entre un analista y el ERP. Uno: el programa del analista pide las facturas a la API con el usuario de Amalia. Dos: la API devuelve 902 facturas de Muebles del Roble. Tres: pide las líneas de factura. Cuatro: la API devuelve 1.478 líneas. Después, en el programa y sin volver a la API, se aplican los filtros uno a uno. Cinco: unir cada línea con su factura, sin filtros, suma 488.303,62. Seis: quitar las facturas de proveedor deja 322.277,00. Siete: dejar solo las confirmadas o pagadas no quita nada, porque la simulación no tiene borradores. Ocho: quitar los saldos iniciales deja 303.897,00. Nueve: las facturas de cliente suman 302.655,00 y las notas de crédito, 1.242,00. Diez: las ventas netas son 301.413,00, la cifra de la contabilidad.">
+  <defs><marker id="g106-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g106-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker></defs>
+  <rect x="40" y="14" width="180" height="48" rx="10" class="caja"/>
+  <text x="130" y="35" text-anchor="middle" class="t t-b">Analista</text>
+  <text x="130" y="52" text-anchor="middle" class="t t-s">programa con pandas</text>
+  <line x1="130" y1="62" x2="130" y2="610" class="vida"/>
+  <rect x="340" y="14" width="180" height="48" rx="10" class="d-sis"/>
+  <text x="430" y="35" text-anchor="middle" class="t t-b">API del ERP</text>
+  <text x="430" y="52" text-anchor="middle" class="t t-s">usuario acifuentes</text>
+  <line x1="430" y1="62" x2="430" y2="262" class="vida"/>
+
+  <text x="280" y="98" text-anchor="middle" class="t t-s">pide las facturas</text>
+  <line x1="133" y1="108" x2="427" y2="108" class="ln" style="stroke-width:2.2" marker-end="url(#g106-m)"/>
+  <circle cx="156" cy="96" r="10" class="caja"/>
+  <text x="156" y="100" text-anchor="middle" class="t t-s t-b">1</text>
+  <text x="280" y="124" text-anchor="middle" class="t t-xs t-m">GET contabilidad.factura</text>
+  <text x="280" y="158" text-anchor="middle" class="t t-s">902 facturas</text>
+  <line x1="427" y1="168" x2="133" y2="168" class="ln ln-d" style="stroke-width:2.2" marker-end="url(#g106-m)"/>
+  <circle cx="404" cy="156" r="10" class="caja"/>
+  <text x="404" y="160" text-anchor="middle" class="t t-s t-b">2</text>
+
+  <text x="280" y="198" text-anchor="middle" class="t t-s">pide las líneas</text>
+  <line x1="133" y1="208" x2="427" y2="208" class="ln" style="stroke-width:2.2" marker-end="url(#g106-m)"/>
+  <circle cx="156" cy="196" r="10" class="caja"/>
+  <text x="156" y="200" text-anchor="middle" class="t t-s t-b">3</text>
+  <text x="280" y="224" text-anchor="middle" class="t t-xs t-m">GET contabilidad.factura_linea</text>
+  <text x="280" y="248" text-anchor="middle" class="t t-s">1.478 líneas</text>
+  <line x1="427" y1="258" x2="133" y2="258" class="ln ln-d" style="stroke-width:2.2" marker-end="url(#g106-m)"/>
+  <circle cx="404" cy="246" r="10" class="caja"/>
+  <text x="404" y="250" text-anchor="middle" class="t t-s t-b">4</text>
+
+  <circle cx="130" cy="292" r="10" class="caja"/>
+  <text x="130" y="296" text-anchor="middle" class="t t-s t-b">5</text>
+  <rect x="152" y="272" width="440" height="40" rx="8" class="caja"/>
+  <text x="164" y="289" class="t t-s">une cada línea con su factura, sin filtros</text>
+  <text x="164" y="305" class="t t-s t-b">488.303,62</text>
+
+  <circle cx="130" cy="348" r="10" class="caja"/>
+  <text x="130" y="352" text-anchor="middle" class="t t-s t-b">6</text>
+  <rect x="152" y="328" width="440" height="40" rx="8" class="caja"/>
+  <text x="164" y="345" class="t t-s">sin facturas de proveedor (son compras)</text>
+  <text x="164" y="361" class="t t-s t-b">322.277,00 <tspan class="t-m" style="font-weight:400">· quita 166.026,62</tspan></text>
+
+  <circle cx="130" cy="404" r="10" class="caja"/>
+  <text x="130" y="408" text-anchor="middle" class="t t-s t-b">7</text>
+  <rect x="152" y="384" width="440" height="40" rx="8" class="caja"/>
+  <text x="164" y="401" class="t t-s">solo estados que cuentan: confirmada o pagada</text>
+  <text x="164" y="417" class="t t-s t-b">322.277,00 <tspan class="t-m" style="font-weight:400">· no quita nada: no hay borradores</tspan></text>
+
+  <circle cx="130" cy="460" r="10" class="caja"/>
+  <text x="130" y="464" text-anchor="middle" class="t t-s t-b">8</text>
+  <rect x="152" y="440" width="440" height="40" rx="8" class="caja"/>
+  <text x="164" y="457" class="t t-s">sin saldos iniciales (vienen de antes del ERP)</text>
+  <text x="164" y="473" class="t t-s t-b">303.897,00 <tspan class="t-m" style="font-weight:400">· quita 18.380,00</tspan></text>
+
+  <circle cx="130" cy="516" r="10" class="caja"/>
+  <text x="130" y="520" text-anchor="middle" class="t t-s t-b">9</text>
+  <rect x="152" y="496" width="440" height="40" rx="8" class="caja"/>
+  <text x="164" y="513" class="t t-s">facturas de cliente 302.655,00</text>
+  <text x="164" y="529" class="t t-s t-b">notas de crédito 1.242,00 <tspan class="t-m" style="font-weight:400">· se RESTAN, no se suman</tspan></text>
+
+  <circle cx="130" cy="572" r="10" class="caja"/>
+  <text x="130" y="576" text-anchor="middle" class="t t-s t-b">10</text>
+  <rect x="152" y="552" width="440" height="40" rx="8" class="c-apl"/>
+  <text x="164" y="569" class="t t-s">ventas netas = facturas - notas de crédito</text>
+  <text x="164" y="585" class="t t-s t-b">301.413,00 <tspan class="t-m" style="font-weight:400">· la cifra de la contabilidad</tspan></text>
+
+  <path d="M640 98v168" class="ln" style="stroke-width:3;stroke:var(--accent)"/>
+  <text x="652" y="170" class="t t-xs t-b k-apl">EXTRAER</text>
+  <text x="652" y="184" class="t t-xs t-m">dos peticiones a la API</text>
+  <path d="M640 274v318" class="ln" style="stroke-width:3;stroke:var(--warm)"/>
+  <text x="652" y="420" class="t t-xs t-b k-warm">FILTRAR</text>
+  <text x="652" y="434" class="t t-xs t-m">en el programa, sin volver</text>
+  <text x="652" y="448" class="t t-xs t-m">a la API, un filtro por paso</text>
+  <text x="14" y="632" class="t t-xs t-m">El total «sin filtros» no son las ventas: cada paso quita un tipo de fila.</text>
+</svg></div><figcaption><b>El camino de la extracción por API, con las cifras reales.</b> Dos participantes: el programa del analista y la API del ERP, con el usuario de Amalia. Uno y dos: pide las facturas y recibe 902. Tres y cuatro: pide las líneas y recibe 1.478. Después, ya en el programa, seis pasos: sin filtros suma 488.303,62; sin facturas de proveedor, 322.277,00; solo confirmadas o pagadas, 322.277,00 (no quita nada); sin saldos iniciales, 303.897,00; facturas de cliente 302.655,00 menos notas de crédito 1.242,00, da 301.413,00. A la derecha, las dos fases: extraer y filtrar.</figcaption></figure><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Extrae las facturas por la API REST y arma las ventas por producto y mes</h3></div><p>Vas a hacer lo que hace un analista que no tiene acceso a la base: pedir las facturas y sus líneas a la API del ERP (al estilo de la de ERPNext) y armar la tabla con <code>pandas</code>. El diagrama de arriba muestra el camino. Necesitas el proyecto con su entorno virtual y la base creada. Abre <b>dos terminales</b> en la carpeta <code>erp-ejemplo</code>, con el entorno virtual activado. En la primera deja corriendo la API (se detiene con Ctrl+C):</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>python -m api.servidor</code><button type="button" class="copiar">Copiar</button></div></div></div><p>En la segunda corre el programa, que usa el usuario <code>acifuentes</code> (Amalia, solo la empresa Muebles del Roble) y está en <code>cap10/ventas_por_producto_y_mes.py</code>:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>python -m cap10.ventas_por_producto_y_mes</code><button type="button" class="copiar">Copiar</button></div></div></div><p>La salida debe ser parecida a esta (el programa quita un grupo de filas en cada paso):</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">facturas leídas: 902; líneas leídas: 1478; líneas con su factura: 1478</span>
+<span class="ln"></span>
+<span class="ln">sin filtros (todo lo que devuelve la API)                        488,303.62</span>
+<span class="ln">sin facturas de proveedor (son compras, no ventas)               322,277.00</span>
+<span class="ln">solo estados que cuentan: confirmada o pagada                    322,277.00</span>
+<span class="ln">sin saldos iniciales (vienen de antes del ERP)                   303,897.00</span>
+<span class="ln">  de ese total, facturas de cliente                              302,655.00</span>
+<span class="ln">  de ese total, notas de crédito (se RESTAN, no se suman)          1,242.00</span>
+<span class="ln">ventas netas = facturas de cliente - notas de crédito            301,413.00</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps"><li><span>Mira cuánto quita cada filtro y escribe la cuenta: 488.303,62 − 322.277,00 son las facturas de proveedor.</span></li><li><span>Abre <code>cap10/ventas_por_producto_y_mes.py</code> y comenta el filtro de saldos iniciales (la línea 46, la de <code>es_saldo_inicial</code>): el total sube de nuevo.</span></li><li><span>Mira la tabla final de productos por mes: el «Total» de cada mes debe coincidir con las ventas de <code>python -m erp.resumen</code> (42.463, 47.680, 67.254, 78.315 y 65.701).</span></li></ol><p><b>Qué observar:</b> el total «sin filtros» es una cifra que nadie debería usar. Faltan tres filtros: los <b>tipos</b> (las facturas de proveedor son compras y las notas de crédito <b>restan</b>: sumarlas como ventas es contarlas dos veces con el signo contrario), los <b>saldos iniciales</b> (documentos de antes del ERP) y los <b>estados</b>. El filtro de estados no quita nada en esta base porque la simulación no deja borradores; en un ERP vivo sí los hay y hay que quitarlos. Las 1.478 líneas que llegan se unen todas con una de las 902 facturas, porque la API le muestra a Amalia solo su empresa. La API REST y su paginación se estudian en <a href="https://aaramirez.github.io/backend/13-rest-de-verdad.html" target="_blank" rel="noopener">«Backend y APIs»</a>.</p></div></section>
+<section><h2>Un indicador, una definición: por qué ventas y contabilidad dicen números distintos</h2><div class="prose"><p>Volvamos a octubre. Los tres números del principio eran correctos porque cada uno usa <b>otra definición</b> de «ventas»:</p></div><figure class="fig fig-comparacion" id="10-diagrama-4"><div class="lienzo"><svg viewBox="0 0 960 420" style="min-width:960px" role="img" aria-label="Cinco maneras de contar las ventas de octubre de 2026, en dólares sin impuesto. Pedidos confirmados por fecha del pedido, 68.826,00. Mercancía entregada por fecha de entrega, 73.368,00. Facturado por fecha de factura, 78.343,00. Notas de crédito del mes, 28,00. Ventas netas, facturado menos notas, 78.315,00, que es lo que dice la contabilidad. Debajo de cada barra, la regla que la define. La diferencia entre la primera y la última, 9.489,00, no es un error: es la distancia entre prometer, entregar y facturar.">
+  <defs><marker id="g104-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g104-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g104-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker><marker id="g104-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g104-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g104-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g104-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker></defs>
+  <text x="20" y="36" text-anchor="start" class="t t-b">Pedidos confirmados</text>
+  <text x="20" y="54" text-anchor="start" class="t t-s t-m">por la fecha del pedido</text>
+  <rect x="330" y="24" width="492.0" height="30" rx="6" class="c-apl"/>
+  <text x="829.9719694165401" y="44" text-anchor="start" class="t t-b">US$ 68.826,00</text>
+  <text x="20" y="102" text-anchor="start" class="t t-b">Mercancía entregada</text>
+  <text x="20" y="120" text-anchor="start" class="t t-s t-m">por la fecha de la entrega, a precio de pedido</text>
+  <rect x="330" y="90" width="524.4" height="30" rx="6" class="c-tra"/>
+  <text x="862.4384310021317" y="110" text-anchor="start" class="t t-b">US$ 73.368,00</text>
+  <text x="20" y="168" text-anchor="start" class="t t-b">Facturado</text>
+  <text x="20" y="186" text-anchor="start" class="t t-s t-m">facturas de cliente, por la fecha de la factura</text>
+  <rect x="330" y="156" width="560.0" height="30" rx="6" class="c-red"/>
+  <text x="898.0" y="176" text-anchor="start" class="t t-b">US$ 78.343,00</text>
+  <text x="20" y="234" text-anchor="start" class="t t-b">Notas de crédito</text>
+  <text x="20" y="252" text-anchor="start" class="t t-s t-m">devoluciones del mes</text>
+  <rect x="330" y="222" width="4.0" height="30" rx="6" class="c-enl"/>
+  <text x="342" y="242" text-anchor="start" class="t t-b">US$ 28,00</text>
+  <text x="20" y="300" text-anchor="start" class="t t-b">Ventas netas</text>
+  <text x="20" y="318" text-anchor="start" class="t t-s t-m">facturado menos notas: lo que dice la contabilidad</text>
+  <rect x="330" y="288" width="559.8" height="30" rx="6" class="c-fis"/>
+  <text x="897.7998544860421" y="308" text-anchor="start" class="t t-b">US$ 78.315,00</text>
+  <rect x="20" y="354" width="920" height="50" rx="10" class="caja"/>
+  <text x="480.0" y="375.5" text-anchor="middle" class="t t-s">La distancia entre la primera y la última barra, US$9.489,00, no es un error: es lo que pasa entre prometer, entregar y facturar.</text>
+  <text x="480.0" y="391.5" text-anchor="middle" class="t t-s t-m">Cada barra responde una pregunta distinta (ventas, almacén, impuestos, contabilidad) y las cuatro son legítimas.</text>
+</svg></div><figcaption><b>Cinco maneras de contar las ventas de octubre de 2026, en US$ sin impuesto.</b> Cinco barras horizontales. Pedidos confirmados por fecha del pedido: 68.826,00 (lo que ventas prometió). Mercancía entregada por fecha de entrega: 73.368,00 (lo que salió del almacén). Facturas por fecha de factura: 78.343,00 (lo que se cobró en papel). Notas de crédito del mes: 28,00 (lo que se devolvió). Ventas netas, facturas menos notas: 78.315,00 (lo que dice la contabilidad). A la derecha de cada barra, la regla: qué documento, qué estados, qué fecha. La diferencia entre la primera y la última, 9.489,00, no es un error: es la distancia entre prometer, entregar y facturar.</figcaption></figure><div class="prose"><p>Cada definición responde una pregunta distinta y legítima:</p><ul><li><b>Pedidos confirmados</b> (por la fecha del pedido): <i>«¿cuánto logró vender la tienda?»</i>. Es el indicador de ventas y de comisiones.</li><li><b>Entregado</b> (por la fecha de la entrega): <i>«¿cuánto salió del almacén?»</i>. Es el indicador del almacén y de la logística.</li><li><b>Facturado</b> (por la fecha de la factura): <i>«¿cuánto se facturó?»</i>. Es el indicador de impuestos y de cobranza.</li><li><b>Ventas netas</b> (facturado menos notas de crédito): <i>«¿cuánto ingresó para la contabilidad?»</i>. Es el número de los estados financieros.</li></ul><p>Las diferencias tienen causas concretas y nombres propios. En septiembre los pedidos (80.306) pasan por mucho a lo facturado (67.254): el pedido de Constructora Altamira por 15.000, confirmado el 21 de septiembre, se factura por hitos en <b>tres</b> facturas (4.500 el 21-09, 6.000 el 24-10 y 4.500 el 17-11), y el ERP lo cuenta como «vendido» el día que se confirmó y como «facturado» en tres meses distintos. En noviembre ocurre lo contrario: los pedidos (50.498) quedan debajo de lo facturado (66.241) porque 11.090 son facturas de proyectos (entre ellas el último hito de Altamira) y, de los 55.151 facturados por pedido, 5.108 eran pedidos de octubre. Las notas de crédito (674 en agosto, 28 en octubre, 540 en noviembre) explican las pequeñas diferencias entre el facturado y las ventas netas.</p><p><i>Esta sección tiene código; si no programas, lee la tabla y las dos reglas de abajo, y salta al laboratorio.</i> El programa de esta lección, <code>cap10/cinco_numeros.py</code>, cuenta cada cosa por <b>su</b> fecha: el pedido por la del pedido, la mercancía por la de su entrega y la factura por la de su factura.</p></div><div class="lab" id="10-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Cinco números de ventas</h3></div><p class="hint">Elige un mes (o el total de julio a noviembre) y compara cinco definiciones de «ventas»: pedidos confirmados, mercancía entregada, facturado, notas de crédito y ventas netas. Escoge una como la oficial y mira cuánto se aleja de las otras cuatro, y cuáles son las causas concretas de cada diferencia en ese mes.</p><style>
+[id="10-lab-2"] .e10b-meses{display:flex;flex-wrap:wrap;gap:6px}
+[id="10-lab-2"] .e10b-meses button[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+[id="10-lab-2"] .e10b-fila{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) minmax(0,.9fr);gap:4px 12px;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 10px}
+@media (max-width:640px){[id="10-lab-2"] .e10b-fila{grid-template-columns:minmax(0,1fr)}}
+[id="10-lab-2"] .e10b-fila.of{border-color:var(--accent);background:var(--accent-soft)}
+[id="10-lab-2"] .e10b-n b{display:block;font:700 .86rem var(--f-display);color:var(--ink)}
+[id="10-lab-2"] .e10b-n span{font:500 .74rem var(--f-display);color:var(--muted)}
+[id="10-lab-2"] .e10b-barra{height:16px;border-radius:5px;background:var(--grid,var(--line));overflow:hidden}
+[id="10-lab-2"] .e10b-barra i{display:block;height:100%;background:var(--accent)}
+[id="10-lab-2"] .e10b-fila.of .e10b-barra i{background:var(--good)}
+[id="10-lab-2"] .e10b-v{font:700 .84rem var(--f-mono);text-align:right}
+[id="10-lab-2"] .e10b-v small{display:block;font:500 .7rem var(--f-mono);color:var(--muted)}
+[id="10-lab-2"] .e10b-v small.mal{color:var(--warm)}
+[id="10-lab-2"] .e10b-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;display:grid;gap:4px}
+[id="10-lab-2"] .e10b-caja h4{margin:0;font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="10-lab-2"] .e10b-p{display:flex;justify-content:space-between;gap:10px;font:500 .8rem var(--f-display);border-bottom:1px dotted var(--line);padding:2px 0}
+[id="10-lab-2"] .e10b-p span:last-child{font-family:var(--f-mono);font-size:.78rem;text-align:right}
+[id="10-lab-2"] .e10b-p.t{font-weight:700;border-bottom:0;border-top:1px solid var(--line)}
+[id="10-lab-2"] .e10b-p .neg{color:var(--warm)}
+[id="10-lab-2"] .e10b-p .pos{color:var(--good)}
+</style>
+<div class="opciones">
+  <label>Definición oficial de «ventas»
+    <select id="e10b-of" aria-label="Definición que la empresa adopta como oficial">
+      <option value="p">Pedidos confirmados (la de ventas)</option>
+      <option value="e">Mercancía entregada (la del almacén)</option>
+      <option value="f">Facturado (la de impuestos)</option>
+      <option value="n" selected>Ventas netas (la de la contabilidad)</option>
+    </select>
+  </label>
+</div>
+<div class="e10b-meses" id="e10b-meses" role="group" aria-label="Mes"></div>
+<div id="e10b-filas" style="display:grid;gap:8px"></div>
+<div class="e10b-caja" aria-live="polite"><h4 id="e10b-ht">Del pedido a las ventas netas</h4><div id="e10b-puente"></div></div>
+<div class="readout texto" aria-live="polite" id="e10b-out"></div>
+<p class="hint">Datos de Muebles del Roble S.A. (US$, sin impuesto), calculados por <code>cap10/cinco_numeros.py</code>. Cada cifra usa su propia fecha: el pedido, la entrega y la factura. La mercancía entregada no incluye servicios (no salen del almacén). El pedido de Muebles del Roble Sur es de otra empresa y otra moneda, y no entra.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Cinco números de ventas, mes por mes</h3></div><p>Vas a calcular las cinco definiciones directamente de la base, sin API, con el mismo programa que alimenta el laboratorio. Necesitas el proyecto con su entorno virtual y la base creada. El programa está en <code>cap10/cinco_numeros.py</code>.</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>python -m cap10.cinco_numeros</code><button type="button" class="copiar">Copiar</button></div></div></div><p>La salida debe ser esta:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">           pedidos  entregado  facturado    notas      netas</span>
+<span class="ln">mes                                                         </span>
+<span class="ln">2026-07  44,413.00  41,863.00  42,463.00     0.00  42,463.00</span>
+<span class="ln">2026-08  46,777.00  47,704.00  48,354.00   674.00  47,680.00</span>
+<span class="ln">2026-09  80,306.00  62,054.00  67,254.00     0.00  67,254.00</span>
+<span class="ln">2026-10  68,826.00  73,368.00  78,343.00    28.00  78,315.00</span>
+<span class="ln">2026-11  50,498.00  62,126.00  66,241.00   540.00  65,701.00</span>
+<span class="ln">total   290,820.00 287,115.00 302,655.00 1,242.00 301,413.00</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps"><li><span>Compara la columna <code>netas</code> con las ventas por mes de <code>python -m erp.resumen</code>: coinciden.</span></li><li><span>Busca el mes en que <code>pedidos</code> supera más a <code>netas</code> y el mes en que lo supera menos.</span></li><li><span>Abre <code>cap10/cinco_numeros.py</code>, cambia <code>t.fecha_hecha</code> por <code>t.fecha</code> en la consulta <code>ENTREGADO</code> (la fecha en que se creó la entrega, no la de cuando salió la mercancía) y vuelve a correrlo: la columna <code>entregado</code> cambia de mes.</span></li></ol><p><b>Qué observar:</b> los <b>totales</b> de pedidos (290.820) y de netas (301.413) difieren en 10.593,00 sin que nadie se haya equivocado, y la diferencia tiene cuatro piezas exactas: 290.820 − 15.455 de pedidos que siguen abiertos (el de Constructora Altamira por 15.000, que se factura por hitos del proyecto, y 455 del 30 de noviembre) + 27.290 de facturas de los once proyectos (no pasan por el pedido) − 1.242 de notas de crédito = 301.413. Un indicador de ventas sin su definición (documento, estados, fecha) es una cifra, no un dato.</p></div><div class="prose"><p>La solución no es elegir «la correcta», sino <b>escribir una definición y usar una sola por indicador</b>. Una definición completa responde cuatro preguntas:</p><ol class="steps"><li><span><b>¿Qué documento?</b> (pedido, entrega, factura, asiento).</span></li><li><span><b>¿Qué estados cuentan?</b> (¿entra el borrador?, ¿el bloqueado por crédito?, ¿el cancelado?, ¿las notas de crédito restan?).</span></li><li><span><b>¿Qué fecha manda?</b> (la del documento, la de su confirmación, la de su pago).</span></li><li><span><b>¿Qué empresa y qué moneda?</b> (Muebles del Roble en dólares no se suma con Muebles del Roble Sur en pesos).</span></li></ol><p>Esa tarjeta, escrita y firmada por quien dirige el área, vale más que cualquier tablero.</p></div><div class="caso"><b>Un caso real</b><p>Un operador de internet de la región tenía tres cifras de «clientes activos» en la misma reunión mensual: la de ventas (contratos firmados), la de la red (servicios que funcionan) y la de facturación (clientes con factura del mes). Durante meses cada área defendió la suya. Cuando por fin escribieron una definición, las tres resultaron correctas para su pregunta y ninguna servía como cifra de la empresa. Acordaron un solo nombre para cada una («contratos», «servicios activos», «clientes facturados») y un cuarto, «clientes activos», definido como el cliente con al menos un servicio activo y su última factura pagada o vigente. La discusión dejó de ser sobre quién tenía la razón.</p></div><div class="ml"><b>En la práctica</b><p>Los grandes ERP resuelven esto con las mismas armas que <code>erp-ejemplo</code>, a otra escala. En <b>Odoo</b>, los informes se arman sobre modelos con estados y las vistas de pivote y gráfico agregan los mismos datos que se ven en la lista; en <b>ERPNext</b>, los informes aceptan filtros de empresa, rango de fechas y dimensiones contables, y un informe a la medida se escribe como consulta o como script del servidor. En <b>SAP S/4HANA</b>, <b>Oracle</b>, <b>Microsoft Dynamics 365</b> y <b>NetSuite</b>, los tableros y los informes estándar son parte del producto y, para analítica pesada, se conecta además un almacén de datos. La definición de cada indicador sigue siendo del negocio, no del software.</p></div><div class="prose"><p>Lo que te llevas: <b>un reporte es una consulta sobre documentos con estado; definir qué estados cuentan es la mitad del indicador.</b></p></div><div class="quiz"><h3>Pruébate</h3><details><summary>Casimiro cuenta US$73.368 y Amalia US$78.315 como ventas de octubre. ¿Alguno está equivocado?</summary><p>No. Casimiro cuenta la mercancía por la fecha de su entrega y Amalia las facturas menos notas de crédito por la fecha de la factura. Son dos definiciones válidas de dos preguntas distintas.</p></details><details><summary>¿Por qué la suma por dimensión analítica (302.655,00) no coincide con la contabilidad (301.413,00)?</summary><p>Porque las notas de crédito, que restan 1.242,00 en la cuenta de devoluciones, no llevan dimensión. El informe analítico debe decir qué hace con lo que no tiene etiqueta.</p></details><details><summary>Mueves el pivote de «canal por mes» a «categoría por mes». ¿Qué debe pasar con el total general?</summary><p>Nada: el total no cambia al reordenar dimensiones. Si cambia, el error está en los datos o en los filtros.</p></details><details><summary>¿Por qué una extracción sin filtros de las facturas no sirve como «las ventas»?</summary><p>Mezcla facturas de proveedor (compras), notas de crédito (que restan), saldos iniciales (de antes del ERP) y, en un ERP vivo, borradores y canceladas.</p></details><details><summary>Lorena, vendedora, ve por el ERP solo sus pedidos. ¿Por qué un informe con SQL directo le muestra los de toda la empresa?</summary><p>Porque el SQL directo no pasa por el ORM y no aplica las reglas por registro del usuario; la empresa sí se filtra, pero a mano, en la consulta.</p></details></div><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué diferencia hay entre un sistema <b>OLTP</b> y uno <b>OLAP</b>?<small>Pista: busca «OLTP vs OLAP».</small></li><li>¿Qué es un <b>esquema en estrella</b> (<i>star schema</i>) y qué son una tabla de hechos y una tabla de dimensiones?<small>Pista: busca «star schema fact table dimension table».</small></li><li>¿Qué es la <b>captura de cambios de datos</b> (<i>change data capture</i>, CDC) y cómo evita extraer toda la tabla cada vez?<small>Pista: busca «change data capture».</small></li><li>¿Qué es una <b>dimensión de cambio lento</b> (<i>slowly changing dimension</i>)? Piensa en un cliente que cambia de ciudad: ¿a qué ciudad pertenecen sus ventas de hace un año?<small>Pista: busca «slowly changing dimension type 2».</small></li></ol></div><div class="vids"><span>Para saber más</span><a class="vid" href="https://www.odoo.com/documentation/19.0/applications/finance/accounting/reporting/analytic_accounting.html" target="_blank" rel="noopener">Contabilidad analítica en Odoo 19: planes, cuentas y distribución (inglés) <small>referencia</small></a><a class="vid" href="https://www.odoo.com/documentation/19.0/developer/reference/user_interface/view_architectures.html" target="_blank" rel="noopener">Arquitectura de las vistas de Odoo 19, con las de pivote y gráfico (inglés) <small>referencia</small></a><a class="vid" href="https://www.odoo.com/documentation/19.0/developer/reference/backend/reports.html" target="_blank" rel="noopener">Informes QWeb de Odoo 19: plantillas y formato de papel (inglés) <small>referencia</small></a><a class="vid" href="https://docs.frappe.io/erpnext/user/manual/en/accounting-dimensions" target="_blank" rel="noopener">Dimensiones contables en ERPNext (inglés) <small>referencia</small></a><a class="vid" href="https://docs.frappe.io/erpnext/user/manual/en/print-format" target="_blank" rel="noopener">Formatos de impresión en ERPNext (inglés) <small>referencia</small></a><a class="vid" href="https://www.postgresql.org/docs/current/hot-standby.html" target="_blank" rel="noopener">PostgreSQL: servidor en espera para lecturas (<i>hot standby</i>) (inglés) <small>referencia</small></a><a class="vid" href="https://pandas.pydata.org/docs/reference/api/pandas.pivot_table.html" target="_blank" rel="noopener"><code>pandas.pivot_table</code> (inglés) <small>referencia</small></a><a class="vid" href="https://aaramirez.github.io/ingenieria-de-datos/05-data-warehouse.html" target="_blank" rel="noopener">«El almacén de datos», curso Ingeniería de datos <small>lectura</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const R=document.querySelector('[id="10-lab-1"]');
+  const q=s=>R.querySelector(s), qa=s=>Array.from(R.querySelectorAll(s));
+  const D={"prod": {"MUE-004": "Ropero 2 puertas", "MUE-003": "Mesa de Centro Roble", "MUE-002": "Mesa Comedor Roble 6 puestos", "MUE-005": "Gabinete de cocina bajo", "MUE-001": "Silla Roble", "MUE-006": "Gabinete de cocina alto", "MUE-007": "Cocina Integral Roble"}, "cli": ["Constructora Altamira", "Oficinas Prisma", "Hotel Brisas del Valle", "Colegio Nuevo Horizonte", "Edgar Núñez", "Hotel Costa Linda"], "filas": [["2026-07", "en_linea", "Accesorios de reventa", "otros", "otros", 0, 1154.0, 66.0], ["2026-07", "en_linea", "Muebles terminados", "MUE-003", "otros", 0, 1050.0, 7.0], ["2026-07", "en_linea", "Muebles terminados", "MUE-004", "otros", 0, 1920.0, 4.0], ["2026-07", "en_linea", "Muebles terminados", "MUE-005", "otros", 0, 680.0, 4.0], ["2026-07", "en_linea", "Muebles terminados", "MUE-006", "otros", 0, 945.0, 7.0], ["2026-07", "en_linea", "Servicios", "otros", "otros", 0, 650.0, 26.0], ["2026-07", "mayorista", "Accesorios de reventa", "otros", "Colegio Nuevo Horizonte", 0, 1184.0, 32.0], ["2026-07", "mayorista", "Accesorios de reventa", "otros", "Hotel Costa Linda", 0, 1088.0, 26.0], ["2026-07", "mayorista", "Accesorios de reventa", "otros", "otros", 0, 2184.0, 122.0], ["2026-07", "mayorista", "Muebles terminados", "MUE-003", "Hotel Costa Linda", 0, 1200.0, 8.0], ["2026-07", "mayorista", "Muebles terminados", "MUE-004", "Hotel Costa Linda", 0, 1440.0, 3.0], ["2026-07", "mayorista", "Muebles terminados", "MUE-004", "otros", 0, 1440.0, 3.0], ["2026-07", "tienda", "Accesorios de reventa", "otros", "Edgar Núñez", 0, 48.0, 4.0], ["2026-07", "tienda", "Accesorios de reventa", "otros", "otros", 0, 4570.0, 220.0], ["2026-07", "tienda", "Muebles terminados", "MUE-003", "Edgar Núñez", 0, 300.0, 2.0], ["2026-07", "tienda", "Muebles terminados", "MUE-003", "otros", 0, 4500.0, 30.0], ["2026-07", "tienda", "Muebles terminados", "MUE-004", "otros", 0, 10560.0, 22.0], ["2026-07", "tienda", "Muebles terminados", "MUE-005", "Edgar Núñez", 0, 340.0, 2.0], ["2026-07", "tienda", "Muebles terminados", "MUE-005", "otros", 0, 6460.0, 38.0], ["2026-07", "tienda", "Muebles terminados", "MUE-006", "otros", 0, 2700.0, 20.0], ["2026-08", "en_linea", "Accesorios de reventa", "otros", "otros", 0, 837.0, 46.0], ["2026-08", "en_linea", "Muebles terminados", "MUE-003", "otros", 0, 1800.0, 12.0], ["2026-08", "en_linea", "Muebles terminados", "MUE-004", "otros", 0, 2400.0, 5.0], ["2026-08", "en_linea", "Muebles terminados", "MUE-005", "otros", 0, 2550.0, 15.0], ["2026-08", "en_linea", "Muebles terminados", "MUE-006", "otros", 0, 810.0, 6.0], ["2026-08", "en_linea", "Servicios", "otros", "otros", 0, 625.0, 25.0], ["2026-08", "mayorista", "Accesorios de reventa", "otros", "Colegio Nuevo Horizonte", 0, 1904.0, 82.0], ["2026-08", "mayorista", "Accesorios de reventa", "otros", "Oficinas Prisma", 0, 1168.0, 46.0], ["2026-08", "mayorista", "Accesorios de reventa", "otros", "otros", 0, 3032.0, 132.0], ["2026-08", "mayorista", "Muebles terminados", "MUE-003", "otros", 0, 2100.0, 14.0], ["2026-08", "mayorista", "Muebles terminados", "MUE-004", "Colegio Nuevo Horizonte", 0, 960.0, 2.0], ["2026-08", "mayorista", "Muebles terminados", "MUE-004", "otros", 0, 3840.0, 8.0], ["2026-08", "tienda", "Accesorios de reventa", "otros", "Edgar Núñez", 0, 48.0, 4.0], ["2026-08", "tienda", "Accesorios de reventa", "otros", "otros", 0, 4228.0, 199.0], ["2026-08", "tienda", "Muebles terminados", "MUE-003", "otros", 0, 6000.0, 40.0], ["2026-08", "tienda", "Muebles terminados", "MUE-004", "otros", 0, 8640.0, 18.0], ["2026-08", "tienda", "Muebles terminados", "MUE-005", "otros", 0, 4080.0, 24.0], ["2026-08", "tienda", "Muebles terminados", "MUE-006", "otros", 0, 1755.0, 13.0], ["2026-09", "en_linea", "Accesorios de reventa", "otros", "otros", 0, 981.0, 39.0], ["2026-09", "en_linea", "Muebles terminados", "MUE-003", "otros", 0, 1050.0, 7.0], ["2026-09", "en_linea", "Muebles terminados", "MUE-004", "otros", 0, 1920.0, 4.0], ["2026-09", "en_linea", "Muebles terminados", "MUE-005", "otros", 0, 1700.0, 10.0], ["2026-09", "en_linea", "Muebles terminados", "MUE-006", "otros", 0, 1350.0, 10.0], ["2026-09", "en_linea", "Servicios", "otros", "otros", 0, 700.0, 28.0], ["2026-09", "mayorista", "Accesorios de reventa", "otros", "Hotel Costa Linda", 0, 480.0, 40.0], ["2026-09", "mayorista", "Accesorios de reventa", "otros", "Oficinas Prisma", 0, 624.0, 22.0], ["2026-09", "mayorista", "Accesorios de reventa", "otros", "otros", 0, 2376.0, 90.0], ["2026-09", "mayorista", "Muebles terminados", "MUE-002", "Hotel Brisas del Valle", 0, 10800.0, 20.0], ["2026-09", "mayorista", "Muebles terminados", "MUE-002", "otros", 0, 1080.0, 2.0], ["2026-09", "mayorista", "Muebles terminados", "MUE-003", "Hotel Costa Linda", 0, 900.0, 6.0], ["2026-09", "mayorista", "Muebles terminados", "MUE-003", "Oficinas Prisma", 0, 2400.0, 16.0], ["2026-09", "mayorista", "Muebles terminados", "MUE-003", "otros", 0, 3600.0, 24.0], ["2026-09", "mayorista", "Muebles terminados", "MUE-007", "Constructora Altamira", 0, 15000.0, 12.0], ["2026-09", "tienda", "Accesorios de reventa", "otros", "Edgar Núñez", 0, 72.0, 6.0], ["2026-09", "tienda", "Accesorios de reventa", "otros", "otros", 0, 3668.0, 177.0], ["2026-09", "tienda", "Muebles terminados", "MUE-002", "otros", 0, 2700.0, 5.0], ["2026-09", "tienda", "Muebles terminados", "MUE-003", "Edgar Núñez", 0, 300.0, 2.0], ["2026-09", "tienda", "Muebles terminados", "MUE-003", "otros", 0, 5850.0, 39.0], ["2026-09", "tienda", "Muebles terminados", "MUE-004", "Edgar Núñez", 0, 960.0, 2.0], ["2026-09", "tienda", "Muebles terminados", "MUE-004", "otros", 0, 12000.0, 25.0], ["2026-09", "tienda", "Muebles terminados", "MUE-005", "otros", 0, 5610.0, 33.0], ["2026-09", "tienda", "Muebles terminados", "MUE-006", "otros", 0, 4185.0, 31.0], ["2026-10", "en_linea", "Accesorios de reventa", "otros", "otros", 0, 1078.0, 56.0], ["2026-10", "en_linea", "Muebles terminados", "MUE-001", "otros", 0, 1020.0, 12.0], ["2026-10", "en_linea", "Muebles terminados", "MUE-002", "otros", 0, 3240.0, 6.0], ["2026-10", "en_linea", "Muebles terminados", "MUE-003", "otros", 0, 1050.0, 7.0], ["2026-10", "en_linea", "Muebles terminados", "MUE-004", "otros", 0, 2400.0, 5.0], ["2026-10", "en_linea", "Servicios", "otros", "otros", 0, 800.0, 32.0], ["2026-10", "mayorista", "Accesorios de reventa", "otros", "Colegio Nuevo Horizonte", 0, 1688.0, 96.0], ["2026-10", "mayorista", "Accesorios de reventa", "otros", "otros", 0, 1608.0, 96.0], ["2026-10", "mayorista", "Accesorios de reventa", "otros", "otros", 1, 1440.0, 40.0], ["2026-10", "mayorista", "Muebles terminados", "MUE-001", "Oficinas Prisma", 0, 2550.0, 30.0], ["2026-10", "mayorista", "Muebles terminados", "MUE-001", "otros", 0, 850.0, 10.0], ["2026-10", "mayorista", "Muebles terminados", "MUE-002", "Colegio Nuevo Horizonte", 0, 1080.0, 2.0], ["2026-10", "mayorista", "Muebles terminados", "MUE-002", "otros", 0, 1620.0, 3.0], ["2026-10", "mayorista", "Muebles terminados", "MUE-003", "otros", 0, 1800.0, 12.0], ["2026-10", "mayorista", "Muebles terminados", "MUE-004", "otros", 0, 1920.0, 4.0], ["2026-10", "tienda", "Accesorios de reventa", "otros", "Edgar Núñez", 0, 32.0, 1.0], ["2026-10", "tienda", "Accesorios de reventa", "otros", "otros", 0, 3080.0, 137.0], ["2026-10", "tienda", "Muebles terminados", "MUE-001", "Edgar Núñez", 0, 255.0, 3.0], ["2026-10", "tienda", "Muebles terminados", "MUE-001", "otros", 0, 3655.0, 43.0], ["2026-10", "tienda", "Muebles terminados", "MUE-002", "otros", 0, 12420.0, 23.0], ["2026-10", "tienda", "Muebles terminados", "MUE-003", "otros", 0, 4350.0, 29.0], ["2026-10", "tienda", "Muebles terminados", "MUE-004", "Edgar Núñez", 0, 1920.0, 4.0], ["2026-10", "tienda", "Muebles terminados", "MUE-004", "otros", 0, 12960.0, 27.0], ["2026-10", "tienda", "Muebles terminados", "MUE-005", "otros", 0, 3230.0, 19.0], ["2026-10", "tienda", "Muebles terminados", "MUE-006", "otros", 0, 2970.0, 22.0], ["2026-10", "tienda", "Muebles terminados", "MUE-007", "otros", 0, 1250.0, 1.0], ["2026-11", "en_linea", "Accesorios de reventa", "otros", "otros", 0, 452.0, 19.0], ["2026-11", "en_linea", "Muebles terminados", "MUE-001", "otros", 0, 2125.0, 25.0], ["2026-11", "en_linea", "Muebles terminados", "MUE-002", "otros", 0, 1080.0, 2.0], ["2026-11", "en_linea", "Muebles terminados", "MUE-003", "otros", 0, 450.0, 3.0], ["2026-11", "en_linea", "Muebles terminados", "MUE-004", "otros", 0, 2400.0, 5.0], ["2026-11", "en_linea", "Muebles terminados", "MUE-005", "otros", 0, 680.0, 4.0], ["2026-11", "en_linea", "Muebles terminados", "MUE-006", "otros", 0, 270.0, 2.0], ["2026-11", "en_linea", "Servicios", "otros", "otros", 0, 525.0, 21.0], ["2026-11", "mayorista", "Accesorios de reventa", "otros", "otros", 0, 1448.0, 56.0], ["2026-11", "mayorista", "Muebles terminados", "MUE-001", "Oficinas Prisma", 0, 3400.0, 40.0], ["2026-11", "mayorista", "Muebles terminados", "MUE-001", "otros", 0, 850.0, 10.0], ["2026-11", "mayorista", "Muebles terminados", "MUE-002", "otros", 0, 2160.0, 4.0], ["2026-11", "mayorista", "Muebles terminados", "MUE-003", "Oficinas Prisma", 0, 1800.0, 12.0], ["2026-11", "mayorista", "Muebles terminados", "MUE-003", "otros", 0, 1800.0, 12.0], ["2026-11", "mayorista", "Muebles terminados", "MUE-004", "Oficinas Prisma", 0, 1440.0, 3.0], ["2026-11", "tienda", "Accesorios de reventa", "otros", "Edgar Núñez", 0, 112.0, 3.0], ["2026-11", "tienda", "Accesorios de reventa", "otros", "otros", 0, 3336.0, 161.0], ["2026-11", "tienda", "Muebles terminados", "MUE-001", "Edgar Núñez", 0, 850.0, 10.0], ["2026-11", "tienda", "Muebles terminados", "MUE-001", "otros", 0, 6290.0, 74.0], ["2026-11", "tienda", "Muebles terminados", "MUE-002", "otros", 0, 5400.0, 10.0], ["2026-11", "tienda", "Muebles terminados", "MUE-003", "otros", 0, 3600.0, 24.0], ["2026-11", "tienda", "Muebles terminados", "MUE-004", "otros", 0, 6240.0, 13.0], ["2026-11", "tienda", "Muebles terminados", "MUE-005", "otros", 0, 1360.0, 8.0], ["2026-11", "tienda", "Muebles terminados", "MUE-006", "Edgar Núñez", 0, 540.0, 4.0], ["2026-11", "tienda", "Muebles terminados", "MUE-006", "otros", 0, 1890.0, 14.0]]};
+  const DIMS={mes:{n:'Mes',i:0},canal:{n:'Canal',i:1},categoria:{n:'Categoría',i:2},producto:{n:'Producto',i:3},cliente:{n:'Cliente',i:4}};
+  const CANAL={tienda:'Tienda',en_linea:'En línea',mayorista:'Mayoristas'};
+  const MES={'2026-07':'julio','2026-08':'agosto','2026-09':'septiembre','2026-10':'octubre','2026-11':'noviembre'};
+  function etiqueta(dim,v){
+    if(dim==='canal')return CANAL[v]||v;
+    if(dim==='mes')return MES[v]||v;
+    if(dim==='producto')return v==='otros'?'Otros productos':v+' '+D.prod[v];
+    if(dim==='cliente')return v==='otros'?'Otros clientes':v;
+    return v;
+  }
+  let est={d:['mes','canal','categoria','producto','cliente'].filter(x=>x!=='mes'&&x!=='canal'),f:['canal'],c:['mes']};
+  let drag=null;
+  const fmt=(n,med)=>{
+    if(!n)return '·';
+    const s=med==='cantidad'?String(Math.round(n)):n.toFixed(2);
+    const [e,d]=s.split('.');
+    const m=e.replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+    return d&&d!=='00'?m+','+d:m;
+  };
+  function mover(dim,zona){
+    ['d','f','c'].forEach(z=>{est[z]=est[z].filter(x=>x!==dim)});
+    est[zona].push(dim);
+    if(est.f.length>2)est.d.push(est.f.shift());
+    if(est.c.length>1)est.d.push(est.c.shift());
+    pintar();
+  }
+  function siguiente(dim){
+    if(est.d.includes(dim))return 'f';
+    if(est.f.includes(dim))return 'c';
+    return 'd';
+  }
+  function fichas(){
+    ['d','f','c'].forEach(z=>{
+      const cont=q('.e10a-zona[data-z="'+z+'"] .e10a-fichas');
+      cont.innerHTML='';
+      if(!est[z].length){const v=document.createElement('span');v.className='e10a-vacio';v.textContent=z==='d'?'(todas están en uso)':'(suelta una dimensión aquí)';cont.appendChild(v)}
+      est[z].forEach(dim=>{
+        const b=document.createElement('button');b.type='button';b.className='e10a-ficha';b.draggable=true;b.textContent=DIMS[dim].n;
+        b.setAttribute('aria-label',DIMS[dim].n+', en '+(z==='d'?'disponibles':z==='f'?'filas':'columnas')+'. Tócala para moverla a la zona siguiente.');
+        b.addEventListener('click',()=>mover(dim,siguiente(dim)));
+        b.addEventListener('dragstart',e=>{drag=dim;e.dataTransfer.setData('text/plain',dim);e.dataTransfer.effectAllowed='move'});
+        cont.appendChild(b);
+      });
+    });
+  }
+  function calcular(){
+    const med=R.querySelector('input[name="e10a-med"]:checked').value, bq=q('#e10a-bq').checked;
+    const mi=med==='importe'?6:7;
+    const filas=D.filas.filter(r=>bq||!r[5]);
+    const clave=(r,dims)=>dims.map(d=>r[DIMS[d].i]);
+    const celdas=new Map(), fk=new Map(), ck=new Map();
+    let total=0, extra=0;
+    filas.forEach(r=>{
+      const a=clave(r,est.f), b=clave(r,est.c);
+      const ka=a.join('\u0001'), kb=b.join('\u0001');
+      fk.set(ka,a); ck.set(kb,b);
+      const k=ka+'\u0002'+kb; const v=r[mi];
+      const c=celdas.get(k)||{v:0,bq:false}; c.v+=v; if(r[5])c.bq=true; celdas.set(k,c);
+      total+=v; if(r[5])extra+=v;
+    });
+    const orden=(m,dims)=>Array.from(m.values()).sort((x,y)=>{
+      for(let i=0;i<dims.length;i++){
+        if(x[i]!==y[i]){
+          if(dims[i]==='mes')return x[i]<y[i]?-1:1;
+          return x[i]==='otros'?1:y[i]==='otros'?-1:String(x[i]).localeCompare(String(y[i]),'es');
+        }
+      }
+      return 0;
+    });
+    const F=orden(fk,est.f), C=orden(ck,est.c);
+    const tf=new Map(), tc=new Map();
+    F.forEach(a=>{ C.forEach(b=>{ const c=celdas.get(a.join('\u0001')+'\u0002'+b.join('\u0001')); if(c){tf.set(a.join('\u0001'),(tf.get(a.join('\u0001'))||0)+c.v); tc.set(b.join('\u0001'),(tc.get(b.join('\u0001'))||0)+c.v)}})});
+    const tituloF=est.f.length?est.f.map(d=>DIMS[d].n).join(' · '):'';
+    const tituloC=est.c.length?est.c.map(d=>DIMS[d].n).join(' · '):'';
+    let h='<thead><tr><th>'+(tituloF||'Total')+(tituloC?' ↓ / '+tituloC+' →':'')+'</th>';
+    if(est.c.length)C.forEach(b=>{h+='<th>'+b.map((v,i)=>etiqueta(est.c[i],v)).join(' · ')+'</th>'});
+    h+='<th>Total</th></tr></thead><tbody>';
+    F.forEach(a=>{
+      h+='<tr><td>'+(est.f.length?a.map((v,i)=>etiqueta(est.f[i],v)).join(' · '):'Todas las líneas')+'</td>';
+      C.forEach(b=>{
+        if(!est.c.length)return;
+        const c=celdas.get(a.join('\u0001')+'\u0002'+b.join('\u0001'));
+        h+='<td class="'+(c?(c.bq?'bq':''):'cero')+'">'+fmt(c?c.v:0,med)+'</td>';
+      });
+      h+='<td class="tot">'+fmt(tf.get(a.join('\u0001'))||0,med)+'</td></tr>';
+    });
+    h+='<tr class="tot"><td>Total</td>';
+    if(est.c.length)C.forEach(b=>{h+='<td>'+fmt(tc.get(b.join('\u0001'))||0,med)+'</td>'});
+    h+='<td>'+fmt(total,med)+'</td></tr></tbody>';
+    q('#e10a-tbl').innerHTML=h;
+    const nF=F.length,nC=est.c.length?C.length:1;
+    const unidad=med==='importe'?'US$ ':'';
+    let m='Total general: <b class="big">'+unidad+fmt(total,med)+(med==='cantidad'?' unidades':'')+'</b> en una tabla de '+nF+' fila'+(nF===1?'':'s')+' por '+nC+' columna'+(nC===1?'':'s')+'. ';
+    if(!bq)m+='Reordena las dimensiones como quieras: el total no cambia, y eso es lo que se comprueba antes de confiar en un pivote.';
+    else m+='<span class="warn">Con el pedido bloqueado el total sube '+(med==='importe'?'US$ '+fmt(extra,med):fmt(extra,med)+' unidades')+'</span>: el pedido de Decoraciones Lumen (cotización PV/2026/0437) todavía no está confirmado, y ya aparece en «ventas». Definir qué estados cuentan es la mitad del indicador.';
+    q('#e10a-out').innerHTML='<span>'+m+'</span>';
+  }
+  function pintar(){fichas();calcular()}
+  qa('.e10a-zona').forEach(z=>{
+    z.addEventListener('dragover',e=>{e.preventDefault();z.classList.add('sobre')});
+    z.addEventListener('dragleave',()=>z.classList.remove('sobre'));
+    z.addEventListener('drop',e=>{e.preventDefault();z.classList.remove('sobre');const dim=e.dataTransfer.getData('text/plain')||drag;if(dim&&DIMS[dim])mover(dim,z.dataset.z)});
+  });
+  qa('input').forEach(i=>i.addEventListener('change',calcular));
+  function preset(f,c){est={d:Object.keys(DIMS).filter(x=>!f.includes(x)&&!c.includes(x)),f:f.slice(),c:c.slice()};pintar()}
+  q('#e10a-r1').addEventListener('click',()=>preset(['canal'],['mes']));
+  q('#e10a-r2').addEventListener('click',()=>preset(['categoria'],['mes']));
+  q('#e10a-r3').addEventListener('click',()=>preset(['cliente'],['producto']));
+  q('#e10a-r4').addEventListener('click',()=>preset(['mes'],[]));
+  q('#e10a-r5').addEventListener('click',()=>preset([],[]));
+  preset(['canal'],['mes']);
+})();
+</script>
+<script>
+(function(){
+  const R=document.querySelector('[id="10-lab-2"]');
+  const q=s=>R.querySelector(s);
+  const MESES=['2026-07','2026-08','2026-09','2026-10','2026-11','total'];
+  const NOM={'2026-07':'Julio','2026-08':'Agosto','2026-09':'Septiembre','2026-10':'Octubre','2026-11':'Noviembre','total':'Julio a noviembre'};
+  // pedidos, entregado, facturado, notas, netas
+  const V={'2026-07':[44413,41863,42463,0,42463],'2026-08':[46777,47704,48354,674,47680],'2026-09':[80306,62054,67254,0,67254],'2026-10':[68826,73368,78343,28,78315],'2026-11':[50498,62126,66241,540,65701],'total':[290820,287115,302655,1242,301413]};
+  // puente: pedidos, a otro mes (-), de meses anteriores (+), abiertos al corte (-), facturas de proyectos (+), notas (-)
+  const P={'2026-07':[44413,-1950,0,0,0,0],'2026-08':[46777,-373,1950,0,0,-674],'2026-09':[80306,-2925,373,-15000,4500,0],'2026-10':[68826,-5108,2925,0,11700,-28],'2026-11':[50498,0,5108,-455,11090,-540],'total':[290820,0,0,-15455,27290,-1242]};
+  const DEF=[
+    {k:'p',n:'Pedidos confirmados',r:'documento: pedido · estados: confirmado o cerrado · fecha: la del pedido'},
+    {k:'e',n:'Mercancía entregada',r:'documento: entrega hecha · fecha: la de la entrega · a precio de pedido, sin servicios'},
+    {k:'f',n:'Facturado',r:'documento: factura de cliente confirmada o pagada · fecha: la de la factura'},
+    {k:'x',n:'Notas de crédito',r:'documento: nota de crédito de cliente · resta de lo facturado'},
+    {k:'n',n:'Ventas netas',r:'facturado − notas · lo que la contabilidad llama ventas (4135 y 4140 menos 4175)'}];
+  const IDX={p:0,e:1,f:2,x:3,n:4};
+  let mes='2026-10';
+  const f=n=>{const s=Math.round(Math.abs(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (n<0?'−':'')+s+',00'};
+  const NOTAS={
+    '2026-07':'En julio no hay notas ni proyectos. Los pedidos superan a lo facturado en 1.950,00 porque 8 pedidos de julio se facturaron en agosto.',
+    '2026-08':'En agosto se facturan los 1.950,00 de julio y quedan 373,00 para septiembre. Cuatro notas de crédito restan 674,00: de ahí 47.680,00.',
+    '2026-09':'En septiembre el pedido de Constructora Altamira (15.000,00) cuenta como «vendido» el 21, pero se factura por hitos del proyecto: solo 4.500,00 caen en septiembre (los otros 6.000,00 y 4.500,00 en octubre y noviembre). Por eso es el mes con más distancia entre pedidos y facturas.',
+    '2026-10':'En octubre, 5.108,00 de pedidos del mes se facturan recién en noviembre y entran 2.925,00 de pedidos de septiembre; los hitos de proyectos suman 11.700,00. Los tres números de Abigail, Casimiro y Amalia (68.826, 73.368 y 78.315) salen de aquí.',
+    '2026-11':'En noviembre quedan 455,00 de pedidos del día 30 sin facturar ni entregar; se facturan 5.108,00 de octubre y 11.090,00 de proyectos (el último hito de Altamira, 4.500,00, entre ellos).',
+    'total':'En los cinco meses, las diferencias entre meses se cancelan y quedan cuatro piezas: 15.455,00 de pedidos aún abiertos, 27.290,00 de facturas de proyectos (no pasan por el pedido) y 1.242,00 de notas de crédito.'};
+  function pintar(){
+    const of=q('#e10b-of').value;
+    const v=V[mes],p=P[mes];
+    q('#e10b-meses').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mes?'true':'false'));
+    const max=Math.max(...v);
+    const ref=of==='x'?v[3]:v[IDX[of]];
+    q('#e10b-filas').innerHTML=DEF.map(d=>{
+      const x=v[IDX[d.k]];
+      const dif=x-ref;
+      const esOf=d.k===of;
+      return '<div class="e10b-fila'+(esOf?' of':'')+'"><div class="e10b-n"><b>'+d.n+(esOf?' (oficial)':'')+'</b><span>'+d.r+'</span></div><div class="e10b-barra"><i style="width:'+Math.max(0.6,x/max*100)+'%"></i></div><div class="e10b-v">'+f(x)+'<small class="'+(!esOf&&dif&&d.k!=='x'?'mal':'')+'">'+(esOf?'referencia':d.k==='x'?'se resta de lo facturado':(dif>0?'+':dif<0?'−':'±')+f(Math.abs(dif)).replace(',00','')+' contra la oficial')+'</small></div></div>';
+    }).join('');
+    const filas=[['Pedidos del mes',p[0],0],['− pedidos que se facturaron en otro mes',p[1],1],['+ pedidos de meses anteriores facturados este mes',p[2],1],['− pedidos que siguen abiertos al corte (no facturados por pedido)',p[3],1],['+ facturas de proyectos (no pasan por el pedido)',p[4],1]];
+    const fact=p[0]+p[1]+p[2]+p[3]+p[4];
+    q('#e10b-puente').innerHTML=filas.map(r=>'<div class="e10b-p"><span>'+r[0]+'</span><span class="'+(r[1]<0?'neg':(r[1]>0&&r[2]?'pos':''))+'">'+f(r[1])+'</span></div>').join('')
+      +'<div class="e10b-p t"><span>= Facturado</span><span>'+f(fact)+'</span></div>'
+      +'<div class="e10b-p"><span>− notas de crédito</span><span class="neg">'+f(p[5])+'</span></div>'
+      +'<div class="e10b-p t"><span>= Ventas netas</span><span>'+f(fact+p[5])+'</span></div>';
+    q('#e10b-ht').textContent='Del pedido a las ventas netas: '+NOM[mes].toLowerCase();
+    const d=DEF.find(x=>x.k===of);
+    const mayor=Math.max(...v.filter((_,i)=>i!==3)),menor=Math.min(...v.filter((_,i)=>i!==3));
+    q('#e10b-out').innerHTML='<span><b>'+NOM[mes]+'.</b> '+NOTAS[mes]+' Con «'+d.n.toLowerCase()+'» como oficial ('+f(ref)+'), las otras definiciones se alejan hasta '+f(Math.max(Math.abs(mayor-ref),Math.abs(menor-ref))).replace(',00','')+'. Ninguna está mal: responden preguntas distintas. Lo que sí está mal es usar dos en la misma reunión sin decir cuál.</span>';
+  }
+  q('#e10b-meses').innerHTML=MESES.map(m=>'<button type="button" data-m="'+m+'" aria-pressed="false">'+(m==='total'?'Total':NOM[m])+'</button>').join('');
+  q('#e10b-meses').addEventListener('click',e=>{const b=e.target.closest('button');if(b){mes=b.dataset.m;pintar()}});
+  q('#e10b-of').addEventListener('change',pintar);
+  pintar();
+})();
+</script>
+</body>
+</html>

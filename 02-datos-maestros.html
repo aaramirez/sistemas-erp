@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Los datos maestros · ERP: el sistema que lleva la empresa · ERP: el sistema que lleva la empresa</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Qué es un ERP y cómo funciona por dentro: los datos maestros, los procesos de la venta al cobro, de la compra al pago, el inventario, la manufactura y la nómina, la contabilidad que nace sola de cada operación, la arquitectura de módulos, ORM y permisos, las integraciones, cómo se construye un módulo y cómo se elige, se implanta y se migra un ERP sin que fracase.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="datos-maestros">
+<header class="topbar"><a class="brand" href="index.html"><b>ERP</b>: el sistema que lleva la empresa</a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 02 DE 16</span><h1>Los datos maestros: productos, clientes, proveedores y plan de cuentas</h1><p class="lede">El día que Muebles del Roble cargó su catálogo y su lista de clientes en el sistema nuevo, descubrió que la lista traía a un mismo cliente escrito de tres maneras y que cinco productos tenían errores que nadie había visto en la hoja. Este capítulo explica qué son los datos maestros, qué tiene cada uno, por qué un maestro sucio contamina cada documento que lo usa y cómo se mantienen limpios.</p></header>
+<section><div class="prose"><p>Antes de que Muebles del Roble pudiera vender nada en su <b>ERP</b> (<i>Enterprise Resource Planning</i>, el sistema único de la empresa del capítulo 1), Hernán Villalobos, el administrador, tuvo que cargar dos listas: el catálogo de productos y los clientes de las hojas viejas. La primera lista no cargó entera: cinco filas del catálogo nuevo traían errores que el ERP rechazó una por una. La segunda cargó, pero al revisarla Hernán encontró a un mismo cliente escrito de tres maneras, con tres números de cliente. Esas dos listas son <b>datos maestros</b> (<i>master data</i>), y este capítulo trata de ellos: qué son, qué lleva cada uno, quién es su dueño y qué pasa cuando salen mal.</p></div></section>
+<section><h2>Maestros y transacciones: el directorio y el diario</h2><div class="prose"><p>Imagina una oficina con dos libros. Uno es el <b>directorio</b>: nombres, teléfonos y direcciones de las personas con quienes se trabaja. Casi no cambia: se corrige cuando alguien se muda. El otro es el <b>diario</b>: lo que pasó hoy, quién llamó, qué se pidió, qué se pagó. Cada día se llena una página nueva, y cada página <b>usa</b> el directorio, pero nunca lo reescribe.</p></div><div class="analogia"><b>Imagínalo así</b><p>El directorio y el diario. Cuando anotas «hoy hablé con Benjamín por 10 sillas», copias su nombre del directorio; si el directorio lo tiene mal escrito, tu diario lo tendrá mal escrito en cada página. Un ERP separa igual: los <b>maestros</b> son el directorio y las <b>transacciones</b> son el diario.</p></div><div class="prose"><p>Un <b>dato maestro</b> es un registro que describe algo duradero del negocio (un producto, una persona o empresa, una cuenta contable, un empleado) y que muchos procesos consultan. Una <b>transacción</b> (<i>transaction</i>) es un hecho con fecha: un pedido, una entrega, una factura, un cobro. En Muebles del Roble hay hoy 69 productos, 186 terceros (171 clientes y 15 proveedores), 64 cuentas contables repartidas entre las dos empresas, 32 empleados y un puñado de reglas de impuestos y monedas. Frente a eso, en julio a noviembre de 2026 se crearon 697 pedidos de venta, 727 facturas de cliente y 2.014 movimientos de inventario. Los maestros son cientos; las transacciones, miles.</p></div><figure class="fig fig-esquema" id="02-diagrama-1"><div class="lienzo"><svg viewBox="0 0 940 380" style="min-width:800px" role="img" aria-label="El directorio y el diario. A la izquierda, los datos maestros de Muebles del Roble, que casi no cambian y consultan todos los procesos: 69 productos, 186 terceros (171 clientes y 15 proveedores), 64 cuentas contables en las dos empresas, 32 empleados y las reglas de impuestos y monedas. A la derecha, las transacciones, que se crean cada día: el pedido PV/2026/0477 con su línea de diez sillas, la entrega, la factura y el asiento. Flechas punteadas muestran que cada dato de la transacción se toma de un maestro: el cliente de Benjamín Escalante, el producto Silla Roble, el impuesto IVA del 15 % y las cuentas.">
+  <defs><marker id="g021-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g021-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g021-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g021-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g021-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker><marker id="g021-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g021-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker><marker id="g021-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker><marker id="g021-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+  <text x="30" y="26" class="t t-xs t-b t-m">MAESTROS: EL DIRECTORIO (cambian poco)</text>
+  <text x="520" y="26" class="t t-xs t-b t-m">TRANSACCIONES: EL DIARIO (cambian cada día)</text>
+  <rect x="30" y="44" width="250" height="52" rx="10" class="c-fis"/>
+  <text x="155" y="66.5" text-anchor="middle" class="t t-b">Productos</text>
+  <text x="155" y="82.5" text-anchor="middle" class="t t-s t-m">69, con su categoría y su unidad</text>
+  <rect x="30" y="108" width="250" height="52" rx="10" class="c-fis"/>
+  <text x="155" y="130.5" text-anchor="middle" class="t t-b">Terceros</text>
+  <text x="155" y="146.5" text-anchor="middle" class="t t-s t-m">171 clientes y 15 proveedores</text>
+  <rect x="30" y="172" width="250" height="52" rx="10" class="c-fis"/>
+  <text x="155" y="194.5" text-anchor="middle" class="t t-b">Plan de cuentas</text>
+  <text x="155" y="210.5" text-anchor="middle" class="t t-s t-m">64 cuentas en las dos empresas</text>
+  <rect x="30" y="236" width="250" height="52" rx="10" class="c-fis"/>
+  <text x="155" y="258.5" text-anchor="middle" class="t t-b">Impuestos y monedas</text>
+  <text x="155" y="274.5" text-anchor="middle" class="t t-s t-m">IVA 15 %, retención 2 %, USD y COP</text>
+  <rect x="30" y="300" width="250" height="52" rx="10" class="c-fis"/>
+  <text x="155" y="322.5" text-anchor="middle" class="t t-b">Empleados</text>
+  <text x="155" y="338.5" text-anchor="middle" class="t t-s t-m">32, con su cargo y su salario</text>
+  <rect x="520" y="44" width="390" height="140" rx="10" class="c-apl"/>
+  <text x="715" y="78.5" text-anchor="middle" class="t t-b">Pedido de venta PV/2026/0477</text>
+  <text x="715" y="98.5" text-anchor="middle" class="t t-s">cliente: Benjamín Escalante</text>
+  <text x="715" y="118.5" text-anchor="middle" class="t t-s">línea: 10 × Silla Roble a US$85,00</text>
+  <text x="715" y="138.5" text-anchor="middle" class="t t-s">impuesto: IVA 15 % ventas</text>
+  <text x="715" y="158.5" text-anchor="middle" class="t t-s">estado: confirmado</text>
+  <rect x="520" y="210" width="120" height="48" rx="10" class="caja"/>
+  <text x="580" y="230.5" text-anchor="middle" class="t t-b">Entrega</text>
+  <text x="580" y="246.5" text-anchor="middle" class="t t-s t-mono">ENT/2026/0476</text>
+  <rect x="660" y="210" width="120" height="48" rx="10" class="caja"/>
+  <text x="720" y="230.5" text-anchor="middle" class="t t-b">Factura</text>
+  <text x="720" y="246.5" text-anchor="middle" class="t t-s t-mono">FAC/2026/0478</text>
+  <rect x="800" y="210" width="110" height="48" rx="10" class="caja"/>
+  <text x="855" y="230.5" text-anchor="middle" class="t t-b">Asiento</text>
+  <text x="855" y="246.5" text-anchor="middle" class="t t-s t-mono">ASI/2026/1813</text>
+  <line x1="640" y1="234" x2="658" y2="234" class="ln" marker-end="url(#g021-muted)"/>
+  <line x1="780" y1="234" x2="798" y2="234" class="ln" marker-end="url(#g021-muted)"/>
+  <line x1="715" y1="186" x2="715" y2="208" class="ln" marker-end="url(#g021-muted)"/>
+  <line x1="282" y1="140" x2="518" y2="96" class="ln ln-d" style="stroke-width:1.5;" marker-end="url(#g021-muted)"/>
+  <line x1="282" y1="70" x2="518" y2="120" class="ln ln-d" style="stroke-width:1.5;" marker-end="url(#g021-muted)"/>
+  <line x1="282" y1="204" x2="518" y2="144" class="ln ln-d" style="stroke-width:1.5;" marker-end="url(#g021-muted)"/>
+  <line x1="282" y1="268" x2="518" y2="238" class="ln ln-d" style="stroke-width:1.5;" marker-end="url(#g021-muted)"/>
+  <text x="520" y="292" class="t t-s t-b">Un error en un maestro se copia en cada transacción que lo usa.</text>
+  <text x="520" y="312" class="t t-s t-m">Una transacción confirmada no se edita; un maestro sí se corrige, y por eso</text>
+  <text x="520" y="328" class="t t-s t-m">hay que decidir quién tiene permiso de cambiarlo.</text>
+</svg></div><figcaption><b>El directorio y el diario.</b> A la izquierda, los maestros de Muebles del Roble (productos, terceros, plan de cuentas, impuestos y monedas, empleados) con cuántos hay. A la derecha, el pedido <code>PV/2026/0477</code> (<b>PV</b> es el prefijo del pedido de venta), que toma de los maestros su cliente (Benjamín Escalante), su producto (Silla Roble), su impuesto (<b>IVA</b>, impuesto al valor agregado, del 15 %) y, más abajo, las cuentas del asiento. Debajo del pedido salen la entrega, la factura y el asiento. Flechas punteadas unen cada maestro con el dato de la transacción que lo copia.</figcaption></figure><div class="prose"><p>Lo que distingue a un maestro no es su tamaño sino su <b>papel</b>: cada documento nuevo lo cita en vez de repetirlo. Por eso importa tanto que esté bien. Un error en un maestro se copia en cada transacción que lo usa, y una transacción confirmada ya no se edita, así que el error queda grabado en el diario. Y como los maestros sí se corrigen, hay que decidir <b>quién</b> tiene permiso para cambiarlos, tema de la sexta sección.</p><p><i>En otra empresa pasa lo mismo:</i> en una clínica los maestros son los pacientes, los médicos, los procedimientos y los medicamentos; en una distribuidora, los clientes, los productos y las rutas; en un operador de internet, los planes y los clientes. Las transacciones son las citas, los pedidos o las instalaciones.</p></div></section>
+<section><h2>El producto: variantes, unidades, categorías, precios y cuentas</h2><div class="prose"><p>El <b>producto</b> (<i>product</i>, también <i>item</i> o <i>artículo</i>) es el maestro más usado: lo citan el pedido, la compra, el inventario, la manufactura y la factura. En <code>erp-ejemplo</code> cada producto tiene un código, un nombre, un <b>tipo</b> y unos pocos datos más. Hay tres tipos: <b>almacenable</b> (se guarda y se cuenta en el almacén: 59 en la base), <b>consumible</b> (se gasta sin llevar la cuenta de existencias: 6) y <b>servicio</b> (no se guarda ni se entrega: 4, como la instalación de una cocina).</p><p><i>Esta sección tiene código; si no programas, lee la tabla y salta al laboratorio.</i> Así se declara el producto en <code>modulos/producto/modelos.py</code> (resumido):</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">class Producto(Modelo):</span>
+<span class="ln">    _nombre = "producto.producto"</span>
+<span class="ln">    codigo = Caracter(requerido=True)                      # MUE-001</span>
+<span class="ln">    nombre = Caracter(requerido=True)</span>
+<span class="ln">    tipo = Seleccion([("almacenable", ...), ("consumible", ...), ("servicio", ...)])</span>
+<span class="ln">    categoria_id = Muchos2Uno("producto.categoria", requerido=True)</span>
+<span class="ln">    unidad_id = Muchos2Uno("producto.unidad", etiqueta="Unidad de venta", requerido=True)</span>
+<span class="ln">    unidad_compra_id = Muchos2Uno("producto.unidad", etiqueta="Unidad de compra")</span>
+<span class="ln">    precio_venta = Monetario(etiqueta="Precio de venta (sin impuesto)")</span>
+<span class="ln">    plantilla_id = Muchos2Uno("producto.producto", etiqueta="Producto del que es variante")</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Cinco ideas cuelgan de esa ficha.</p><p><b>La categoría decide las cuentas.</b> El producto no sabe qué asiento dejar: lo sabe su <b>categoría</b> (<i>category</i>). Cada una trae sus cuentas por defecto y su método de costeo, y todos los productos de la categoría los heredan. De los métodos, <b>promedio</b> es el costo medio de lo que hay; <b>PEPS</b> (primeras en entrar, primeras en salir) gasta primero lo más viejo; <b>estándar</b> es un costo fijado de antemano.</p><div class="tbl"><table><thead><tr><th>Categoría</th><th>Inventario</th><th>Ingresos</th><th>Costo</th><th>Costeo</th></tr></thead><tbody><tr><td>Maderas y tableros</td><td>1405</td><td>(la de omisión, 4135)</td><td>5105</td><td>promedio</td></tr><tr><td>Herrajes</td><td>1405</td><td>(la de omisión, 4135)</td><td>5105</td><td>PEPS</td></tr><tr><td>Muebles terminados</td><td>1410</td><td>4135</td><td>5105</td><td>estándar</td></tr><tr><td>Accesorios de reventa</td><td>1420</td><td>4135</td><td>5105</td><td>promedio</td></tr><tr><td>Servicios</td><td>(la de omisión, 1405)</td><td>4140</td><td>(la de omisión, 5105)</td><td>promedio</td></tr></tbody></table></div><p>La palabra <i>costeo</i> (cuánto cuesta lo que hay en el estante) se explica en el <a href="https://aaramirez.github.io/sistemas-erp/05-inventario-y-almacenes.html" target="_blank" rel="noopener">capítulo 5</a>; aquí basta con ver que <b>una categoría equivocada manda el asiento a la cuenta equivocada</b>. Las cuentas se nombran con su código y su nombre, por ejemplo <code>1410 Inventario de productos terminados</code>; qué es cada una se estudia en <a href="https://aaramirez.github.io/finanzas/temario.html" target="_blank" rel="noopener">Finanzas</a>.</p><p><b>La unidad de medida tiene una familia y un factor.</b> Una <b>unidad de medida</b> (<i>unit of measure</i>, UdM) dice en qué se cuenta el producto. En el proyecto hay seis: <code>unidad</code> y <code>docena</code> (familia «conteo», factores 1 y 12), <code>metro</code> (longitud), <code>m²</code> (superficie), <code>litro</code> (volumen) y <code>tablón</code> (madera). Solo se puede convertir dentro de una misma familia: de docena a unidad, sí; de metro a docena, no, y el sistema lo dice con las palabras <code>no se puede convertir de metro (longitud) a docena (conteo)</code>. Un producto puede <b>comprarse</b> en una unidad y <b>venderse</b> o guardarse en otra (se compra la lija por docena y se vende por unidad); el factor hace la conversión.</p><p><b>Las variantes son el mismo producto con otro atributo.</b> La <code>MUE-001 Silla Roble</code> cuesta US$85,00; su variante <code>MUE-008 Silla Roble Nogal</code> tiene otro acabado y cuesta US$92,00. Son códigos distintos (se venden, se compran y se cuentan por separado) pero la variante apunta a la silla de la que parte (<code>plantilla_id</code>). Así los reportes pueden juntar las dos o separarlas. Odoo organiza esto con un producto «plantilla» y sus variantes; ERPNext con un artículo «plantilla» (<i>template</i>) y sus variantes de artículo.</p><p><b>El precio de venta va sin impuesto.</b> El IVA se suma encima, y no vive en el producto: sale del cliente y de su posición fiscal, como se verá en la cuarta sección. Los precios del catálogo de Muebles del Roble van todos sin impuesto.</p><p><b>Un producto mal configurado se equivoca en cada documento.</b> En el laboratorio, el mismo producto, la lija grano 120, cambia de unidad de compra, de unidad de venta y de categoría.</p></div><div class="lab" id="02-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Un producto mal configurado</h3></div><p class="hint">Cambia la unidad de compra, la unidad de venta y la categoría de la lija grano 120 y mira, en tres cuadros, el efecto en una compra de 10 docenas, en una venta de 2 y en el asiento que nace. Las cuentas y las unidades son las del proyecto; las cantidades y el precio de venta son inventados y la consigna lo dice.</p><style>
+[id="02-lab-2"] .e2b-ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px 14px}
+[id="02-lab-2"] .e2b-ctl label{display:grid;gap:3px;font:600 .8rem var(--f-display)}
+[id="02-lab-2"] .e2b-ctl select{font:500 .86rem var(--f-display);padding:4px 6px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+[id="02-lab-2"] .e2b-par{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+@media (max-width:760px){[id="02-lab-2"] .e2b-par{grid-template-columns:minmax(0,1fr)}}
+[id="02-lab-2"] .e2b-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;display:grid;gap:5px;align-content:start;min-width:0}
+[id="02-lab-2"] .e2b-caja h4{margin:0;font:700 .72rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="02-lab-2"] .e2b-f{display:flex;justify-content:space-between;gap:8px;font:500 .8rem var(--f-display);border-bottom:1px dotted var(--line);padding:1px 0}
+[id="02-lab-2"] .e2b-f span:first-child{color:var(--muted)}
+[id="02-lab-2"] .e2b-f span:last-child{font-family:var(--f-mono);font-size:.78rem;text-align:right}
+[id="02-lab-2"] .e2b-f.mal span:last-child{color:var(--warm);font-weight:700}
+[id="02-lab-2"] .e2b-f.bien span:last-child{color:var(--good);font-weight:700}
+[id="02-lab-2"] .e2b-err{border:1px solid var(--warm);background:var(--warm-soft);color:var(--ink);border-radius:8px;padding:6px 8px;font:500 .8rem var(--f-display)}
+[id="02-lab-2"] .e2b-tbl{width:100%;border-collapse:collapse;font:500 .76rem var(--f-mono)}
+[id="02-lab-2"] .e2b-tbl th{font:700 .66rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:right;border-bottom:1px solid var(--line);padding:2px 4px}
+[id="02-lab-2"] .e2b-tbl th:first-child,[id="02-lab-2"] .e2b-tbl td:first-child{text-align:left}
+[id="02-lab-2"] .e2b-tbl td{text-align:right;padding:2px 4px;border-bottom:1px solid var(--line)}
+[id="02-lab-2"] .e2b-tbl tr.cab td{font:700 .66rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:0;padding-top:6px;text-align:left}
+</style>
+<div class="e2b-ctl">
+  <label>Unidad de compra del producto
+    <select id="e2b-uc"><option value="docena">docena (la correcta)</option><option value="unidad">unidad</option><option value="metro">metro</option></select></label>
+  <label>Unidad de venta del producto
+    <select id="e2b-uv"><option value="docena">docena (la correcta)</option><option value="unidad">unidad</option><option value="metro">metro</option></select></label>
+  <label>Categoría (decide las cuentas)
+    <select id="e2b-cat">
+      <option value="aq">Acabados y químicos (la correcta)</option>
+      <option value="mt">Muebles terminados</option>
+      <option value="ar">Accesorios de reventa</option>
+      <option value="sv">Servicios</option>
+    </select></label>
+</div>
+<div class="e2b-par" aria-live="polite">
+  <div class="e2b-caja" id="e2b-compra"></div>
+  <div class="e2b-caja" id="e2b-venta"></div>
+  <div class="e2b-caja" id="e2b-asiento"></div>
+</div>
+<div class="readout texto" aria-live="polite" id="e2b-out"></div>
+<p class="hint">Producto de partida: <b>Lija grano 120</b> (<code>ACA-003</code>), que en <code>erp-ejemplo</code> se guarda, se compra y se vende por <b>docena</b>, de la categoría <b>Acabados y químicos</b>, con costo de US$4,80 por docena. Las unidades (<code>unidad</code> y <code>docena</code> son de la familia «conteo», con factor 1 y 12; <code>metro</code> es de longitud) y las cuentas de cada categoría (1405, 1410, 1420, 4135, 4140, 5105) son las del proyecto, y el texto del error es el que da <code>Unidad.convertir</code>. <b>Inventados para el laboratorio:</b> las cantidades (10 docenas compradas, 2 vendidas), el precio de venta de US$6,00 la docena y la regla simple de que el sistema multiplica lo que se teclea por el precio sin mirar si la unidad es la del proveedor o del cliente. Si una categoría no define una cuenta, el proyecto usa 1405, 5105 y 4135 por omisión.</p></div><div class="prose"><p>Si no ves la contabilidad, ve esto: el producto casi no tiene reglas propias, <b>hereda</b> de su categoría y de sus unidades. Por eso cargar un producto es, en el fondo, escoger bien tres cosas: categoría, unidad de venta y unidad de compra.</p></div></section>
+<section><h2>El tercero: un solo registro para cliente y proveedor</h2><div class="prose"><p>Un <b>tercero</b> (<i>partner</i>, en Odoo, o <i>business partner</i>, en SAP S/4HANA, el producto de la empresa alemana SAP) es cualquier persona o empresa con la que la empresa tiene trato: un cliente, un proveedor, o las dos cosas. En <code>erp-ejemplo</code> hay <b>un solo modelo</b> (<code>base.tercero</code>) con dos casillas, <code>es_cliente</code> y <code>es_proveedor</code>. Si una empresa le compra y le vende a Muebles del Roble, es un solo registro con las dos casillas marcadas, no dos fichas que se desactualizan por separado. Así su deuda y su crédito se ven juntos, y la identificación fiscal se corrige en un solo sitio.</p></div><figure class="fig fig-esquema" id="02-diagrama-3"><div class="lienzo"><svg viewBox="0 0 940 372" style="min-width:820px" role="img" aria-label="Un solo registro para clientes y proveedores. En el centro, el tercero con sus datos comunes: nombre, identificación fiscal, correo, teléfono, condición de pago, límite de crédito y posición fiscal. Dos casillas dicen qué papel juega: es cliente, es proveedor, o los dos. A la izquierda, ejemplos como cliente: Decoraciones Lumen, con límite de crédito de 3.500 y pago a 30 días, que usa el pedido de venta; a la derecha, ejemplos como proveedor: Maderas del Sur, con pago a 30 días, que usa la orden de compra. Debajo, la regla: si la misma empresa compra y vende, es un solo tercero con dos casillas, y no dos registros.">
+  <defs><marker id="g023-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g023-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g023-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g023-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g023-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker><marker id="g023-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g023-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker><marker id="g023-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker><marker id="g023-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+  <rect x="300" y="40" width="340" height="262" rx="12" class="c-red"/>
+  <text x="470" y="110.5" text-anchor="middle" class="t t-b">Tercero</text>
+  <text x="470" y="136.5" text-anchor="middle" class="t t-s">nombre · identificación fiscal</text>
+  <text x="470" y="162.5" text-anchor="middle" class="t t-s">correo · teléfono</text>
+  <text x="470" y="188.5" text-anchor="middle" class="t t-s">condición de pago (contado, 15, 30, 60 días)</text>
+  <text x="470" y="214.5" text-anchor="middle" class="t t-s">límite de crédito</text>
+  <text x="470" y="240.5" text-anchor="middle" class="t t-s">posición fiscal · empresa</text>
+  <rect x="320" y="254" width="130" height="38" rx="8" class="c-enl"/>
+  <text x="385" y="277.5" text-anchor="middle" class="t t-s t-b">☑ es cliente</text>
+  <rect x="490" y="254" width="130" height="38" rx="8" class="c-fis"/>
+  <text x="555" y="277.5" text-anchor="middle" class="t t-s t-b">☑ es proveedor</text>
+  <rect x="30" y="40" width="230" height="110" rx="10" class="c-enl"/>
+  <text x="145" y="66.5" text-anchor="middle" class="t t-b">Como cliente</text>
+  <text x="145" y="88.5" text-anchor="middle" class="t t-s">Decoraciones Lumen</text>
+  <text x="145" y="110.5" text-anchor="middle" class="t t-s t-m">límite 3.500 · 30 días</text>
+  <text x="145" y="132.5" text-anchor="middle" class="t t-s">→ pedido de venta, factura</text>
+  <rect x="680" y="40" width="230" height="110" rx="10" class="c-fis"/>
+  <text x="795" y="66.5" text-anchor="middle" class="t t-b">Como proveedor</text>
+  <text x="795" y="88.5" text-anchor="middle" class="t t-s">Maderas del Sur</text>
+  <text x="795" y="110.5" text-anchor="middle" class="t t-s t-m">30 días · empresa vacía</text>
+  <text x="795" y="132.5" text-anchor="middle" class="t t-s">→ orden de compra, factura</text>
+  <line x1="262" y1="95" x2="298" y2="95" class="ln" style="stroke-width:1.8;" marker-end="url(#g023-muted)"/>
+  <line x1="678" y1="95" x2="642" y2="95" class="ln" style="stroke-width:1.8;" marker-end="url(#g023-muted)"/>
+  <rect x="30" y="190" width="230" height="100" rx="10" class="caja"/>
+  <text x="145" y="224.5" text-anchor="middle" class="t t-b">Direcciones y contactos</text>
+  <text x="145" y="244.5" text-anchor="middle" class="t t-s">varias de entrega y de facturación;</text>
+  <text x="145" y="264.5" text-anchor="middle" class="t t-s">varias personas de contacto</text>
+  <line x1="262" y1="240" x2="298" y2="240" class="ln ln-d" marker-end="url(#g023-muted)"/>
+  <rect x="680" y="190" width="230" height="100" rx="10" class="caja"/>
+  <text x="795" y="224.5" text-anchor="middle" class="t t-b">«Empresa» del tercero</text>
+  <text x="795" y="244.5" text-anchor="middle" class="t t-s">vacío: lo ven las dos empresas</text>
+  <text x="795" y="264.5" text-anchor="middle" class="t t-s">o una sola (Roble o Sur)</text>
+  <line x1="678" y1="240" x2="642" y2="240" class="ln ln-d" marker-end="url(#g023-muted)"/>
+  <text x="470" y="334" text-anchor="middle" class="t t-s t-b">Regla: una empresa que compra y vende es UN tercero con las dos casillas, no dos registros.</text>
+  <text x="470" y="352" text-anchor="middle" class="t t-s t-m">Así su deuda y su crédito se ven juntos y no hay dos identificaciones para corregir.</text>
+</svg></div><figcaption><b>Un solo registro para clientes y proveedores.</b> En el centro, el tercero con sus datos comunes (nombre, identificación fiscal, correo, teléfono, condición de pago, límite de crédito, posición fiscal y empresa) y dos casillas, «es cliente» y «es proveedor». A la izquierda, un ejemplo como cliente, Decoraciones Lumen, con límite de crédito de 3.500 y 30 días de plazo, que usa el pedido de venta y la factura. A la derecha, un ejemplo como proveedor, Maderas del Sur, con 30 días de plazo, que usa la orden de compra. Debajo, dos cajas: las direcciones y los contactos, y la «empresa» del tercero.</figcaption></figure><div class="prose"><p>Los datos que cuelgan de un tercero son pocos y todos los procesos los usan:</p><ul><li><b>Identificación fiscal</b> (<i>tax ID</i>): el número que el fisco usa para reconocerlo. Es la llave natural para detectar repetidos. En el proyecto todas empiezan en <code>9999…</code> porque son inventadas.</li><li><b>Condición de pago</b> (<i>payment terms</i>): en cuántos días paga, o cobra: contado, 15, 30 o 60 días. En Muebles del Roble 150 de los 171 clientes pagan de contado y 21 tienen 30 días; los 15 proveedores cobran a 30.</li><li><b>Límite de crédito</b> (<i>credit limit</i>): cuánto se le puede fiar. Decoraciones Lumen tiene 3.500, y el capítulo siguiente cuenta qué pasa cuando se pasa.</li><li><b>Posición fiscal</b> (<i>fiscal position</i>): la regla que decide qué impuestos se le aplican (capítulo 9).</li><li><b>Direcciones y contactos:</b> un cliente tiene una dirección de facturación y varias de entrega, y varias personas de contacto. El modelo los trae; la base de ejemplo no los llena.</li><li><b>Empresa:</b> <code>empresa_id</code> dice a qué empresa pertenece. Vacío significa «compartido». Los 15 proveedores de Muebles del Roble están vacíos porque las dos empresas, Roble y Roble Sur, les compran a los mismos; los clientes son de una sola empresa. Hogar Norte Importaciones, por ejemplo, es solo de Sur.</li></ul><p>Cómo lo resuelven otros: Odoo usa un único modelo de contacto para clientes y proveedores; SAP S/4HANA obliga a pasar por el <i>business partner</i>, que unifica las dos figuras; ERPNext, en cambio, tiene un tipo de documento aparte para el cliente (<i>Customer</i>) y otro para el proveedor (<i>Supplier</i>). Ninguna decisión es mejor en abstracto: depende de qué tanto trato cruzado haya.</p></div></section>
+<section><h2>Listas de precios, monedas e impuestos por defecto</h2><div class="prose"><p>Hay tres maestros más, más pequeños, que acompañan al producto y al tercero.</p><p><b>Lista de precios</b> (<i>price list</i>). Es una tabla de precios por producto y por cantidad mínima: la silla vale US$85,00 si compras una, y quizás menos si compras veinte. En <code>erp-ejemplo</code> el modelo existe (<code>producto.lista_precios</code>, con líneas de precio y cantidad mínima) y la función <code>precio_de</code> escoge la línea de cantidad mínima más alta que se cumpla; pero la base de Muebles del Roble <b>no carga listas</b>: usa el precio del producto. En una empresa con descuentos por volumen o por canal (mayorista, tienda en línea) las listas son un maestro más.</p><p><b>Monedas y tasas</b> (<i>currencies and exchange rates</i>). Muebles del Roble factura en dólares estadounidenses (<code>USD</code>); su segunda empresa, Muebles del Roble Sur, abre el 1 de octubre de 2026 en Colombia y lleva pesos colombianos (<code>COP</code>). Las tasas de cambio del curso son inventadas (1 USD = 4.050 COP el 1 de octubre y 4.180 el 12 de noviembre) y se guardan por fecha: así la diferencia de cambio del capítulo 11 se puede calcular.</p><p><b>Impuestos</b> (<i>taxes</i>). Son reglas con una tasa, una cuenta contable y un tipo (venta, compra o retención). La base trae cinco: <code>IVA 15 % ventas</code>, <code>IVA 15 % compras</code>, <code>Retención 2 % compras</code> (para Roble) y <code>IVA 19 % ventas</code> e <code>IVA 19 % compras</code> (para Sur). Las tasas son inventadas para el curso. Qué impuesto lleva cada línea se decide al crearla, según el cliente y su posición fiscal: no se teclea. El capítulo 9 muestra cómo.</p></div></section>
+<section><h2>El plan de cuentas como dato maestro</h2><div class="prose"><p>El <b>plan de cuentas</b> (<i>chart of accounts</i>) es la lista de cuentas en que se clasifica lo que ocurre con el dinero: <code>1105 Caja y bancos</code>, <code>1205 Clientes</code>, <code>4135 Ventas de muebles</code>, <code>5105 Costo de ventas</code>. Para el ERP es un maestro más: casi no cambia y todos los asientos lo citan. En <code>erp-ejemplo</code> el plan <b>no es un archivo suelto de los maestros</b>, sino parte de la <b>localización</b>, el paquete que trae lo propio de cada país: <code>l10n_ejemplo</code> tiene el plan de la empresa de Roble, con códigos de cuatro dígitos (32 cuentas), y <code>l10n_co_simple</code> el de Sur (otras 32), de modo que la base tiene 64 cuentas.</p><p>Qué es cada cuenta, qué significa debe y haber, y cómo se arma un plan están en el curso <a href="https://aaramirez.github.io/finanzas/temario.html" target="_blank" rel="noopener">«Finanzas»</a> (capítulo «El ERP: el libro mayor y los módulos que lo alimentan»), que está en preparación. En este curso basta con tres ideas:</p><ol class="steps"><li><span><b>Las cuentas se identifican por código.</b> La categoría de un producto guarda <code>1410</code>, no la fila de la cuenta, y así el mismo catálogo sirve a las dos empresas, cada una con su plan.</span></li><li><span><b>Cada cuenta tiene un tipo</b> (activo, pasivo, patrimonio, ingreso, gasto) que decide dónde aparece en los informes.</span></li><li><span><b>Una cuenta con movimientos no se borra.</b> Es la regla general de los ERP: si hay asientos con la cuenta, desaparecerla rompería el historial, y por eso se desactiva.</span></li></ol></div></section>
+<section><h2>Calidad de datos: duplicados, códigos y dueños</h2><div class="prose"><p>Casi todos los problemas de un ERP que parecen «errores del sistema» son errores de maestros: un cliente repetido que parte su historial en dos, un producto con la unidad equivocada, una identificación mal escrita que rechazará la factura electrónica. La calidad de los datos es un trabajo continuo con cuatro ideas.</p><p><b>Duplicados.</b> Nacen de cargar listas de varias fuentes y de que dos personas den de alta al mismo cliente. La lista vieja de Muebles del Roble tiene 47 filas: 8 clientes con 9 copias (por ejemplo, el Hotel Costa Linda aparece como <code>Hotel  Costa Linda</code>, <code>HOTEL COSTA LINDA S.A.</code> y <code>Hotel Costa Linda</code>), más 30 «clientes de mostrador» que son personas distintas con nombres casi iguales. Para encontrarlos hay dos familias de reglas. Las <b>exactas</b> comparan un dato preciso después de <b>limpiarlo</b>: la identificación sin guiones ni espacios, el correo en minúsculas y sin espacios, el teléfono solo con dígitos. Casi no se equivocan, pero no ven lo que no coincide. Las <b>difusas</b> (<i>fuzzy</i>) comparan nombres parecidos; encuentran más y se equivocan más, y por eso conviene mandar sus hallazgos a una revisión humana. Cómo nacen los duplicados y cómo se fusiona se explica con otro ejemplo en el curso de <b>CRM</b> (<i>Customer Relationship Management</i>, gestión de la relación con el cliente), <a href="https://aaramirez.github.io/sistemas-crm/02-vista-360-e-integracion.html" target="_blank" rel="noopener">«Vista 360 e integración»</a>; aquí lo practicas.</p></div><div class="lab" id="02-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Cazador de duplicados</h3></div><p class="hint">Las 47 filas reales de la lista vieja de clientes de Muebles del Roble. Enciende reglas de coincidencia (identificación, correo, teléfono, identificación con un dígito de más o de menos y nombre parecido, con un umbral que puedes mover) y mira cuántos registros se fusionan, cuántos duplicados reales aparecen y cuántas fusiones equivocadas provocas. Prueba apagar la limpieza previa: la regla del dígito de menos solo corre con la limpieza encendida, igual que en la práctica de más abajo.</p><style>
+[id="02-lab-1"] .e2a-par{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:12px}
+@media (max-width:720px){[id="02-lab-1"] .e2a-par{grid-template-columns:minmax(0,1fr)}}
+[id="02-lab-1"] .e2a-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;display:grid;gap:8px;align-content:start;min-width:0}
+[id="02-lab-1"] .e2a-caja h4{margin:0;font:700 .72rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="02-lab-1"] .e2a-reg{display:grid;gap:6px}
+[id="02-lab-1"] .e2a-reg label{display:flex;gap:8px;align-items:flex-start;font:500 .86rem var(--f-display)}
+[id="02-lab-1"] .e2a-reg small{display:block;color:var(--muted);font:500 .74rem var(--f-display)}
+[id="02-lab-1"] .e2a-cuent{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+@media (min-width:900px){[id="02-lab-1"] .e2a-cuent{grid-template-columns:repeat(4,minmax(0,1fr))}}
+[id="02-lab-1"] .e2a-cuent div{border:1px solid var(--line);border-radius:8px;padding:4px 8px;text-align:center;background:var(--paper)}
+[id="02-lab-1"] .e2a-cuent b{display:block;font:700 1.25rem var(--f-mono)}
+[id="02-lab-1"] .e2a-cuent span{font:500 .68rem var(--f-display);color:var(--muted)}
+[id="02-lab-1"] .e2a-cuent .mal b{color:var(--warm)}
+[id="02-lab-1"] .e2a-cuent .bien b{color:var(--good)}
+[id="02-lab-1"] .e2a-gr{display:grid;gap:5px;max-height:330px;overflow:auto}
+[id="02-lab-1"] .e2a-g{border:1px solid var(--line);border-left:4px solid var(--good);border-radius:8px;padding:4px 8px;font:500 .8rem var(--f-display);background:var(--paper)}
+[id="02-lab-1"] .e2a-g.mal{border-left-color:var(--warm);background:var(--warm-soft)}
+[id="02-lab-1"] .e2a-g b{font:700 .68rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;display:block}
+[id="02-lab-1"] .e2a-g.bien b{color:var(--good)}
+[id="02-lab-1"] .e2a-g.mal b{color:var(--warm)}
+[id="02-lab-1"] .e2a-vacio{color:var(--muted);font:italic .82rem var(--f-display)}
+</style>
+<div class="e2a-par">
+  <div class="e2a-caja">
+    <h4>Reglas de coincidencia</h4>
+    <div class="e2a-reg">
+      <label><input type="checkbox" id="e2a-r1"> <span>Misma identificación fiscal<small>9999-0007-00001 y 9999000700001 ¿son la misma?</small></span></label>
+      <label><input type="checkbox" id="e2a-r2"> <span>Mismo correo<small>Compras@Hotel.CostaLinda.example con un espacio al final</small></span></label>
+      <label><input type="checkbox" id="e2a-r3"> <span>Mismo teléfono<small>(555) 0204 contra 555-0204</small></span></label>
+      <label><input type="checkbox" id="e2a-r4"> <span>Identificación con un dígito de más o de menos<small>999900070005 contra 9999000700005</small></span></label>
+      <label><input type="checkbox" id="e2a-r5"> <span>Nombre parecido</span></label>
+      <label class="ctl" style="margin-left:26px">Parecido mínimo
+        <input type="range" id="e2a-u" min="70" max="100" value="85"><output id="e2a-uv">85 %</output></label>
+      <label><input type="checkbox" id="e2a-nor" checked> <span>Limpiar antes de comparar<small>minúsculas, sin acentos, sin espacios ni guiones</small></span></label>
+    </div>
+  </div>
+  <div class="e2a-caja" aria-live="polite">
+    <h4>Qué se fusiona</h4>
+    <div class="e2a-cuent" id="e2a-cue"></div>
+    <div class="e2a-gr" id="e2a-gr"></div>
+  </div>
+</div>
+<div class="readout texto" aria-live="polite" id="e2a-out"></div>
+<p class="hint">Los datos son las 47 filas reales de <code>hojas/clientes_viejo.csv</code> de <code>erp-ejemplo</code>: 8 clientes con 9 copias repetidas, más 30 «clientes de mostrador» que son personas distintas con nombres casi iguales (Cliente de mostrador 01, 02, 03…). Lo que cuenta como «duplicado real» y «falso positivo» sale de la columna <code>nota</code> y del número de cliente del archivo. La medida de parecido de nombres es un coeficiente de Dice sobre pares de letras, con las palabras ordenadas; es una de varias maneras de medir y no la del ERP.</p></div><div class="prose"><p>Con las reglas exactas y la limpieza encendida se hallan 7 de los 9 duplicados y ninguna fusión equivocada: la lista pasa de 47 a 40 filas. Agregar el parecido de nombre con umbral 95 % encuentra uno más y sigue sin errores (39 filas). Pero <b>baja el umbral a 90 % y se funden veinte registros que no debían</b>: los clientes de mostrador. Sin limpiar, en cambio, solo se hallan 4 de los 9 y la lista queda en 43 filas. El duplicado que queda, <code>Decoraciones Arco Iris</code> contra <code>Decoraciones Arcoíris</code>, es un dato sucio plantado a propósito en la lista (uno sin identificación ni teléfono, el otro con tilde): no se puede atrapar sin ese riesgo y lo resuelve una persona.</p><p><b>Códigos inteligentes.</b> Un <b>código inteligente</b> (<i>smart code</i>) es el que codifica significado: <code>MUE-001</code> empieza por el grupo del producto. Ayuda a leer, pero tiene un riesgo: si el significado cambia (el producto pasa de categoría) el código miente, y cambiar un código es difícil porque lo citan todos los documentos. Una buena práctica es usar códigos cortos y estables, que no codifiquen atributos que puedan cambiar (color, proveedor, precio) y dejar esos datos en campos aparte. Los de <code>erp-ejemplo</code> (<code>MAD-</code>, <code>MUE-</code>, <code>HER-</code>) codifican solo el grupo, y el campo <code>categoria_id</code> es la verdad.</p><p><b>Campos obligatorios y restricciones.</b> El ERP puede <b>negarse</b> a guardar un registro incompleto o repetido: el código del producto es único y el nombre, obligatorio. Es una defensa barata y se aplica en el modelo, no en la pantalla, para que valga igual por la importación y por la <b>API</b> (<i>Application Programming Interface</i>, la puerta por la que otros programas le hablan al ERP).</p><p><b>Un dueño por maestro.</b> Un maestro sin dueño se llena entre todos y no lo cuida nadie. En Muebles del Roble se decidió así:</p><div class="tbl"><table><thead><tr><th>Maestro</th><th>Quién lo cuida</th><th>Qué decide</th></tr></thead><tbody><tr><td>Productos (código, categoría, unidades)</td><td>Casimiro, con Fermín para los fabricados</td><td>cuándo crear un producto y qué unidad lleva</td></tr><tr><td>Precio de venta</td><td>Abigail</td><td>cuánto vale y cuándo cambia</td></tr><tr><td>Clientes</td><td>Abigail</td><td>quién entra, con qué límite de crédito</td></tr><tr><td>Proveedores</td><td>Yolanda</td><td>a quién se le compra y a cuántos días</td></tr><tr><td>Plan de cuentas e impuestos</td><td>Amalia</td><td>qué cuentas existen y qué tasa aplican</td></tr><tr><td>Empleados</td><td>Fabiola</td><td>contratos, cargos y salarios</td></tr><tr><td>Usuarios y permisos</td><td>Hernán</td><td>quién puede cambiar qué maestro</td></tr></tbody></table></div><p>Importar un archivo sigue siempre el mismo camino corto: <b>probar, corregir, cargar</b>. La opción <code>--probar</code> valida cada fila sin guardar nada, y el sistema dice por qué rechaza cada una; se corrige el archivo y se vuelve a probar hasta que no queden rechazadas; solo entonces se carga de verdad.</p></div><figure class="fig fig-flujo" id="02-diagrama-6"><div class="lienzo"><svg viewBox="0 0 960 340" style="min-width:840px" role="img" aria-label="Flujo corto de la importación de un catálogo. Uno: el archivo CSV de 15 productos con errores. Dos: se prueba con la opción --probar, que valida cada fila sin guardar nada y da 10 válidas y 5 rechazadas, cada una con su motivo. Tres: se corrige el archivo (unidad que no existe, coma decimal, categoría que no existe, código repetido, nombre vacío) y se vuelve a probar, hasta que no haya rechazadas. Cuatro: se carga de verdad, y se crean 14 productos. Cinco: si se repite la carga, el sistema rechaza los 14 porque el código es único y no duplica nada.">
+    <defs><marker id="g026-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g026-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g026-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g026-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g026-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker><marker id="g026-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g026-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker><marker id="g026-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker><marker id="g026-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+  <rect x="30" y="40" width="200" height="86" rx="10" class="c-apl"/>
+  <text x="130" y="68.5" text-anchor="middle" class="t t-b">① Archivo CSV</text>
+  <text x="130" y="86.5" text-anchor="middle" class="t t-s t-mono">catalogo_con_errores</text>
+  <text x="130" y="104.5" text-anchor="middle" class="t t-s t-m">15 filas, cinco con errores</text>
+  <line x1="232" y1="83" x2="298" y2="83" class="ln" style="stroke-width:2.2;" marker-end="url(#g026-muted)"/>
+  <rect x="300" y="40" width="220" height="86" rx="10" class="c-fis"/>
+  <text x="410" y="68.5" text-anchor="middle" class="t t-b">② Probar</text>
+  <text x="410" y="86.5" text-anchor="middle" class="t t-s t-mono">--probar</text>
+  <text x="410" y="104.5" text-anchor="middle" class="t t-s t-m">valida, no guarda nada</text>
+  <line x1="522" y1="83" x2="588" y2="83" class="ln" style="stroke-width:2.2;" marker-end="url(#g026-muted)"/>
+  <rect x="590" y="40" width="200" height="86" rx="10" class="c-red"/>
+  <text x="690" y="68.5" text-anchor="middle" class="t t-b">④ Cargar</text>
+  <text x="690" y="86.5" text-anchor="middle" class="t t-s t-mono">sin --probar</text>
+  <text x="690" y="104.5" text-anchor="middle" class="t t-s t-m">sin rechazadas: crea 14</text>
+  <line x1="400" y1="128" x2="400" y2="188" class="ln" style="stroke-width:1.8;" marker-end="url(#g026-accent)"/>
+  <text x="388" y="162" text-anchor="end" class="t t-xs t-b">hay rechazadas</text>
+  <rect x="300" y="190" width="220" height="86" rx="10" class="c-tra"/>
+  <text x="410" y="218.5" text-anchor="middle" class="t t-b">③ Corregir</text>
+  <text x="410" y="236.5" text-anchor="middle" class="t t-s">arreglar cada fila con</text>
+  <text x="410" y="254.5" text-anchor="middle" class="t t-s">el motivo que dio el sistema</text>
+  <line x1="440" y1="188" x2="440" y2="128" class="ln ln-d" style="stroke-width:1.8;" marker-end="url(#g026-muted)"/>
+  <text x="452" y="162" class="t t-xs t-m">probar otra vez</text>
+  <line x1="690" y1="128" x2="690" y2="188" class="ln ln-d" style="stroke-width:1.8;" marker-end="url(#g026-muted)"/>
+  <text x="702" y="162" class="t t-xs t-m">repetir la carga</text>
+  <rect x="590" y="190" width="300" height="86" rx="10" class="c-enl"/>
+  <text x="740" y="218.5" text-anchor="middle" class="t t-b">⑤ Se rechaza todo</text>
+  <text x="740" y="236.5" text-anchor="middle" class="t t-s">los 14 ya existen: el código</text>
+  <text x="740" y="254.5" text-anchor="middle" class="t t-s">es único y nada se duplica</text>
+  <text x="30" y="316" class="t t-s t-m">El importador no adivina: rechaza la fila con su motivo y deja la decisión a quien conoce el dato.</text>
+</svg></div><figcaption><b>Probar, corregir, cargar.</b> Cinco pasos numerados. Uno: el archivo <b>CSV</b> (<i>comma-separated values</i>, texto con una fila por línea y columnas separadas) de 15 productos con cinco errores. Dos: <code>--probar</code> valida sin guardar y da 10 válidas y 5 rechazadas, cada una con su motivo. Tres: se corrige el archivo según esos motivos y se vuelve a probar (flecha punteada de regreso al paso dos). Cuatro: sin rechazadas, se carga de verdad y se crean 14 productos. Cinco: si la carga se repite, el sistema rechaza los 14 porque el código es único y no duplica nada.</figcaption></figure><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Importa el catálogo con errores a propósito</h3></div><p>Muebles del Roble prepara 15 productos nuevos (códigos <code>NUE-</code>) en un archivo CSV (<code>hojas/catalogo_con_errores.csv</code>) que trae cinco errores plantados. Vas a probar la importación sin guardar nada, a corregir el archivo y a importarlo de verdad. Como la importación <b>escribe en la base</b>, trabajas en una base aparte (<code>catalogo.db</code>) para no cambiar las cifras de los demás capítulos. Necesitas el proyecto de la <a href="https://aaramirez.github.io/sistemas-erp/01-de-las-hojas-al-sistema-unico.html" target="_blank" rel="noopener">primera práctica</a> con el entorno activado. Los comandos crean la base aparte (unos diez segundos), prueban el archivo con errores, prueban el corregido, lo cargan, repiten la carga y miran un producto.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>$env:ERP_DB = "catalogo.db"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.iniciar</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.importar producto.producto hojas/catalogo_con_errores.csv --probar</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.importar producto.producto cap02/catalogo_corregido.csv --probar</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.importar producto.producto cap02/catalogo_corregido.csv</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.importar producto.producto cap02/catalogo_corregido.csv</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.ver producto.producto 70</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>Remove-Item Env:ERP_DB</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>export ERP_DB=catalogo.db</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.iniciar</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.importar producto.producto hojas/catalogo_con_errores.csv --probar</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.importar producto.producto cap02/catalogo_corregido.csv --probar</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.importar producto.producto cap02/catalogo_corregido.csv</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.importar producto.producto cap02/catalogo_corregido.csv</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m erp.ver producto.producto 70</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>unset ERP_DB</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Con el primer comando (<code>--probar</code> solo valida) anota las filas rechazadas y su motivo.</span></li><li><span>Abre <code>hojas/catalogo_con_errores.csv</code>, y para cada fila rechazada piensa cómo la arreglarías. <code>cap02/catalogo_corregido.csv</code> es una solución posible (la fila repetida se descarta y a la fila sin nombre se le da uno).</span></li><li><span>Importa el archivo corregido (tercer comando), y vuelve a importarlo (cuarto).</span></li></ol><p><b>Qué observar:</b> el primer comando dice «Válidas: 10. Rechazadas: 5», con las filas 6 (la unidad <code>caja</code> no existe), 10 (el precio <code>89,50</code> usa coma decimal: el importador pide punto), 11 (la categoría <code>Mobiliario infantil</code> no existe), 15 (el código <code>NUE-001</code> está repetido) y 16 (el nombre está vacío). El importador no adivina: rechaza cada fila con su motivo. Con el archivo corregido crea 14 productos (<code>Creadas: 14</code>), y al importarlo por segunda vez rechaza los 14 con «ya existe un registro… codigo=NUE-001», porque el código es único: repetir la carga no duplica nada. El último comando muestra el producto <code>NUE-001</code> ya creado, con sus categoría y unidad. En <code>catalogo.db</code>, <code>erp.resumen</code> cuenta 83 productos; la base principal sigue con 69 porque no la tocaste. Para volver a empezar, borra <code>catalogo.db</code>.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Busca los clientes repetidos de la lista vieja</h3></div><p>El programa <code>cap02/duplicados.py</code> aplica al archivo <code>hojas/clientes_viejo.csv</code> las mismas reglas del laboratorio. Solo lee el archivo, no toca la base.</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>python -m cap02.duplicados</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m cap02.duplicados --sin-limpiar</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m cap02.duplicados --nombre 0.95</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m cap02.duplicados --nombre 0.85</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>En la primera corrida, cuenta los grupos y mira qué regla unió a cada uno.</span></li><li><span>Repite sin limpiar los datos.</span></li><li><span>Prueba el parecido de nombre con 0,95 y con 0,85.</span></li></ol><p><b>Qué observar:</b> con los datos limpios encuentra 6 grupos, 7 filas sobran y quedan 40; sin limpiar, solo 4 grupos y quedan 43 filas: se escapan <code>HOTEL COSTA LINDA S.A.</code> (identificación con guiones, correo con mayúsculas y un espacio), <code>Hostal la Ceiba</code> (correo en mayúsculas) y <code>Prisma Oficinas</code> (la regla del dígito de menos solo corre con datos limpios). Con 0,95 de parecido hay una fila menos (39) y ninguna fusión equivocada; con 0,85 el programa decide que los 30 clientes de mostrador son un solo cliente y deja 9 registros. Ninguno de los dos umbrales extremos es «el correcto»: por eso las reglas difusas se usan para <b>proponer</b> fusiones y una persona las confirma.</p></div></section>
+<section><h2>Gobierno de datos maestros cuando hay varios sistemas</h2><div class="prose"><p>Hasta aquí todo vivía en un ERP. Pero una empresa con CRM, tienda en línea y punto de venta tiene <b>al mismo cliente en varios sistemas</b>, cada uno con su copia: el CRM guarda sus contactos y su consentimiento; el ERP, su identificación fiscal, su condición de pago y su límite de crédito; la tienda en línea, su cuenta y sus direcciones de envío. Si cada sistema corrige a su manera, las copias se alejan, y el problema de las tres hojas vuelve, ahora entre programas.</p><p>El <b>gobierno de datos maestros</b> (<i>master data management</i>, MDM) es el conjunto de reglas y herramientas que lo evita. Se apoya en cuatro ideas, ninguna técnica:</p><ol class="steps"><li><span><b>Un dueño por dato</b>: cada campo lo manda un sistema y los demás lo reciben. El nombre y los contactos mandan desde el CRM; el límite de crédito, desde el ERP.</span></li><li><span><b>Una llave que no cambia</b>: la identificación fiscal, o un identificador del cliente que todos los sistemas guardan, para reconocer al mismo cliente aunque su nombre cambie.</span></li><li><span><b>Un registro «dorado»</b> (<i>golden record</i>): la versión única del cliente, armada con lo que manda cada dueño.</span></li><li><span><b>Un proceso para corregir</b>: quién puede cambiar un dato, quién lo aprueba y cómo se propaga el cambio.</span></li></ol></div><figure class="fig fig-esquema" id="02-diagrama-5"><div class="lienzo"><svg viewBox="0 0 940 400" style="min-width:820px" role="img" aria-label="Gobierno de datos maestros cuando hay varios sistemas. Arriba, tres sistemas que guardan al mismo cliente: el CRM, el ERP y la tienda en línea. Cada uno tiene su copia. En el centro, una regla: un sistema es el dueño de cada dato. El CRM es dueño de la persona, sus contactos y su historia; el ERP, de la identificación fiscal, la condición de pago y el límite de crédito; el catálogo de productos pertenece al ERP y la tienda en línea solo lo lee. Abajo, un registro dorado, el cliente único, que se arma tomando de cada sistema los datos de los que es dueño, y flechas que muestran que los cambios viajan del dueño a los demás.">
+  <defs><marker id="g025-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g025-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g025-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g025-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g025-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker><marker id="g025-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g025-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker><marker id="g025-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker><marker id="g025-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+  <rect x="40" y="30" width="240" height="90" rx="10" class="c-enl"/>
+  <text x="160" y="59.5" text-anchor="middle" class="t t-b">CRM</text>
+  <text x="160" y="79.5" text-anchor="middle" class="t t-s">nombre, contactos,</text>
+  <text x="160" y="99.5" text-anchor="middle" class="t t-s">historia, consentimiento</text>
+  <rect x="350" y="30" width="240" height="90" rx="10" class="c-red"/>
+  <text x="470" y="59.5" text-anchor="middle" class="t t-b">ERP</text>
+  <text x="470" y="79.5" text-anchor="middle" class="t t-s">identificación fiscal,</text>
+  <text x="470" y="99.5" text-anchor="middle" class="t t-s">condición de pago, crédito</text>
+  <rect x="660" y="30" width="240" height="90" rx="10" class="c-fis"/>
+  <text x="780" y="59.5" text-anchor="middle" class="t t-b">Tienda en línea</text>
+  <text x="780" y="79.5" text-anchor="middle" class="t t-s">correo de la cuenta,</text>
+  <text x="780" y="99.5" text-anchor="middle" class="t t-s">direcciones de envío</text>
+  <line x1="160" y1="122" x2="300" y2="220" class="ln" style="stroke-width:1.6;stroke-dasharray:4 4;" marker-end="url(#g025-muted)"/>
+  <line x1="470" y1="122" x2="470" y2="220" class="ln" style="stroke-width:1.6;stroke-dasharray:4 4;" marker-end="url(#g025-muted)"/>
+  <line x1="780" y1="122" x2="640" y2="220" class="ln" style="stroke-width:1.6;stroke-dasharray:4 4;" marker-end="url(#g025-muted)"/>
+  <rect x="200" y="222" width="540" height="70" rx="12" class="c-apl"/>
+  <text x="470" y="253.5" text-anchor="middle" class="t t-b">Cliente único (registro dorado)</text>
+  <text x="470" y="269.5" text-anchor="middle" class="t t-s">cada dato lo manda su dueño; los demás lo reciben, no lo teclean</text>
+  <rect x="30" y="326" width="880" height="50" rx="10" class="caja"/>
+  <text x="470" y="355.5" text-anchor="middle" class="t t-s t-b">Un dueño por dato, una llave que no cambia (la identificación) y un proceso para corregir: eso es gobernar los maestros</text>
+</svg></div><figcaption><b>Un dueño por dato.</b> Arriba, tres sistemas que guardan al mismo cliente: el CRM (nombre, contactos, historia, consentimiento), el ERP (identificación fiscal, condición de pago, límite de crédito) y la tienda en línea (correo de la cuenta, direcciones de envío). Flechas punteadas llegan a un cliente único, el registro dorado, que toma de cada sistema solo los campos de los que es dueño. Abajo, una franja resume la regla: un dueño por dato, una llave que no cambia y un proceso para corregir.</figcaption></figure><figure class="fig fig-flujo" id="02-diagrama-4"><div class="lienzo"><svg viewBox="0 0 960 360" style="min-width:860px" role="img" aria-label="Cómo un dato maestro mal cargado contamina toda la cadena. Arriba, en rojo, el origen: un producto, la lija grano 120, con la unidad de compra «unidad» en vez de «docena». Cinco etapas de izquierda a derecha, cada una con su consecuencia: la compra entra 0,83 docenas en vez de 10; el inventario guarda un costo de US$57,60 por docena en vez de US$4,80; la venta descuenta 0,17 docenas en vez de 2; el asiento de costo sale con el valor equivocado; y el informe de existencias no coincide con el estante. Es un ejemplo inventado, con las cifras del laboratorio.">
+  <defs><marker id="g024-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g024-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g024-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g024-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g024-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker><marker id="g024-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g024-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker><marker id="g024-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--good)"/></marker><marker id="g024-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+  <rect x="30" y="30" width="300" height="56" rx="10" class="c-apl"/>
+  <text x="180" y="54.5" text-anchor="middle" class="t t-b">Maestro: Lija grano 120</text>
+  <text x="180" y="70.5" text-anchor="middle" class="t t-s">unidad de compra = unidad (debía ser docena)</text>
+  <rect x="30" y="150" width="170" height="84" rx="10" class="c-fis"/>
+  <text x="115" y="180.5" text-anchor="middle" class="t t-b">Compra</text>
+  <text x="115" y="196.5" text-anchor="middle" class="t t-s">recibe 10 docenas;</text>
+  <text x="115" y="212.5" text-anchor="middle" class="t t-s t-b">entran 0,83</text>
+  <line x1="202" y1="192" x2="214" y2="192" class="ln" style="stroke-width:1.8;" marker-end="url(#g024-muted)"/>
+  <rect x="216" y="150" width="170" height="84" rx="10" class="c-fis"/>
+  <text x="301" y="180.5" text-anchor="middle" class="t t-b">Inventario</text>
+  <text x="301" y="196.5" text-anchor="middle" class="t t-s">costo por docena:</text>
+  <text x="301" y="212.5" text-anchor="middle" class="t t-s t-b">US$57,60 (debía 4,80)</text>
+  <line x1="388" y1="192" x2="400" y2="192" class="ln" style="stroke-width:1.8;" marker-end="url(#g024-muted)"/>
+  <rect x="402" y="150" width="170" height="84" rx="10" class="c-fis"/>
+  <text x="487" y="180.5" text-anchor="middle" class="t t-b">Venta</text>
+  <text x="487" y="196.5" text-anchor="middle" class="t t-s">el cliente se lleva 2;</text>
+  <text x="487" y="212.5" text-anchor="middle" class="t t-s t-b">salen 0,17</text>
+  <line x1="574" y1="192" x2="586" y2="192" class="ln" style="stroke-width:1.8;" marker-end="url(#g024-muted)"/>
+  <rect x="588" y="150" width="170" height="84" rx="10" class="c-fis"/>
+  <text x="673" y="180.5" text-anchor="middle" class="t t-b">Asiento</text>
+  <text x="673" y="196.5" text-anchor="middle" class="t t-s">5105 y 1405 con</text>
+  <text x="673" y="212.5" text-anchor="middle" class="t t-s t-b">el valor equivocado</text>
+  <line x1="760" y1="192" x2="772" y2="192" class="ln" style="stroke-width:1.8;" marker-end="url(#g024-muted)"/>
+  <rect x="774" y="150" width="170" height="84" rx="10" class="c-fis"/>
+  <text x="859" y="180.5" text-anchor="middle" class="t t-b">Informe</text>
+  <text x="859" y="196.5" text-anchor="middle" class="t t-s">existencias del sistema</text>
+  <text x="859" y="212.5" text-anchor="middle" class="t t-s t-b">≠ las del estante</text>
+  <line x1="180" y1="88" x2="115" y2="148" class="ln" style="stroke-width:1.8;stroke:var(--warm);" marker-end="url(#g024-warm)"/>
+  <line x1="180" y1="88" x2="301" y2="148" class="ln" style="stroke-width:1.8;stroke:var(--warm);" marker-end="url(#g024-warm)"/>
+  <line x1="180" y1="88" x2="487" y2="148" class="ln" style="stroke-width:1.8;stroke:var(--warm);" marker-end="url(#g024-warm)"/>
+  <line x1="180" y1="88" x2="673" y2="148" class="ln" style="stroke-width:1.8;stroke:var(--warm);" marker-end="url(#g024-warm)"/>
+  <line x1="180" y1="88" x2="859" y2="148" class="ln" style="stroke-width:1.8;stroke:var(--warm);" marker-end="url(#g024-warm)"/>
+  <rect x="30" y="266" width="900" height="60" rx="10" class="d-inet"/>
+  <text x="480" y="292.5" text-anchor="middle" class="t t-b">Cada etapa hizo bien su trabajo con el dato que recibió</text>
+  <text x="480" y="308.5" text-anchor="middle" class="t t-s">el error nació en el maestro; corregirlo en la etapa donde se ve (el informe) no lo arregla en las otras</text>
+</svg></div><figcaption><b>Un maestro sucio contamina la cadena.</b> Un producto con la unidad de compra equivocada (el ejemplo inventado del laboratorio: la lija grano 120 con «unidad» en vez de «docena») produce cinco consecuencias en fila: la compra entra 0,83 docenas en vez de 10, el inventario guarda un costo de US$57,60 por docena en vez de US$4,80, la venta descuenta 0,17 docenas en vez de 2, el asiento sale con el valor equivocado y el informe de existencias no coincide con el estante. Cada etapa hizo bien su trabajo con el dato que recibió: el error nació en el maestro.</figcaption></figure><div class="prose"><p>El mercado ofrece herramientas dedicadas (SAP Master Data Governance o Informatica MDM, por ejemplo), pero las reglas importan más que la herramienta, y una empresa de la talla de Muebles del Roble se arregla con el dueño por dato y el ERP como sistema de registro. Más sobre el registro dorado, con el caso de un operador, en el <a href="https://aaramirez.github.io/sistemas-crm/02-vista-360-e-integracion.html" target="_blank" rel="noopener">capítulo 2 del curso de CRM</a>; y la <b>migración</b> de maestros viejos a un sistema nuevo, con su orden de carga, en el <a href="https://aaramirez.github.io/sistemas-erp/16-implantar-y-migrar.html" target="_blank" rel="noopener">capítulo 16</a> de este curso.</p></div><div class="ml"><b>En la práctica</b><p>Los grandes ERP tratan a los maestros como un producto aparte. SAP S/4HANA obliga a pasar por el <i>business partner</i> para clientes y proveedores y vende, además, una herramienta de gobierno de maestros; Odoo usa un único modelo de contacto y permite ordenar duplicados con una función de fusión; ERPNext separa <i>Customer</i> y <i>Supplier</i> y trae una herramienta de importación de datos con vista previa de los errores, parecida al <code>--probar</code> de la práctica. Los detalles cambian cada versión: la fuente de verdad es la documentación de cada producto.</p></div><div class="prose"><p>Lo que te llevas: <b>los procesos heredan los errores de los maestros: un producto o un cliente mal cargado se equivoca en cada documento que lo usa.</b></p></div><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué distingue a un dato maestro de una transacción?</summary><p>El maestro describe algo duradero y lo consultan muchos procesos (un producto, un cliente, una cuenta); la transacción es un hecho con fecha (un pedido, una factura). Las transacciones citan a los maestros.</p></details><details><summary>¿Por qué <code>MUE-001</code> y <code>MUE-008</code> son productos distintos si ambos son la Silla Roble?</summary><p>Porque son variantes: se compran, venden y cuentan por separado (acabado nogal, otro precio), pero la variante apunta a la silla de la que parte para poder agruparlas en un informe.</p></details><details><summary>¿Qué pasa si un cliente que es también proveedor se carga como dos registros?</summary><p>Su deuda y su crédito se ven por separado, su identificación se corrige en dos sitios y el límite de crédito no ve lo que debemos. Por eso <code>erp-ejemplo</code> usa un solo tercero con dos casillas.</p></details><details><summary>¿Por qué el importador rechazó la fila del precio <code>89,50</code>?</summary><p>Porque pide punto decimal y no separador de miles: el CSV no es texto bonito, es un formato, y el ERP valida antes de guardar en vez de adivinar.</p></details><details><summary>¿Por qué no basta con un umbral «bien alto» de parecido de nombres para encontrar todos los duplicados?</summary><p>Porque hay duplicados cuyos nombres difieren más que los de personas distintas (<code>Arco Iris</code> y <code>Arcoíris</code> se parecen menos que los clientes de mostrador entre sí): las reglas exactas ven lo que comparten un dato, y el resto lo decide una persona.</p></details></div><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es un <b>GTIN</b> (<i>Global Trade Item Number</i>, el número del código de barras) y por qué se usa como identificador de producto entre empresas?<small>Pista: busca «GTIN barcode».</small></li><li>¿Qué es la <b>distancia de Levenshtein</b> y en qué se diferencia del coeficiente de Dice que usa el laboratorio?<small>Pista: busca «edit distance Levenshtein».</small></li><li>¿Qué es una <b>dimensión de cambio lento</b> (<i>slowly changing dimension</i>) y qué problema resuelve cuando un maestro cambia?<small>Pista: busca «slowly changing dimension type 2».</small></li><li>¿Qué es la norma <b>ISO 4217</b> y por qué <code>USD</code> y <code>COP</code> son códigos de moneda?<small>Pista: busca «ISO 4217 currency codes».</small></li><li>¿Qué es una <b>clave subrogada</b> (<i>surrogate key</i>), el número interno sin significado que el sistema asigna a cada registro, y cuándo conviene usarla aunque ya exista una identificación fiscal?<small>Pista: busca «surrogate key vs natural key».</small></li></ol></div><div class="vids"><span>Para saber más</span><a class="vid" href="https://aaramirez.github.io/sistemas-crm/02-vista-360-e-integracion.html" target="_blank" rel="noopener">«Vista 360 e integración», curso CRM <small>lectura</small></a><a class="vid" href="https://www.odoo.com/documentation/19.0/" target="_blank" rel="noopener">Documentación de Odoo: contactos y productos <small>referencia</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Master_data_management" target="_blank" rel="noopener">Master data management (inglés) <small>lectura</small></a><a class="vid" href="https://docs.frappe.io/framework/user/en/api/rest" target="_blank" rel="noopener">Documentación del marco Frappe, el de ERPNext (inglés) <small>referencia</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const R=document.querySelector('[id="02-lab-2"]');
+  const q=s=>R.querySelector(s);
+  function f2(n){const s=Math.abs(n).toFixed(2);const [e,d]=s.split('.');return (n<0?'-':'')+e.replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+d;}
+  function f3(n){return (Math.round(n*100)/100).toString().replace('.',',');}
+  const U={docena:{f:12,fam:'conteo'},unidad:{f:1,fam:'conteo'},metro:{f:1,fam:'longitud'}};
+  const CAT={aq:{n:'Acabados y químicos',inv:'1405',ing:'4135',ingd:true,cos:'5105'},mt:{n:'Muebles terminados',inv:'1410',ing:'4135',cos:'5105'},
+    ar:{n:'Accesorios de reventa',inv:'1420',ing:'4135',cos:'5105'},sv:{n:'Servicios',inv:'1405',invd:true,ing:'4140',cos:'5105',cosd:true}};
+  const NOMC={'1405':'Inventario de materias primas','1410':'Inventario de productos terminados','1420':'Inventario de mercancía para reventa','4135':'Ventas de muebles','4140':'Ventas de servicios','5105':'Costo de ventas','1205':'Clientes','2408':'IVA por pagar'};
+  const COSTO=4.80,PVENTA=6.00,QC=10,QV=2,TASA=0.15;
+  function conv(q,de,a){
+    if(U[de].fam!==U[a].fam)throw new Error('no se puede convertir de '+de+' ('+U[de].fam+') a '+a+' ('+U[a].fam+')');
+    return q*U[de].f/U[a].f;
+  }
+  function pintar(){
+    const uc=q('#e2b-uc').value,uv=q('#e2b-uv').value,cat=CAT[q('#e2b-cat').value];
+    let ent=null,sal=null,e1='',e2='';
+    try{ent=conv(QC,uc,'docena');}catch(e){e1=e.message;}
+    try{sal=conv(QV,uv,'docena');}catch(e){e2=e.message;}
+    const valorC=QC*COSTO;                       // lo tecleado por el precio del proveedor
+    const costoDoc=ent?valorC/ent:null;
+    // compra
+    let h='<h4>La compra: Yolanda recibe 10 docenas</h4><div class="e2b-f"><span>Línea de la orden</span><span>'+QC+' '+uc+' × US$'+f2(COSTO)+'</span></div><div class="e2b-f"><span>Valor de la línea</span><span>US$'+f2(valorC)+'</span></div>';
+    if(e1)h+='<div class="e2b-err">Error del ERP: '+e1+'. La recepción no se puede registrar.</div>';
+    else{
+      h+='<div class="e2b-f '+(ent===10?'bien':'mal')+'"><span>Entra al almacén (docenas)</span><span>'+f3(ent)+'</span></div>'+
+         '<div class="e2b-f '+(Math.abs(costoDoc-COSTO)<0.005?'bien':'mal')+'"><span>Costo por docena en stock</span><span>US$'+f2(costoDoc)+'</span></div>';
+    }
+    q('#e2b-compra').innerHTML=h;
+    // venta
+    const ing=QV*PVENTA,iva=Math.round(ing*TASA*100)/100;
+    let v='<h4>La venta: el cliente se lleva 2 docenas</h4><div class="e2b-f"><span>Línea del pedido</span><span>'+QV+' '+uv+' × US$'+f2(PVENTA)+'</span></div><div class="e2b-f"><span>Total con IVA 15 %</span><span>US$'+f2(ing+iva)+'</span></div>';
+    if(e2)v+='<div class="e2b-err">Error del ERP: '+e2+'. La entrega no se puede validar.</div>';
+    else{
+      v+='<div class="e2b-f '+(sal===2?'bien':'mal')+'"><span>Sale del almacén (docenas)</span><span>'+f3(sal)+'</span></div>';
+      if(ent!==null)v+='<div class="e2b-f"><span>Existencias que el sistema cree</span><span>'+f3(ent-sal)+'</span></div><div class="e2b-f '+(Math.abs(ent-sal-8)<0.005?'bien':'mal')+'"><span>Existencias físicas reales</span><span>8</span></div>';
+    }
+    q('#e2b-venta').innerHTML=v;
+    // asiento
+    let a='<h4>El asiento que nace</h4>';
+    if(e1||e2){a+='<div class="e2b-err">Sin documento no hay asiento: el error de unidades frena la operación antes de contabilizar.</div>';}
+    else{
+      const costo=Math.round(sal*costoDoc*100)/100;
+      a+='<table class="e2b-tbl"><thead><tr><th>Cuenta</th><th>Debe</th><th>Haber</th></tr></thead><tbody>'+
+        '<tr class="cab"><td colspan="3">Factura de la venta</td></tr>'+
+        '<tr><td>1205 Clientes</td><td>'+f2(ing+iva)+'</td><td></td></tr>'+
+        '<tr><td>'+cat.ing+' '+NOMC[cat.ing]+'</td><td></td><td>'+f2(ing)+'</td></tr>'+
+        '<tr><td>2408 IVA por pagar</td><td></td><td>'+f2(iva)+'</td></tr>'+
+        '<tr class="cab"><td colspan="3">Entrega: costo de lo vendido</td></tr>'+
+        '<tr><td>'+cat.cos+' '+NOMC[cat.cos]+'</td><td>'+f2(costo)+'</td><td></td></tr>'+
+        '<tr><td>'+cat.inv+' '+NOMC[cat.inv]+'</td><td></td><td>'+f2(costo)+'</td></tr></tbody></table>'+
+        '<div class="e2b-f '+(Math.abs(costo-2*COSTO)<0.005?'bien':'mal')+'"><span>Margen de esta venta</span><span>US$'+f2(ing-costo)+' ('+(ing?Math.round((ing-costo)/ing*1000)/10:0).toString().replace('.',',')+' %)</span></div>';
+    }
+    q('#e2b-asiento').innerHTML=a;
+    // lectura
+    const o=q('#e2b-out');let t;
+    const correcto=!e1&&!e2&&uc==='docena'&&uv==='docena'&&q('#e2b-cat').value==='aq';
+    if(correcto)t='<b>Todo cuadra.</b> Diez docenas entran, dos salen, quedan ocho y la lija vale US$4,80 la docena. Cambia una unidad o la categoría y observa qué documento se desvía.';
+    else{
+      t='<b>El mismo producto, otra configuración:</b> ';
+      if(e1||e2)t+='unidades de familias distintas no se pueden convertir y la operación se detiene con un mensaje claro: mejor eso que un número equivocado. ';
+      else{
+        if(uc!=='docena')t+='la compra entra como <span class="warn">'+f3(ent)+' docenas con costo de US$'+f2(costoDoc)+' cada una</span>, doce veces el real. ';
+        if(uv!=='docena')t+='la venta descuenta <span class="warn">'+f3(sal)+' docenas</span> aunque el cliente se llevó 2, y las existencias del sistema ya no son las del estante. ';
+        if(uc==='unidad'&&uv==='unidad')t+='Los dos errores se <b>compensan en el margen</b> de esta venta (el costo sale igual) y por eso nadie los ve en la contabilidad; lo que delata el problema es que las existencias del sistema no son las del estante. ';
+        if(q('#e2b-cat').value!=='aq')t+='la categoría manda las cuentas: el inventario y el ingreso caen en <span class="warn">'+cat.inv+' y '+cat.ing+'</span> en vez de 1405 y 4135'+(cat.invd?' (la categoría no define cuenta de inventario y se usa la de omisión)':'')+'. ';
+      }
+    }
+    o.innerHTML='<span>'+t+'</span>';
+  }
+  R.querySelectorAll('select').forEach(s=>s.addEventListener('change',pintar));
+  pintar();
+})();
+</script>
+<script>
+(function(){
+  const R=document.querySelector('[id="02-lab-1"]');
+  const q=s=>R.querySelector(s);
+  const D=[["1009","Hotel  Costa Linda","9999000700001","","555 0201"],["1012","Clinica Santa Aurora","","compras@santaaurora.example","(555) 0204"],["1038","Cliente de mostrador 22","","cliente22@correo.example","555-0921"],["1022","Cliente de mostrador 06","","cliente06@correo.example","555-0905"],["1029","Cliente de mostrador 13","","cliente13@correo.example","555-0912"],["1039","Cliente de mostrador 23","","cliente23@correo.example","555-0922"],["1008","HOTEL COSTA LINDA S.A.","9999-0007-00001","Compras@Hotel.CostaLinda.example ","5550201"],["1017","Cliente de mostrador 01","","cliente01@correo.example","555-0900"],["1030","Cliente de mostrador 14","","cliente14@correo.example","555-0913"],["1006","Interiores Andrea","9999000700007","andrea@interiores.example","555-0207"],["1001","Hostal La Ceiba","9999000700002","reservas@hostal.laceiba.example","555-0202"],["1014","Decoraciones Arco Iris","","",""],["1007","Decoraciones Arcoíris","9999000700008","","555-0208"],["1023","Cliente de mostrador 07","","cliente07@correo.example","555-0906"],["1046","Cliente de mostrador 30","","cliente30@correo.example","555-0929"],["1025","Cliente de mostrador 09","","cliente09@correo.example","555-0908"],["1004","Oficinas Prisma","9999000700005","administracion@prisma.example","555-0205"],["1041","Cliente de mostrador 25","","cliente25@correo.example","555-0924"],["1005","Café Plaza Mayor","9999000700006","cafe@plazamayor.example","555-0206"],["1020","Cliente de mostrador 04","","cliente04@correo.example","555-0903"],["1040","Cliente de mostrador 24","","cliente24@correo.example","555-0923"],["1013","Prisma Oficinas","999900070005","",""],["1032","Cliente de mostrador 16","","cliente16@correo.example","555-0915"],["1019","Cliente de mostrador 03","","cliente03@correo.example","555-0902"],["1016","Andrea Interiores","","",""],["1018","Cliente de mostrador 02","","cliente02@correo.example","555-0901"],["1024","Cliente de mostrador 08","","cliente08@correo.example","555-0907"],["1035","Cliente de mostrador 19","","cliente19@correo.example","555-0918"],["1000","Hotel Costa Linda","9999000700001","compras@hotel.costalinda.example","555-0201"],["1003","Clínica Santa Aurora","9999000700004","compras@santaaurora.example","555-0204"],["1037","Cliente de mostrador 21","","cliente21@correo.example","555-0920"],["1031","Cliente de mostrador 15","","cliente15@correo.example","555-0914"],["1043","Cliente de mostrador 27","","cliente27@correo.example","555-0926"],["1021","Cliente de mostrador 05","","cliente05@correo.example","555-0904"],["1026","Cliente de mostrador 10","","cliente10@correo.example","555-0909"],["1028","Cliente de mostrador 12","","cliente12@correo.example","555-0911"],["1034","Cliente de mostrador 18","","cliente18@correo.example","555-0917"],["1044","Cliente de mostrador 28","","cliente28@correo.example","555-0927"],["1045","Cliente de mostrador 29","","cliente29@correo.example","555-0928"],["1010","Hostal la Ceiba","","RESERVAS@hostal.laceiba.example",""],["1027","Cliente de mostrador 11","","cliente11@correo.example","555-0910"],["1036","Cliente de mostrador 20","","cliente20@correo.example","555-0919"],["1015","Café Plaza  Mayor","","","555-0206"],["1042","Cliente de mostrador 26","","cliente26@correo.example","555-0925"],["1002","Restaurante El Fogón","9999000700003","info@elfogon.example","555-0203"],["1011","Rest. El Fogon","9999 0007 00003","","555-0203"],["1033","Cliente de mostrador 17","","cliente17@correo.example","555-0916"]];
+  const REAL={'1008':'1000','1009':'1000','1010':'1001','1011':'1002','1012':'1003','1013':'1004','1014':'1007','1015':'1005','1016':'1006'};
+  const duenio=id=>REAL[id]||id;
+  const DUPES=Object.keys(REAL);
+  const quitaAc=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const digs=s=>s.replace(/\D/g,'');
+  const PAL=['sa','s','a','de','rest','la','el'];
+  function nomN(s){
+    const t=quitaAc(s.toLowerCase()).replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(x=>x&&PAL.indexOf(x)<0).sort();
+    return t.join(' ');
+  }
+  function bigr(s){const m={};let n=0;for(let i=0;i<s.length-1;i++){const b=s.substr(i,2);m[b]=(m[b]||0)+1;n++;}return [m,n];}
+  function dice(a,b){
+    const [A,na]=bigr(a),[B,nb]=bigr(b);if(!na||!nb)return 0;
+    let c=0;for(const k in A)if(B[k])c+=Math.min(A[k],B[k]);
+    return 2*c/(na+nb);
+  }
+  function unDigitoMenos(a,b){
+    // true si una cadena es la otra con un solo dígito de más
+    if(!a||!b||Math.abs(a.length-b.length)!==1)return false;
+    const l=a.length>b.length?a:b,c=a.length>b.length?b:a;
+    let i=0;while(i<c.length&&l[i]===c[i])i++;
+    return l.slice(i+1)===c.slice(i);
+  }
+  const NN=D.map(r=>({id:r[0],nombre:r[1],ident:r[2],correo:r[3],tel:r[4],nn:nomN(r[1]),id_d:digs(r[2]),co_n:r[3].trim().toLowerCase(),te_d:digs(r[4])}));
+  function calcular(){
+    const nor=q('#e2a-nor').checked;
+    const r=[1,2,3,4,5].map(i=>q('#e2a-r'+i).checked);
+    const u=+q('#e2a-u').value/100;
+    const padre={};NN.forEach(x=>padre[x.id]=x.id);
+    const f=x=>{while(padre[x]!==x){padre[x]=padre[padre[x]];x=padre[x];}return x;};
+    const motivo={};
+    for(let i=0;i<NN.length;i++)for(let j=i+1;j<NN.length;j++){
+      const a=NN[i],b=NN[j];let m='';
+      if(r[0]){const x=nor?a.id_d:a.ident,y=nor?b.id_d:b.ident;if(x&&x===y)m='identificación';}
+      if(!m&&r[1]){const x=nor?a.co_n:a.correo,y=nor?b.co_n:b.correo;if(x&&x===y)m='correo';}
+      if(!m&&r[2]){const x=nor?a.te_d:a.tel,y=nor?b.te_d:b.tel;if(x&&x===y)m='teléfono';}
+      if(!m&&r[3]&&nor&&unDigitoMenos(a.id_d,b.id_d))m='identificación con un dígito de más o de menos';
+      if(!m&&r[4]){const x=nor?a.nn:a.nombre,y=nor?b.nn:b.nombre;if(dice(x,y)>=u)m='nombre';}
+      if(m){const fa=f(a.id),fb=f(b.id);if(fa!==fb){padre[fa]=fb;}motivo[a.id]=motivo[a.id]||m;motivo[b.id]=motivo[b.id]||m;}
+    }
+    const comp={};NN.forEach(x=>{(comp[f(x.id)]=comp[f(x.id)]||[]).push(x);});
+    const grupos=Object.values(comp).filter(g=>g.length>1);
+    let falsos=0;
+    grupos.forEach(g=>{const s=new Set(g.map(x=>duenio(x.id)));g.falsos=s.size-1;falsos+=s.size-1;});
+    let hallados=0;
+    DUPES.forEach(d=>{if(grupos.some(g=>g.some(x=>x.id===d)&&g.some(x=>x.id===REAL[d])))hallados++;});
+    return {grupos,falsos,hallados,total:Object.keys(comp).length,motivo};
+  }
+  function pintar(){
+    const c=calcular();
+    q('#e2a-uv').textContent=q('#e2a-u').value+' %';
+    q('#e2a-u').disabled=!q('#e2a-r5').checked;
+    q('#e2a-cue').innerHTML='<div><b>'+NN.length+' → '+c.total+'</b><span>registros antes y después</span></div>'+
+      '<div class="'+(c.hallados===9?'bien':'')+'"><b>'+c.hallados+' de 9</b><span>duplicados reales hallados</span></div>'+
+      '<div class="'+(c.falsos?'mal':'bien')+'"><b>'+c.falsos+'</b><span>fusiones equivocadas</span></div>'+
+      '<div class="'+(9-c.hallados?'mal':'bien')+'"><b>'+(9-c.hallados)+'</b><span>duplicados que se escapan</span></div>';
+    const gr=q('#e2a-gr');gr.textContent='';
+    if(!c.grupos.length)gr.innerHTML='<div class="e2a-vacio">Ninguna regla encendida (o ninguna coincidencia): los 47 registros siguen separados.</div>';
+    c.grupos.slice().sort((a,b)=>b.length-a.length).forEach(g=>{
+      const d=document.createElement('div');d.className='e2a-g '+(g.falsos?'mal':'bien');
+      const mo=g.map(x=>c.motivo[x.id]).filter(Boolean)[0]||'';
+      const nom=g.length>5?g.slice(0,3).map(x=>x.nombre).join(', ')+' y '+(g.length-3)+' más':g.map(x=>x.nombre.replace(/\s+/g,' ')).join(' · ');
+      d.innerHTML='<b>'+(g.falsos?'Mal: se juntaron personas distintas':'Bien: el mismo cliente')+' · '+g.length+' registros · por '+mo+'</b>'+nom;
+      gr.appendChild(d);
+    });
+    let t;
+    if(!r5()&&!q('#e2a-r1').checked&&!q('#e2a-r2').checked&&!q('#e2a-r3').checked&&!q('#e2a-r4').checked)t='<b>Sin reglas no hay fusión.</b> Enciende una regla: las que miran un dato preciso (identificación, correo, teléfono) casi no se equivocan; las que miran el nombre sí.';
+    else{
+      t='<b>'+c.hallados+' de 9 duplicados hallados, '+c.falsos+' fusi'+(c.falsos===1?'ón':'ones')+' equivocada'+(c.falsos===1?'':'s')+'.</b> ';
+      if(c.falsos>=10)t+='<span class="warn">El parecido de nombre es tan laxo que junta a los clientes de mostrador, que son personas distintas con nombres casi iguales: fusionarlos destruiría 30 historias de compra.</span> ';
+      else if(c.falsos>0)t+='<span class="warn">Hay fusiones que juntan personas distintas.</span> ';
+      else if(c.hallados<9)t+='Sin errores, pero todavía se escapan '+(9-c.hallados)+': a esos solo los atrapa una persona que mire el par con calma.';
+      else t+='<span class="ok">Todo encontrado y sin errores.</span> Con otros datos esto no se logra siempre: casi nunca hay un umbral perfecto.';
+      if(!q('#e2a-nor').checked)t+=' <b>Sin limpiar</b>, «9999-0007-00001», «Compras@…CostaLinda.example » (con espacio) y «(555) 0204» no se reconocen como iguales a sus gemelos, y la regla del dígito de más o de menos no corre.';
+    }
+    q('#e2a-out').innerHTML='<span>'+t+'</span>';
+  }
+  function r5(){return q('#e2a-r5').checked;}
+  R.querySelectorAll('input').forEach(i=>i.addEventListener('input',pintar));
+  R.querySelectorAll('input[type=checkbox]').forEach(i=>i.addEventListener('change',pintar));
+  pintar();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Integraciones · ERP: el sistema que lleva la empresa · ERP: el sistema que lleva la empresa</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Qué es un ERP y cómo funciona por dentro: los datos maestros, los procesos de la venta al cobro, de la compra al pago, el inventario, la manufactura y la nómina, la contabilidad que nace sola de cada operación, la arquitectura de módulos, ORM y permisos, las integraciones, cómo se construye un módulo y cómo se elige, se implanta y se migra un ERP sin que fracase.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="integraciones">
+<header class="topbar"><a class="brand" href="index.html"><b>ERP</b>: el sistema que lleva la empresa</a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 14 DE 16</span><h1>Integraciones: APIs, EDI y conectores</h1><p class="lede">Muebles del Roble vende en su tienda, en su página web y a una cadena de tiendas que le manda las órdenes por un archivo de otra época. Este capítulo muestra cómo el ERP intercambia pedidos, facturas y existencias con esos vecinos, por qué una integración confiable define un dueño por dato, y cómo se consigue que un pedido no entre dos veces aunque la red se corte a la mitad.</p></header>
+<section><div class="prose"><p>Un jueves de noviembre, Abigail Cordero revisa los pedidos de la tienda en línea y encuentra el de una clienta dos veces: mismas sillas, misma hora, dos números. La página web había mandado el pedido, la red se cortó antes de que llegara la respuesta, la página volvió a intentar y el <b>ERP</b> (<i>Enterprise Resource Planning</i>, planificación de recursos de la empresa), que no tenía manera de saber que era el mismo, creó otro. Casimiro, en el almacén, ya había empezado a preparar los dos. Este capítulo resuelve ese problema de Muebles del Roble, que es el problema de cualquier empresa que conecta sistemas: <b>el ERP no vive solo</b>, y cada conexión es un lugar donde un dato puede perderse, duplicarse o quedar en manos del dueño equivocado.</p></div></section>
+<section><h2>Mapa de integraciones de Muebles del Roble</h2><div class="prose"><p>Muebles del Roble tiene un ERP en el centro y siete vecinos que le dan o le piden datos. Una <b>integración</b> (<i>integration</i>) es cualquier camino por el que un sistema le entrega un dato a otro sin que una persona lo copie a mano: por una <b>API</b> (<i>Application Programming Interface</i>, interfaz de programación de aplicaciones), por un <b>conector</b> (un programa pequeño que traduce entre dos sistemas), por un archivo o por un mensaje <b>EDI</b> (<i>Electronic Data Interchange</i>, intercambio electrónico de datos). Los vecinos de la empresa son los siguientes:</p><div class="tbl"><table><thead><tr><th>Vecino</th><th>Qué entrega al ERP</th><th>Qué recibe del ERP</th><th>Mecanismo</th></tr></thead><tbody><tr><td>CRM (<i>Customer Relationship Management</i>, gestión de la relación con el cliente)</td><td>la venta ganada</td><td>el estado del pedido</td><td>API</td></tr><tr><td>Tienda en línea</td><td>pedidos nuevos</td><td>existencias por producto</td><td>conector</td></tr><tr><td>Almacenes Centro (cadena de tiendas)</td><td>su orden de compra</td><td>confirmación</td><td>EDI</td></tr><tr><td>Proveedores</td><td>su factura</td><td>órdenes de compra</td><td>EDI o archivo</td></tr><tr><td>Fisco</td><td>autorización o rechazo</td><td>la factura electrónica</td><td>conector</td></tr><tr><td>Banco</td><td>el extracto</td><td>el archivo de pago</td><td>archivo plano</td></tr><tr><td>Transportista</td><td>el estado del envío</td><td>la guía de despacho</td><td>API</td></tr></tbody></table></div></div><div class="analogia"><b>Imagínalo así</b><p>Piensa en una oficina de correos. Cada empresa tiene su propia manera de escribir una dirección, de numerar sus paquetes y de decir «recibido». Para que una carta de una oficina llegue a otra no hace falta que ambas se parezcan por dentro: hace falta que acuerden el formato del sobre, quién firma la entrega y qué se hace si el cartero no encuentra a nadie. Una integración es ese acuerdo. El ERP y la tienda en línea no necesitan ser iguales; necesitan ponerse de acuerdo en el sobre.</p></div><div class="prose"><p><i>En otra empresa pasa lo mismo:</i> una distribuidora tiene los mismos vecinos y además el sistema del transportista que recoge en su bodega; un operador de internet, el sistema de la red y el de cobranza; una clínica, el laboratorio y las aseguradoras; una constructora, el banco que paga los anticipos y el sistema de planos.</p></div><figure class="fig fig-arquitectura" id="14-diagrama-1"><div class="lienzo"><svg viewBox="0 0 960 560" style="min-width:900px" role="img" aria-label="Mapa de integraciones de Muebles del Roble. En el centro está el ERP. A la izquierda cuatro vecinos: el CRM, que entrega la venta ganada y recibe el estado del pedido por API; la tienda en línea, que entrega pedidos y recibe existencias por un conector; Almacenes Centro, una cadena de tiendas que manda sus órdenes de compra por EDI; y los proveedores, que reciben órdenes de compra y mandan facturas. A la derecha tres vecinos: el fisco, que recibe la factura electrónica y devuelve autorización o rechazo; el banco, que recibe el archivo de pago de nómina y devuelve el extracto; y el transportista, que recibe la guía de despacho y devuelve el estado del envío. Cada vecino indica quién es dueño de su dato.">
+  <defs><marker id="g141-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g141-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g141-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g141-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker><marker id="g141-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g141-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g141-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+  <rect x="380" y="220" width="200" height="120" rx="10" class="c-red"/>
+  <text x="480.0" y="261.5" text-anchor="middle" class="t t-b">ERP</text>
+  <text x="480.0" y="276.5" text-anchor="middle" class="t t-s">Muebles del Roble</text>
+  <text x="480.0" y="291.5" text-anchor="middle" class="t t-s t-m">pedidos, facturas,</text>
+  <text x="480.0" y="306.5" text-anchor="middle" class="t t-s t-m">inventario, asientos</text>
+  <rect x="20" y="20" width="270" height="100" rx="10" class="c-tra"/>
+  <text x="155.0" y="59.0" text-anchor="middle" class="t t-b">CRM</text>
+  <text x="155.0" y="74.0" text-anchor="middle" class="t t-s t-m">dueño: cliente y oportunidad</text>
+  <text x="155.0" y="89.0" text-anchor="middle" class="t t-s">API: venta ganada ↓, estado ↑</text>
+  <line x1="290" y1="60" x2="380" y2="240.0" class="ln" style="stroke-width:2;stroke:var(--c-tra)" marker-end="url(#g141-tra)"/>
+  <line x1="380" y1="254.0" x2="290" y2="82" class="ln" style="stroke-width:2;stroke:var(--c-tra)" marker-end="url(#g141-tra)"/>
+  <rect x="20" y="150" width="270" height="100" rx="10" class="c-tra"/>
+  <text x="155.0" y="189.0" text-anchor="middle" class="t t-b">Tienda en línea</text>
+  <text x="155.0" y="204.0" text-anchor="middle" class="t t-s t-m">dueño: catálogo web y carrito</text>
+  <text x="155.0" y="219.0" text-anchor="middle" class="t t-s">conector: pedidos ↓, existencias ↑</text>
+  <line x1="290" y1="190" x2="380" y2="266.6666666666667" class="ln" style="stroke-width:2;stroke:var(--c-tra)" marker-end="url(#g141-tra)"/>
+  <line x1="380" y1="280.6666666666667" x2="290" y2="212" class="ln" style="stroke-width:2;stroke:var(--c-tra)" marker-end="url(#g141-tra)"/>
+  <rect x="20" y="280" width="270" height="100" rx="10" class="c-fis"/>
+  <text x="155.0" y="319.0" text-anchor="middle" class="t t-b">Almacenes Centro</text>
+  <text x="155.0" y="334.0" text-anchor="middle" class="t t-s t-m">dueño: su orden de compra</text>
+  <text x="155.0" y="349.0" text-anchor="middle" class="t t-s">EDI ORDERS: pedido ↓</text>
+  <line x1="290" y1="320" x2="380" y2="293.3333333333333" class="ln" style="stroke-width:2;stroke:var(--c-fis)" marker-end="url(#g141-fis)"/>
+  <line x1="380" y1="307.3333333333333" x2="290" y2="342" class="ln" style="stroke-width:2;stroke:var(--c-fis)" marker-end="url(#g141-fis)"/>
+  <rect x="20" y="410" width="270" height="100" rx="10" class="c-fis"/>
+  <text x="155.0" y="449.0" text-anchor="middle" class="t t-b">Proveedores</text>
+  <text x="155.0" y="464.0" text-anchor="middle" class="t t-s t-m">dueño: su factura y su entrega</text>
+  <text x="155.0" y="479.0" text-anchor="middle" class="t t-s">OC ↑, factura ↓ (EDI o archivo)</text>
+  <line x1="290" y1="450" x2="380" y2="320.0" class="ln" style="stroke-width:2;stroke:var(--c-fis)" marker-end="url(#g141-fis)"/>
+  <line x1="380" y1="334.0" x2="290" y2="472" class="ln" style="stroke-width:2;stroke:var(--c-fis)" marker-end="url(#g141-fis)"/>
+  <rect x="670" y="60" width="270" height="100" rx="10" class="c-enl"/>
+  <text x="805.0" y="99.0" text-anchor="middle" class="t t-b">Fisco</text>
+  <text x="805.0" y="114.0" text-anchor="middle" class="t t-s t-m">dueño: la autorización</text>
+  <text x="805.0" y="129.0" text-anchor="middle" class="t t-s">conector: factura ↑, respuesta ↓</text>
+  <line x1="580" y1="240.0" x2="670" y2="100" class="ln" style="stroke-width:2;stroke:var(--c-enl)" marker-end="url(#g141-enl)"/>
+  <line x1="670" y1="122" x2="580" y2="254.0" class="ln" style="stroke-width:2;stroke:var(--c-enl)" marker-end="url(#g141-enl)"/>
+  <rect x="670" y="200" width="270" height="100" rx="10" class="c-enl"/>
+  <text x="805.0" y="239.0" text-anchor="middle" class="t t-b">Banco</text>
+  <text x="805.0" y="254.0" text-anchor="middle" class="t t-s t-m">dueño: el extracto</text>
+  <text x="805.0" y="269.0" text-anchor="middle" class="t t-s">archivo plano: pago ↑, extracto ↓</text>
+  <line x1="580" y1="280.0" x2="670" y2="240" class="ln" style="stroke-width:2;stroke:var(--c-enl)" marker-end="url(#g141-enl)"/>
+  <line x1="670" y1="262" x2="580" y2="294.0" class="ln" style="stroke-width:2;stroke:var(--c-enl)" marker-end="url(#g141-enl)"/>
+  <rect x="670" y="340" width="270" height="100" rx="10" class="c-enl"/>
+  <text x="805.0" y="379.0" text-anchor="middle" class="t t-b">Transportista</text>
+  <text x="805.0" y="394.0" text-anchor="middle" class="t t-s t-m">dueño: el estado del envío</text>
+  <text x="805.0" y="409.0" text-anchor="middle" class="t t-s">API: guía ↑, estado ↓</text>
+  <line x1="580" y1="320.0" x2="670" y2="380" class="ln" style="stroke-width:2;stroke:var(--c-enl)" marker-end="url(#g141-enl)"/>
+  <line x1="670" y1="402" x2="580" y2="334.0" class="ln" style="stroke-width:2;stroke:var(--c-enl)" marker-end="url(#g141-enl)"/>
+  <text x="480" y="520" text-anchor="middle" class="t t-s t-m">Cada flecha lleva un dueño de dato y un mecanismo: la API, un conector, un archivo o un mensaje EDI.</text>
+</svg></div><figcaption><b>El mapa de Muebles del Roble.</b> El ERP está al centro. A la izquierda, el CRM, la tienda en línea, Almacenes Centro y los proveedores; a la derecha, el fisco, el banco y el transportista. Cada caja dice quién es el dueño del dato y por dónde viaja: una API, un conector, un archivo o un mensaje EDI. Las flechas son de ida y vuelta: casi ninguna integración es en un solo sentido.</figcaption></figure><div class="prose"><p>Hay dos preguntas que se hacen antes de conectar nada y que ordenan todo el capítulo. La primera: <b>¿quién es dueño de este dato?</b> Un cliente que se llama de una manera en el CRM y de otra en el ERP es el comienzo de una pelea de «mi sistema dice otra cosa». La segunda: <b>¿qué pasa cuando falla?</b> Una integración que solo funciona cuando todo sale bien es una integración que va a fallar un día de fin de mes.</p></div></section>
+<section><h2>APIs del ERP: RPC, REST y webhooks</h2><div class="prose"><p>Una API es la puerta por la que un programa le pide cosas al ERP sin usar sus pantallas. El diseño de APIs a fondo está en el curso <a href="https://aaramirez.github.io/backend/13-rest-de-verdad.html" target="_blank" rel="noopener">«Backend y APIs»</a>; aquí interesa qué ofrece un ERP y cómo se ve en <code>erp-ejemplo</code>, que imita dos estilos del mercado.</p><p>El primero es <b>RPC</b> (<i>Remote Procedure Call</i>, llamada a procedimiento remoto): el programa dice «ejecuta este método de este modelo con estos datos». Odoo lo ofrece así, sobre <b>JSON</b> (<i>JavaScript Object Notation</i>, un formato de texto para intercambiar datos) o <b>XML</b> (<i>eXtensible Markup Language</i>, lenguaje de marcado extensible, otro formato de texto), en su <a href="https://www.odoo.com/documentation/19.0/developer/reference/external_api.html" target="_blank" rel="noopener">API externa</a> con la llamada <code>execute_kw</code>, y <code>erp-ejemplo</code> lo imita en la ruta <code>/jsonrpc</code> (<b>JSON-RPC</b>, RPC con mensajes JSON). A la fecha de este curso existe la documentación de Odoo 19 y la de Odoo 20. En ambas las rutas RPC (<code>/xmlrpc</code>, <code>/jsonrpc</code>) están en desuso y se presenta una interfaz nueva, <code>/json/2</code>, disponible desde la versión 19. La página de la <a href="https://www.odoo.com/documentation/20.0/developer/reference/external_api.html" target="_blank" rel="noopener">versión 20</a> agrega que el servicio <code>db</code> se retiró en Odoo 20 y que <code>common</code> y <code>object</code> (los que usa <code>execute_kw</code>) se retiran en Odoo 22: conviene mirar la documentación de la versión que uses antes de escribir un conector nuevo.</p><p>El segundo es <b>REST</b> (<i>Representational State Transfer</i>, transferencia de estado representacional): cada tipo de documento es una dirección y se usan los verbos del protocolo <b>HTTP</b> (<i>HyperText Transfer Protocol</i>), el de la web (<code>GET</code> para leer, <code>POST</code> para crear, <code>PUT</code> para cambiar, <code>DELETE</code> para borrar). El marco Frappe, sobre el que está hecho ERPNext, lo ofrece en <a href="https://docs.frappe.io/framework/user/en/api/rest" target="_blank" rel="noopener"><code>/api/resource/&lt;tipo&gt;</code></a> y <code>erp-ejemplo</code> copia esa forma:</p><div class="tbl"><table><thead><tr><th>Qué quieres</th><th>Llamada</th></tr></thead><tbody><tr><td>leer los pedidos bloqueados</td><td><code>GET /api/resource/ventas.pedido?filters=[["estado","=","bloqueado"]]&amp;fields=["numero","total"]</code></td></tr><tr><td>crear un pedido</td><td><code>POST /api/resource/ventas.pedido</code> con el pedido en JSON</td></tr><tr><td>llamar un método de negocio</td><td><code>POST /api/metodo/ventas.pedido.confirmar</code></td></tr><tr><td>ver si el servicio está vivo</td><td><code>GET /salud</code></td></tr></tbody></table></div><p>El tercero no es una puerta de entrada sino de salida: el <b>webhook</b> (<i>webhook</i>, «gancho web»). En lugar de que el vecino pregunte cada minuto «¿hay pedidos nuevos?», el ERP le avisa cuando algo pasa. Funciona como un timbre. En <code>erp-ejemplo</code>, un registro del modelo <code>base.webhook</code> dice qué modelo vigilar, qué evento (crear, escribir o eliminar), a qué dirección avisar y con qué secreto firmar. Frappe tiene su propio <a href="https://docs.frappe.io/framework/user/en/guides/integration/webhooks" target="_blank" rel="noopener">mecanismo de webhooks</a>, con una firma opcional en una cabecera, y Odoo permite lo mismo con sus reglas de automatización. El aviso no trae el documento: trae solo lo que pasó, y quien lo recibe pide el resto por la API.</p></div><figure class="fig fig-esquema" id="14-diagrama-2"><div class="lienzo"><svg viewBox="0 0 960 520" style="min-width:900px" role="img" aria-label="Las tres puertas de la API del ERP y el camino de cada petición. A la izquierda tres clientes: un programa que habla JSON-RPC al estilo de Odoo en la ruta /jsonrpc, un conector que habla REST al estilo de Frappe en /api/resource, y una llamada a un método público en /api/metodo. Todas pasan por el mismo servidor, que primero identifica al usuario (si falla, responde 401), después revisa los derechos del usuario sobre el modelo y las reglas por registro (si falla, responde 403) y luego llama al núcleo, que valida y guarda en la base de datos (si una regla de negocio falla, responde 409 o 422). Abajo, el camino de vuelta: cuando algo se crea o cambia, el ERP avisa con un webhook firmado a un receptor externo.">
+  <defs><marker id="g142-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g142-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g142-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g142-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker><marker id="g142-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g142-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g142-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+  <rect x="20" y="40" width="250" height="70" rx="10" class="c-tra"/>
+  <text x="145.0" y="64.0" text-anchor="middle" class="t t-b">JSON-RPC (estilo Odoo)</text>
+  <text x="145.0" y="79.0" text-anchor="middle" class="t t-s t-m">POST /jsonrpc</text>
+  <text x="145.0" y="94.0" text-anchor="middle" class="t t-s t-m">execute_kw(modelo, método…)</text>
+  <rect x="20" y="150" width="250" height="70" rx="10" class="c-tra"/>
+  <text x="145.0" y="174.0" text-anchor="middle" class="t t-b">REST (estilo Frappe)</text>
+  <text x="145.0" y="189.0" text-anchor="middle" class="t t-s t-m">GET|POST /api/resource/…</text>
+  <text x="145.0" y="204.0" text-anchor="middle" class="t t-s t-m">?filters=…&amp;fields=…</text>
+  <rect x="20" y="260" width="250" height="70" rx="10" class="c-tra"/>
+  <text x="145.0" y="284.0" text-anchor="middle" class="t t-b">Método público</text>
+  <text x="145.0" y="299.0" text-anchor="middle" class="t t-s t-m">POST /api/metodo/…</text>
+  <text x="145.0" y="314.0" text-anchor="middle" class="t t-s t-m">ventas.pedido.confirmar</text>
+  <rect x="350" y="60" width="170" height="120" rx="10" class="c-fis"/>
+  <text x="435.0" y="109.0" text-anchor="middle" class="t t-b">1. ¿Quién eres?</text>
+  <text x="435.0" y="124.0" text-anchor="middle" class="t t-s t-m">usuario y clave</text>
+  <text x="435.0" y="139.0" text-anchor="middle" class="t t-s t-m">si falla: 401</text>
+  <rect x="350" y="220" width="170" height="110" rx="10" class="c-fis"/>
+  <text x="435.0" y="256.5" text-anchor="middle" class="t t-b">2. ¿Puedes?</text>
+  <text x="435.0" y="271.5" text-anchor="middle" class="t t-s t-m">derecho por modelo</text>
+  <text x="435.0" y="286.5" text-anchor="middle" class="t t-s t-m">y regla por registro</text>
+  <text x="435.0" y="301.5" text-anchor="middle" class="t t-s t-m">si falla: 403</text>
+  <rect x="600" y="140" width="160" height="120" rx="10" class="c-red"/>
+  <text x="680.0" y="189.0" text-anchor="middle" class="t t-b">3. Núcleo (ORM)</text>
+  <text x="680.0" y="204.0" text-anchor="middle" class="t t-s t-m">estados y validaciones</text>
+  <text x="680.0" y="219.0" text-anchor="middle" class="t t-s t-m">si falla: 409 / 422</text>
+  <rect x="810" y="160" width="130" height="80" rx="10" class="c-enl"/>
+  <text x="875.0" y="189.0" text-anchor="middle" class="t t-b">Base de datos</text>
+  <text x="875.0" y="204.0" text-anchor="middle" class="t t-s t-m">SQLite</text>
+  <text x="875.0" y="219.0" text-anchor="middle" class="t t-s t-m">commit o rollback</text>
+  <line x1="270" y1="75" x2="350" y2="120" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g142-muted)"/>
+  <line x1="270" y1="185" x2="350" y2="120" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g142-muted)"/>
+  <line x1="270" y1="295" x2="350" y2="270" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g142-muted)"/>
+  <line x1="435" y1="180" x2="435" y2="220" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g142-muted)"/>
+  <line x1="520" y1="275" x2="600" y2="215" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g142-muted)"/>
+  <line x1="760" y1="200" x2="810" y2="200" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g142-muted)"/>
+  <rect x="350" y="420" width="170" height="70" rx="10" class="c-fis"/>
+  <text x="435.0" y="451.5" text-anchor="middle" class="t t-b">Webhook saliente</text>
+  <text x="435.0" y="466.5" text-anchor="middle" class="t t-s t-m">POST + X-Firma (HMAC)</text>
+  <rect x="640" y="420" width="230" height="70" rx="10" class="c-enl"/>
+  <text x="755.0" y="444.0" text-anchor="middle" class="t t-b">Receptor externo</text>
+  <text x="755.0" y="459.0" text-anchor="middle" class="t t-s t-m">recalcula la firma</text>
+  <text x="755.0" y="474.0" text-anchor="middle" class="t t-s t-m">y lee el documento por la API</text>
+  <path d="M680 260 L680 340 L435 340 L435 420" class="ln ln-d" fill="none" style="stroke-width:2;stroke:var(--warm)" marker-end="url(#g142-warm)"/>
+  <text x="450" y="365" text-anchor="start" class="t t-s k-warm">al crear, cambiar o borrar</text>
+  <line x1="520" y1="455" x2="640" y2="455" class="ln" style="stroke-width:2;stroke:var(--warm)" marker-end="url(#g142-warm)"/>
+</svg></div><figcaption><b>Las tres puertas y el camino de una petición.</b> A la izquierda, tres maneras de llamar al ERP: JSON-RPC, REST y un método público. Las tres pasan por el mismo recorrido: primero el servidor identifica al usuario (si falla, responde 401, el código HTTP de «no sé quién eres»), después revisa sus derechos por modelo y las reglas por registro (si falla, 403, «sé quién eres, pero no puedes») y por último el núcleo, que usa un <b>ORM</b> (<i>object-relational mapping</i>, la capa que traduce entre los objetos del programa y las filas de la base), valida y guarda en SQLite, la base de datos de un solo archivo del proyecto (si una regla de negocio falla, 409 o 422, «el dato no es válido o choca con otro»). Abajo, el camino de vuelta: el webhook firmado que avisa a un receptor externo.</figcaption></figure><div class="prose"><p>Lo importante es que <b>las tres puertas aplican los mismos permisos que la pantalla</b>. La API no es un atajo: un usuario sin derecho a leer facturas recibe un 403 igual que si abriera el menú.</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Las tres puertas de la API y sus códigos de respuesta</h3></div><p>Vas a llamar la API de <code>erp-ejemplo</code> desde su página de documentación, sin escribir una línea de código. Necesitas el proyecto con su entorno virtual y la base creada con <code>python -m erp.iniciar</code> (el <a href="https://aaramirez.github.io/sistemas-erp/01-de-las-hojas-al-sistema-unico.html" target="_blank" rel="noopener">capítulo 1</a> y el <code>README.md</code> lo explican). En una terminal, con el entorno virtual activado, levanta la API:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>python -m api.servidor</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Abre en el navegador <code>http://127.0.0.1:8400/docs</code>. Esa página, que <b>FastAPI</b> (el marco de Python con que está hecha la API del proyecto) genera sola, lista las rutas y deja probarlas. Haz tres pruebas con la ruta <code>GET /api/resource/{modelo}</code>, pulsando «Try it out»:</p><ol class="steps"><li><span>Modelo <code>base.tercero</code>, cabecera <code>authorization</code> con el valor <code>token acordero:roble2026</code>, y pulsa «Execute».</span></li><li><span>Lo mismo con <code>token acordero:mala</code> (una clave equivocada).</span></li><li><span>Modelo <code>contabilidad.factura</code> con <code>token svc_tienda:tienda2026</code>, el usuario técnico de la tienda en línea.</span></li></ol><p>Compara la forma de la llamada con la de la <a href="https://www.odoo.com/documentation/19.0/developer/reference/external_api.html" target="_blank" rel="noopener">API externa de Odoo</a> y la de la <a href="https://docs.frappe.io/framework/user/en/api/rest" target="_blank" rel="noopener">REST de Frappe</a>. Cuando termines, detén el servidor con Ctrl+C.</p><p><b>Qué observar:</b> la primera prueba da 200 y trae los clientes con su límite de crédito; la segunda, 401 con «usuario o clave incorrectos» (no sabemos quién eres); la tercera, 403 con «el usuario 'svc_tienda' no tiene derecho a leer en contabilidad.factura» (sabemos quién eres, pero no puedes). Esos dos códigos distintos son la diferencia entre autenticar y autorizar.</p></div></section>
+<section><h2>EDI: los mensajes estándar entre empresas</h2><div class="prose"><p>Almacenes Centro, la cadena que le compra a Muebles del Roble, no usa una página web para pedir. Cada vez que repone sus tiendas, su sistema le manda a Muebles del Roble un archivo de texto con la orden de compra. Eso es EDI: documentos comerciales (órdenes, avisos de envío, facturas) en un formato estándar que una computadora lee sin que nadie los transcriba. Existe desde antes de internet y sigue siendo la forma en que muchas cadenas grandes, fabricantes y aduanas se hablan.</p><p>Hay dos familias principales. <b>EDIFACT</b> (<i>EDI for Administration, Commerce and Transport</i>, intercambio electrónico de datos para la administración, el comercio y el transporte) es el estándar de las Naciones Unidas, de uso mundial (<a href="https://en.wikipedia.org/wiki/EDIFACT" target="_blank" rel="noopener">resumen en Wikipedia</a>); <b>X12</b> es el de Estados Unidos, mantenido por el comité de estándares acreditado (<i>Accredited Standards Committee</i>) <a href="https://x12.org/" target="_blank" rel="noopener">X12</a>. El mensaje de pedido de EDIFACT se llama <code>ORDERS</code>, y Muebles del Roble recibe la versión «D.96A». La idea de fondo es la misma que una hoja de pedido en papel: unos renglones fijos en un orden fijo, solo que escritos con separadores en lugar de columnas.</p></div><figure class="fig fig-esquema" id="14-diagrama-3"><div class="lienzo"><svg viewBox="0 0 960 560" style="min-width:900px" role="img" aria-label="Anatomía de la orden de compra EDIFACT de Almacenes Centro y a qué campo del pedido de venta va cada segmento. A la izquierda, los segmentos del mensaje: BGM con el número OC-CENTRO-2026-0418 va a la referencia externa; DTM 137 con 20261105 va a la fecha del pedido; DTM 2 con 20261112 va a la fecha de entrega; NAD BY con 9999000500001 identifica al cliente Almacenes Centro; y tres grupos de LIN, QTY y PRI forman las tres líneas: 30 MUE-001 a 85, 12 MUE-003 a 150 y 24 REV-001 a 32. A la derecha, el pedido de venta resultante, con base 5.118,00 y total con IVA de 5.885,70. Los segmentos UNB, UNH, UNS, UNT y UNZ son el sobre y la cabecera del mensaje.">
+  <defs><marker id="g143-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g143-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g143-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g143-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker><marker id="g143-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g143-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g143-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+  <text x="20" y="28" text-anchor="start" class="t t-b">Mensaje EDIFACT (texto plano)</text>
+  <text x="560" y="28" text-anchor="start" class="t t-b">Pedido de venta en el ERP</text>
+  <rect x="20" y="50" width="450" height="40" rx="8" class="c-fis"/>
+  <text x="32" y="75" text-anchor="start" class="t t-s t-mono">UNH+1+ORDERS:D:96A:UN'</text>
+  <text x="480" y="75" text-anchor="start" class="t t-s t-m">→ cabecera: tipo y versión</text>
+  <rect x="20" y="102" width="450" height="40" rx="8" class="c-tra"/>
+  <text x="32" y="127" text-anchor="start" class="t t-s t-mono">BGM+220+OC-CENTRO-2026-0418+9'</text>
+  <rect x="560" y="102" width="380" height="40" rx="8" class="caja"/>
+  <text x="572" y="119" text-anchor="start" class="t t-s t-m">referencia externa</text>
+  <text x="572" y="135" text-anchor="start" class="t t-s t-b">OC-CENTRO-2026-0418 (canal edi)</text>
+  <line x1="470" y1="122" x2="560" y2="122" class="ln" style="stroke-width:2;stroke:var(--c-tra)" marker-end="url(#g143-tra)"/>
+  <rect x="20" y="154" width="450" height="40" rx="8" class="c-tra"/>
+  <text x="32" y="179" text-anchor="start" class="t t-s t-mono">DTM+137:20261105:102'</text>
+  <rect x="560" y="154" width="380" height="40" rx="8" class="caja"/>
+  <text x="572" y="171" text-anchor="start" class="t t-s t-m">fecha del pedido</text>
+  <text x="572" y="187" text-anchor="start" class="t t-s t-b">5-11-2026</text>
+  <line x1="470" y1="174" x2="560" y2="174" class="ln" style="stroke-width:2;stroke:var(--c-tra)" marker-end="url(#g143-tra)"/>
+  <rect x="20" y="206" width="450" height="40" rx="8" class="c-tra"/>
+  <text x="32" y="231" text-anchor="start" class="t t-s t-mono">DTM+2:20261112:102'</text>
+  <rect x="560" y="206" width="380" height="40" rx="8" class="caja"/>
+  <text x="572" y="223" text-anchor="start" class="t t-s t-m">fecha de entrega pedida</text>
+  <text x="572" y="239" text-anchor="start" class="t t-s t-b">12-11-2026</text>
+  <line x1="470" y1="226" x2="560" y2="226" class="ln" style="stroke-width:2;stroke:var(--c-tra)" marker-end="url(#g143-tra)"/>
+  <rect x="20" y="258" width="450" height="40" rx="8" class="c-tra"/>
+  <text x="32" y="283" text-anchor="start" class="t t-s t-mono">NAD+BY+9999000500001::9'</text>
+  <rect x="560" y="258" width="380" height="40" rx="8" class="caja"/>
+  <text x="572" y="275" text-anchor="start" class="t t-s t-m">cliente</text>
+  <text x="572" y="291" text-anchor="start" class="t t-s t-b">Almacenes Centro (por identificación)</text>
+  <line x1="470" y1="278" x2="560" y2="278" class="ln" style="stroke-width:2;stroke:var(--c-tra)" marker-end="url(#g143-tra)"/>
+  <rect x="20" y="310" width="450" height="40" rx="8" class="c-tra"/>
+  <text x="32" y="335" text-anchor="start" class="t t-s t-mono">LIN+1++MUE-001:SRV'  QTY+21:30'  PRI+AAA:85.00'</text>
+  <rect x="560" y="310" width="380" height="40" rx="8" class="caja"/>
+  <text x="572" y="327" text-anchor="start" class="t t-s t-m">línea 1</text>
+  <text x="572" y="343" text-anchor="start" class="t t-s t-b">30 × MUE-001 a 85,00</text>
+  <line x1="470" y1="330" x2="560" y2="330" class="ln" style="stroke-width:2;stroke:var(--c-tra)" marker-end="url(#g143-tra)"/>
+  <rect x="20" y="362" width="450" height="40" rx="8" class="c-tra"/>
+  <text x="32" y="387" text-anchor="start" class="t t-s t-mono">LIN+2++MUE-003:SRV'  QTY+21:12'  PRI+AAA:150.00'</text>
+  <rect x="560" y="362" width="380" height="40" rx="8" class="caja"/>
+  <text x="572" y="379" text-anchor="start" class="t t-s t-m">línea 2</text>
+  <text x="572" y="395" text-anchor="start" class="t t-s t-b">12 × MUE-003 a 150,00</text>
+  <line x1="470" y1="382" x2="560" y2="382" class="ln" style="stroke-width:2;stroke:var(--c-tra)" marker-end="url(#g143-tra)"/>
+  <rect x="20" y="414" width="450" height="40" rx="8" class="c-tra"/>
+  <text x="32" y="439" text-anchor="start" class="t t-s t-mono">LIN+3++REV-001:SRV'  QTY+21:24'  PRI+AAA:32.00'</text>
+  <rect x="560" y="414" width="380" height="40" rx="8" class="caja"/>
+  <text x="572" y="431" text-anchor="start" class="t t-s t-m">línea 3</text>
+  <text x="572" y="447" text-anchor="start" class="t t-s t-b">24 × REV-001 a 32,00</text>
+  <line x1="470" y1="434" x2="560" y2="434" class="ln" style="stroke-width:2;stroke:var(--c-tra)" marker-end="url(#g143-tra)"/>
+  <rect x="20" y="466" width="450" height="40" rx="8" class="c-fis"/>
+  <text x="32" y="491" text-anchor="start" class="t t-s t-mono">UNS+S'  UNT+17+1'  UNZ+1+EDI00418'</text>
+  <text x="480" y="491" text-anchor="start" class="t t-s t-m">→ cierre: si falta UNT, se rechaza</text>
+  <text x="560" y="545" text-anchor="start" class="t t-b k-sis">Base 5.118,00 · IVA 15 % · total 5.885,70</text>
+  <text x="20" y="545" text-anchor="start" class="t t-s t-m">Separadores: ' cierra el segmento · + separa elementos · : separa componentes</text>
+</svg></div><figcaption><b>Anatomía de la orden de compra de Almacenes Centro.</b> A la izquierda, los segmentos del mensaje EDIFACT; a la derecha, el campo del pedido de venta al que va cada uno. <code>BGM</code> lleva el número del pedido del cliente a la referencia externa; las dos <code>DTM</code>, la fecha del pedido y la de entrega; <code>NAD+BY</code>, la identificación que sirve para encontrar al cliente; y cada grupo <code>LIN</code>, <code>QTY</code> y <code>PRI</code>, una línea con producto, cantidad y precio. Los segmentos del sobre (<code>UNB</code>, <code>UNH</code>, <code>UNS</code>, <code>UNT</code>, <code>UNZ</code>) abren y cierran el mensaje; <code>UNT+17+1</code> dice que el mensaje tiene 17 segmentos, de <code>UNH</code> a <code>UNT</code>, contando los dos. Abajo, la base y el total con el IVA (impuesto al valor agregado).</figcaption></figure><div class="prose"><p><i>Esta sección tiene código; si no programas, lee este párrafo y salta al laboratorio.</i> Un mensaje EDIFACT es texto plano: cada <b>segmento</b> (<i>segment</i>) termina en un apóstrofo, sus elementos van separados por <code>+</code> y los componentes de un elemento por <code>:</code>. El conector de <code>erp-ejemplo</code> lo parte con una función que respeta el carácter de escape <code>?</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">def _partir(texto, separador):</span>
+<span class="ln">    """Parte por ``separador`` respetando el escape ``?``."""</span>
+<span class="ln">    partes, actual, escapado = [], "", False</span>
+<span class="ln">    for c in texto:</span>
+<span class="ln">        if escapado:</span>
+<span class="ln">            actual += c</span>
+<span class="ln">            escapado = False</span>
+<span class="ln">        elif c == "?":</span>
+<span class="ln">            escapado = True</span>
+<span class="ln">        elif c == separador:</span>
+<span class="ln">            partes.append(actual)</span>
+<span class="ln">            actual = ""</span>
+<span class="ln">        else:</span>
+<span class="ln">            actual += c</span>
+<span class="ln">    partes.append(actual)</span>
+<span class="ln">    return partes</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Con eso, el mensaje de ejemplo (<code>orden_compra_almacenes_centro.edi</code>) se convierte en el pedido <code>OC-CENTRO-2026-0418</code>: 30 sillas <code>MUE-001</code> a 85, 12 mesas de centro <code>MUE-003</code> a 150 y 24 productos de reventa <code>REV-001</code> a 32, base de 5.118,00 y 5.885,70 con el IVA del 15 %. Dos cosas del conector merecen atención. Primera: un mensaje al que le falta el segmento de cierre <code>UNT</code> <b>se rechaza</b>, porque un archivo cortado a la mitad no debe convertirse en pedido. Segunda: el número de pedido del cliente (<code>BGM</code>) se guarda como <b>referencia externa</b> del pedido, y esa referencia es la que hará posible que leer el mensaje dos veces no cree dos pedidos.</p></div><div class="lab" id="14-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Sincronización con la tienda en línea</h3></div><p class="hint">Envía los seis pedidos de la tienda en línea al ERP. Provoca un corte de red durante el envío y mira qué pasa cuando la tienda reintenta, con y sin la defensa de reconocer la referencia externa. Cuenta los duplicados y su monto.</p><style>
+[id="14-lab-1"] .e14a-par{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:700px){[id="14-lab-1"] .e14a-par{grid-template-columns:minmax(0,1fr)}}
+[id="14-lab-1"] .e14a-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;display:grid;gap:6px;align-content:start;min-width:0}
+[id="14-lab-1"] .e14a-caja h4{margin:0;font:700 .72rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="14-lab-1"] .e14a-fila{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;border:1.5px solid var(--line);border-radius:8px;padding:5px 8px;font:500 .82rem var(--f-display);background:var(--paper)}
+[id="14-lab-1"] .e14a-fila code{font:600 .76rem var(--f-mono)}
+[id="14-lab-1"] .e14a-fila small{font:500 .74rem var(--f-mono);color:var(--muted)}
+[id="14-lab-1"] .e14a-fila.ok{border-color:var(--good);background:var(--good-soft)}
+[id="14-lab-1"] .e14a-fila.sin{border-color:var(--warm);border-style:dashed;background:var(--warm-soft)}
+[id="14-lab-1"] .e14a-fila.mal{border-color:var(--warm);background:var(--warm-soft)}
+[id="14-lab-1"] .e14a-fila.dup{border-color:var(--warm);background:var(--warm-soft);font-weight:700}
+[id="14-lab-1"] .e14a-vacio{color:var(--muted);font:italic .82rem var(--f-display)}
+[id="14-lab-1"] .e14a-reg{font:500 .76rem var(--f-mono);color:var(--muted);display:grid;gap:2px;max-height:140px;overflow:auto}
+</style>
+<div class="opciones">
+  <label>La red durante el envío<select id="e14a-red" aria-label="Estado de la red durante el envío"><option value="sana">Sana</option><option value="corta">Se corta: se pierde la respuesta de los pedidos 3 y 4</option></select></label>
+  <label>El ERP reconoce la referencia externa<select id="e14a-ide" aria-label="Si el ERP reconoce la referencia externa"><option value="si">Sí (la referencia es la llave)</option><option value="no">No (crea lo que le llegue)</option></select></label>
+</div>
+<div class="btns">
+  <button class="primary" id="e14a-env" type="button">Enviar el lote</button>
+  <button id="e14a-rei" type="button">Reintentar los que quedaron sin respuesta</button>
+  <button id="e14a-res" type="button">Reiniciar</button>
+</div>
+<div class="e14a-par">
+  <div class="e14a-caja"><h4>Tienda en línea: su lista de pedidos</h4><div id="e14a-tienda" style="display:grid;gap:5px"></div></div>
+  <div class="e14a-caja"><h4>ERP: pedidos creados (canal en línea)</h4><div id="e14a-erp" style="display:grid;gap:5px"></div></div>
+</div>
+<div class="e14a-caja"><h4>Mensajes</h4><div class="e14a-reg" id="e14a-reg" aria-live="polite"></div></div>
+<div class="readout texto" aria-live="polite" id="e14a-out"></div>
+<p class="hint">Son los seis pedidos de <code>pedidos_tienda.json</code> con sus totales con IVA del 15 %. El pedido <b>WEB-70005</b> trae un producto que no existe y el ERP lo rechaza siempre. En el proyecto real el ERP sí reconoce la referencia (la pareja canal y referencia es única); aquí puedes apagar esa defensa para ver qué pasaría sin ella. «Se corta la red» significa que el ERP recibe y guarda el pedido, pero la respuesta no llega a la tienda.</p></div><div class="lab" id="14-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Decodifica la orden de compra EDI</h3></div><p class="hint">Toca cada segmento del mensaje de Almacenes Centro y mira a qué campo del pedido de venta corresponde. Después quita el segmento de cierre y prueba a importarlo, y finalmente importa el mensaje completo dos veces.</p><style>
+[id="14-lab-2"] .e14b-par{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:10px}
+@media (max-width:760px){[id="14-lab-2"] .e14b-par{grid-template-columns:minmax(0,1fr)}}
+[id="14-lab-2"] .e14b-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;display:grid;gap:6px;align-content:start;min-width:0}
+[id="14-lab-2"] .e14b-caja h4{margin:0;font:700 .72rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="14-lab-2"] .e14b-segs{display:grid;gap:4px}
+[id="14-lab-2"] .e14b-seg{font:600 .74rem var(--f-mono);text-align:left;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);border-radius:6px;padding:4px 8px;cursor:pointer;overflow-wrap:anywhere}
+[id="14-lab-2"] .e14b-seg.visto{border-color:var(--good)}
+[id="14-lab-2"] .e14b-seg.sel{border-color:var(--accent);background:var(--accent-soft)}
+[id="14-lab-2"] .e14b-seg[disabled]{opacity:.4;text-decoration:line-through;cursor:default}
+[id="14-lab-2"] .e14b-el{display:flex;flex-wrap:wrap;gap:4px;font:600 .8rem var(--f-mono)}
+[id="14-lab-2"] .e14b-el span{border:1px solid var(--line);border-radius:5px;padding:2px 6px;background:var(--paper)}
+[id="14-lab-2"] .e14b-el span.dest{border-color:var(--accent);background:var(--accent-soft)}
+[id="14-lab-2"] .e14b-f{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font:500 .84rem var(--f-display);border-bottom:1px dashed var(--line);padding:3px 0}
+[id="14-lab-2"] .e14b-f span:first-child{color:var(--muted)}
+[id="14-lab-2"] .e14b-f span:last-child{font-family:var(--f-mono);font-size:.8rem;text-align:right}
+[id="14-lab-2"] .e14b-f.vacio span:last-child{color:var(--muted);font-style:italic}
+[id="14-lab-2"] .e14b-f.nuevo{background:var(--accent-soft);border-radius:6px}
+[id="14-lab-2"] .e14b-chk{display:flex;gap:8px;align-items:center;font:500 .86rem var(--f-display)}
+</style>
+<div class="btns">
+  <button id="e14b-todo" type="button">Ver todos los segmentos</button>
+  <button class="primary" id="e14b-imp" type="button">Importar el mensaje</button>
+  <button id="e14b-res" type="button">Reiniciar</button>
+  <label class="e14b-chk"><input type="checkbox" id="e14b-unt"> Quitar el segmento UNT (cierre)</label>
+</div>
+<div class="e14b-par">
+  <div class="e14b-caja"><h4>El mensaje: toca un segmento</h4><div class="e14b-segs" id="e14b-segs"></div></div>
+  <div style="display:grid;gap:10px;align-content:start;min-width:0">
+    <div class="e14b-caja" aria-live="polite"><h4>Qué dice el segmento</h4><div class="e14b-el" id="e14b-el"></div><div id="e14b-sig" style="font:500 .86rem var(--f-display)"></div></div>
+    <div class="e14b-caja"><h4>El pedido de venta que se arma</h4><div id="e14b-ped"></div></div>
+  </div>
+</div>
+<div class="readout texto" aria-live="polite" id="e14b-out"></div>
+<p class="hint">El mensaje es <code>orden_compra_almacenes_centro.edi</code>: una orden de compra de Almacenes Centro (EDIFACT ORDERS, versión D.96A). Un apóstrofo cierra cada segmento, el <code>+</code> separa elementos y los dos puntos separan componentes. Las partes marcadas en el segmento son las que el conector lleva al pedido; las demás las ignora. Importar dos veces: la primera crea el pedido y la segunda reconoce la referencia externa y no crea otro.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Leer una orden de compra EDI</h3></div><p>Vas a leer el mensaje de Almacenes Centro, ver el significado de cada segmento e importarlo dos veces en tu base. Necesitas el proyecto <code>erp-ejemplo</code> con su entorno virtual y la base creada (<code>python -m erp.iniciar</code>). Desde la raíz del proyecto:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>python -m cap14.leer_edi --solo-leer</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m cap14.leer_edi</code><button type="button" class="copiar">Copiar</button></div></div></div><p>La primera línea solo explica el mensaje; la segunda además lo importa en <code>erp.db</code>. Si corres la segunda una vez más, verás lo mismo.</p><p><b>Qué observar:</b> en la importación 1 el programa dice «creado» y da un número de pedido (en una base recién creada, <code>PV/2026/0697</code>), estado «confirmado», base 5118.00 y total 5885.70; en la importación 2 dice «ya existía» con <b>el mismo número</b>, y la última línea cuenta un solo pedido con esa referencia. En la salida de la lectura, el cierre dice <code>UNT+17+1</code>: 17 segmentos, de <code>UNH</code> a <code>UNT</code>, contando los dos. El programa no guardó ninguna lista de lo que ya leyó: preguntó al ERP si existía un pedido del canal <code>edi</code> con esa referencia externa.</p></div><div class="prose"><p><b>¿Y los equivalentes modernos?</b> Los mismos documentos hoy viajan también como JSON o XML por una API, o por redes de intercambio de facturas y órdenes que fijan su formato por país. Un ERP actual suele ofrecer ambas: el mensaje EDI heredado para las cadenas que no van a cambiar su sistema, y una API para quien sí puede. El cliente decide, no el proveedor.</p></div></section>
+<section><h2>Conectores, plataformas de integración y archivos planos</h2><div class="prose"><p>Hay tres maneras de mover un dato entre dos sistemas, y se elige según quién cambia qué:</p><ul><li><b>Archivo plano</b> (<i>flat file</i>): un sistema escribe un archivo (<b>CSV</b>, <i>Comma-Separated Values</i>, valores separados por comas; o de ancho fijo) y el otro lo lee, a una hora fija. Es lo más simple y lo más antiguo, y todavía es la forma habitual de hablar con muchos bancos: el ERP genera el archivo de pago de la nómina (<code>salida/pago_nomina_2026-11.csv</code>) y el banco devuelve un extracto. Falla en silencio si nadie vigila que el archivo llegó.</li><li><b>Conector</b> (<i>connector</i>): un programa pequeño que sabe las dos lenguas, lee de un lado, traduce y escribe del otro. El conector de la tienda y el de la factura electrónica de <code>erp-ejemplo</code> son de este tipo. Tiene la ventaja de ser exacto y la desventaja de que alguien lo escribió y alguien debe mantenerlo.</li><li><b>Plataforma de integración</b> (<i>integration platform</i>): un producto que trae conectores ya hechos y una pantalla para armar flujos («cuando llegue un pedido de la tienda, créalo en el ERP»). Zapier, Make, n8n y las plataformas de integración de los grandes proveedores son ejemplos del mercado. Ahorran escribir código para los casos comunes y se vuelven caras o rígidas cuando el caso no lo es.</li></ul><div class="tbl"><table><thead><tr><th>Cuándo</th><th>Conviene</th></tr></thead><tbody><tr><td>el vecino solo sabe dejar un archivo, o es un banco</td><td>archivo plano</td></tr><tr><td>el flujo es único de la empresa, con reglas propias</td><td>conector escrito a la medida</td></tr><tr><td>hay muchos vecinos y los conectores ya existen</td><td>plataforma de integración</td></tr><tr><td>el vecino es una cadena que exige EDI</td><td>conector EDI, o un servicio que traduce</td></tr></tbody></table></div><p>La regla de oro es la misma para las tres: <b>un conector no debe tener permisos de persona</b>. El de la tienda actúa como un usuario técnico con lo mínimo que necesita, y el capítulo anterior, <a href="https://aaramirez.github.io/sistemas-erp/13-personalizar-sin-romper.html" target="_blank" rel="noopener">«Personalizar sin romper»</a>, insiste en que cada conector extra es una pieza que cambia cuando el ERP se actualiza. El patrón de «sistema con muchos conectores» y sus alternativas están en <a href="https://aaramirez.github.io/backend/21-patrones-de-integracion.html" target="_blank" rel="noopener">«Backend y APIs»</a>.</p></div></section>
+<section><h2>El pedido ganado que llega desde el CRM</h2><div class="prose"><p>Hay una integración que une el curso con otro: la que lleva al ERP lo que el CRM ganó. El <a href="https://aaramirez.github.io/sistemas-crm/02-vista-360-e-integracion.html" target="_blank" rel="noopener">CRM</a> es el sistema que conoce al cliente; el ERP, el que lleva el pedido y el dinero. Cuando una oportunidad pasa a «ganada», el CRM le entrega al ERP lo mínimo para crear el pedido, y el ERP le devuelve el estado hito por hito. Ese camino se cuenta desde el lado del CRM en <a href="https://aaramirez.github.io/sistemas-crm/07-de-la-venta-a-la-activacion.html" target="_blank" rel="noopener">«De la venta a la activación»</a>; aquí interesa el principio que lo hace funcionar: <b>cada dato tiene un solo dueño, y la sincronización va en un solo sentido por dato.</b></p></div><figure class="fig fig-flujo" id="14-diagrama-6"><div class="lienzo"><svg viewBox="0 0 960 580" style="min-width:800px" role="img" aria-label="Secuencia del pedido que llega desde el CRM, con tres participantes: el CRM, el ERP y el almacén. Uno: en el CRM la oportunidad pasa a ganada. Dos: el CRM envía al ERP lo mínimo para el pedido, con una referencia externa. Tres: el ERP crea el pedido sin duplicarlo si la referencia ya existe. Cuatro: el ERP responde al CRM con el número del pedido y el estado creado. Cinco: el ERP deja la entrega por preparar en el almacén. Seis: el almacén valida la entrega. Siete: el ERP factura al cliente. Ocho: el ERP avisa al CRM que el pedido fue entregado. Nueve: el ERP avisa al CRM que fue facturado y con qué saldo. A la derecha, tres fases: la entrega de la venta, la preparación y entrega, y el seguimiento que vuelve al CRM.">
+  <defs><marker id="g146-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g146-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g146-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker></defs>
+  <rect x="30" y="14" width="170" height="50" rx="10" class="c-apl"/>
+  <text x="115.0" y="35.5" text-anchor="middle" class="t t-b">CRM</text>
+  <text x="115.0" y="50.5" text-anchor="middle" class="t t-s t-m">conoce al cliente</text>
+  <rect x="290" y="14" width="170" height="50" rx="10" class="c-red"/>
+  <text x="375.0" y="35.5" text-anchor="middle" class="t t-b">ERP</text>
+  <text x="375.0" y="50.5" text-anchor="middle" class="t t-s t-m">dueño del pedido</text>
+  <rect x="550" y="14" width="170" height="50" rx="10" class="c-enl"/>
+  <text x="635.0" y="35.5" text-anchor="middle" class="t t-b">Almacén</text>
+  <text x="635.0" y="50.5" text-anchor="middle" class="t t-s t-m">Casimiro y su equipo</text>
+  <line x1="115" y1="64" x2="115" y2="560" class="vida"/>
+  <line x1="375" y1="64" x2="375" y2="560" class="vida"/>
+  <line x1="635" y1="64" x2="635" y2="560" class="vida"/>
+  <rect x="20" y="85" width="190" height="30" rx="8" class="c-apl"/>
+  <text x="115" y="105" text-anchor="middle" class="t t-s t-b">① oportunidad «ganada»</text>
+  <line x1="115" y1="160" x2="375" y2="160" class="ln" style="stroke-width:2;stroke:var(--c-apl)" marker-end="url(#g146-apl)"/>
+  <text x="245" y="152" text-anchor="middle" class="t t-s t-b">② pedido + referencia</text>
+  <rect x="265" y="185" width="220" height="30" rx="8" class="c-red"/>
+  <text x="375" y="205" text-anchor="middle" class="t t-s t-b">③ crea el pedido, sin duplicar</text>
+  <line x1="375" y1="260" x2="115" y2="260" class="ln" style="stroke-width:2;stroke:var(--c-red)" marker-end="url(#g146-red)"/>
+  <text x="245" y="252" text-anchor="middle" class="t t-s t-b">④ número y estado: creado</text>
+  <line x1="375" y1="315" x2="635" y2="315" class="ln" style="stroke-width:2;stroke:var(--c-red)" marker-end="url(#g146-red)"/>
+  <text x="505" y="307" text-anchor="middle" class="t t-s t-b">⑤ entrega por preparar</text>
+  <line x1="635" y1="365" x2="375" y2="365" class="ln" style="stroke-width:2;stroke:var(--c-enl)" marker-end="url(#g146-enl)"/>
+  <text x="505" y="357" text-anchor="middle" class="t t-s t-b">⑥ entrega validada</text>
+  <rect x="265" y="400" width="220" height="30" rx="8" class="c-red"/>
+  <text x="375" y="420" text-anchor="middle" class="t t-s t-b">⑦ factura al cliente</text>
+  <line x1="375" y1="470" x2="115" y2="470" class="ln" style="stroke-width:2;stroke:var(--c-red)" marker-end="url(#g146-red)"/>
+  <text x="245" y="462" text-anchor="middle" class="t t-s t-b">⑧ aviso: entregado</text>
+  <line x1="375" y1="520" x2="115" y2="520" class="ln" style="stroke-width:2;stroke:var(--c-red)" marker-end="url(#g146-red)"/>
+  <text x="245" y="512" text-anchor="middle" class="t t-s t-b">⑨ aviso: facturado y saldo</text>
+  <rect x="770" y="84" width="170" height="190" rx="10" class="caja"/>
+  <text x="855" y="170" text-anchor="middle" class="t t-s t-b">Entrega de</text>
+  <text x="855" y="186" text-anchor="middle" class="t t-s t-b">la venta</text>
+  <text x="855" y="206" text-anchor="middle" class="t t-s t-m">pasos ① a ④</text>
+  <rect x="770" y="290" width="170" height="100" rx="10" class="caja"/>
+  <text x="855" y="334" text-anchor="middle" class="t t-s t-b">Preparación</text>
+  <text x="855" y="350" text-anchor="middle" class="t t-s t-b">y entrega</text>
+  <text x="855" y="370" text-anchor="middle" class="t t-s t-m">pasos ⑤ y ⑥</text>
+  <rect x="770" y="400" width="170" height="145" rx="10" class="caja"/>
+  <text x="855" y="456" text-anchor="middle" class="t t-s t-b">Seguimiento</text>
+  <text x="855" y="472" text-anchor="middle" class="t t-s t-b">que vuelve al CRM</text>
+  <text x="855" y="492" text-anchor="middle" class="t t-s t-m">pasos ⑦ a ⑨</text>
+</svg></div><figcaption><b>El pedido que llega desde el CRM.</b> Tres participantes arriba, el CRM, el ERP y el almacén, y tres fases a la derecha. ① En el CRM la oportunidad pasa a «ganada». ② El CRM manda al ERP lo mínimo para el pedido, con una referencia externa. ③ El ERP crea el pedido y no lo duplica si la referencia ya existe. ④ El ERP responde con el número y el estado «creado». ⑤ y ⑥ El ERP deja la entrega por preparar y el almacén la valida. ⑦ El ERP factura. ⑧ y ⑨ El ERP le avisa al CRM «entregado» y «facturado», con el saldo. Todo lo que vuelve al CRM lo manda el ERP, que es el dueño del pedido.</figcaption></figure><div class="prose"><div class="tbl"><table><thead><tr><th>Dato</th><th>Dueño</th><th>Dirección</th><th>Por qué</th></tr></thead><tbody><tr><td>nombre, contacto y canal preferido del cliente</td><td>CRM</td><td>CRM → ERP</td><td>el CRM habla con la persona</td></tr><tr><td>identificación fiscal y condición de pago</td><td>ERP</td><td>ERP → CRM</td><td>tiene efectos contables y legales</td></tr><tr><td>precio, producto y monto del pedido</td><td>ERP</td><td>ERP → CRM</td><td>es quien factura</td></tr><tr><td>etapa de la venta y motivo de pérdida</td><td>CRM</td><td>no viaja</td><td>es historia comercial, no del pedido</td></tr><tr><td>estado del pedido (creado, entregado, facturado)</td><td>ERP</td><td>ERP → CRM</td><td>lo mueve el almacén, no el vendedor</td></tr><tr><td>saldo de la cuenta y facturas vencidas</td><td>ERP</td><td>ERP → CRM</td><td>el vendedor lo consulta, no lo edita</td></tr></tbody></table></div><p>Un dato con dos dueños termina en dos verdades. Si el nombre del cliente se puede cambiar en los dos sistemas y cada cambio se copia al otro, tarde o temprano los dos cambios chocan y gana el último que llegó, que no es necesariamente el correcto. La regla corta para decidir: <b>el sistema que tiene consecuencias legales o contables sobre el dato es su dueño.</b> Y para lo que de verdad se edita en dos sistemas, se elige uno como maestro y el otro lo recibe en solo lectura; el gobierno de datos entre varios sistemas se toca en el <a href="https://aaramirez.github.io/sistemas-erp/02-datos-maestros.html" target="_blank" rel="noopener">capítulo 2</a>.</p></div></section>
+<section><h2>Idempotencia, reintentos y la cola de errores</h2><div class="prose"><p>Volvamos al pedido de la clienta que apareció dos veces. La red se cortó <b>después</b> de que el ERP guardó el pedido y <b>antes</b> de que la respuesta llegara. Desde el punto de vista de la tienda, el envío falló; desde el del ERP, tuvo éxito. Ninguno de los dos mintió. Es el problema clásico de las redes: <b>no se puede saber, desde un lado, si un mensaje sin respuesta se perdió o si su respuesta se perdió.</b> La salida práctica es reintentar, y por eso lo que importa es que reintentar sea seguro.</p><p>Una operación <b>idempotente</b> (<i>idempotent</i>) es la que da el mismo resultado si se repite. Apagar la luz es idempotente (apagarla otra vez no cambia nada); «agregar una silla al pedido» no lo es. Para volver idempotente la creación de un pedido hace falta una <b>llave de idempotencia</b> (<i>idempotency key</i>): algo que identifica al pedido de manera estable aunque llegue diez veces. En Muebles del Roble esa llave ya existe y es la <b>referencia externa</b>: el pedido de la tienda trae <code>WEB-70001</code>, el de Almacenes Centro trae <code>OC-CENTRO-2026-0418</code>, y la pareja <i>canal + referencia</i> es única en el ERP. El <a href="https://aaramirez.github.io/backend/16-idempotencia.html" target="_blank" rel="noopener">capítulo de idempotencia de «Backend y APIs»</a> lo explica con más casos.</p></div><figure class="fig fig-flujo" id="14-diagrama-4"><div class="lienzo"><svg viewBox="0 0 960 666" style="min-width:900px" role="img" aria-label="Diagrama de flujo del conector de pedidos que no duplica. Llega un pedido del archivo con su referencia externa. Primera decisión: ¿ya existe en el ERP un pedido del canal en_linea con esa referencia? Si sí, se cuenta como repetido y no se crea nada. Si no, segunda decisión: ¿existen todos los productos? Si falta uno, el pedido se rechaza con su motivo y va a la lista de errores para que una persona lo revise; no se reintenta solo. Si todos existen, un paso aparte busca al cliente por su correo y, si no está, lo crea. Después el conector envía el pedido por POST. El ERP vuelve a comprobar la pareja canal y referencia externa, que es única: si dos conectores corrieron a la vez, el segundo recibe un rechazo y no se crea un segundo pedido. Si todo sale bien, el pedido queda en borrador y se cuenta como creado.">
+  <defs><marker id="g144-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g144-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g144-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g144-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker><marker id="g144-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g144-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g144-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+  <rect x="330" y="14" width="260" height="44" rx="10" class="c-tra"/>
+  <text x="460.0" y="32.5" text-anchor="middle" class="t t-b">llega un pedido del archivo</text>
+  <text x="460.0" y="47.5" text-anchor="middle" class="t t-s t-m">ref_externa = WEB-70001</text>
+  <line x1="460" y1="58" x2="460" y2="90" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g144-muted)"/>
+  <polygon points="460,90.0 610.0,140 460,190.0 310.0,140" class="c-tra"/>
+  <text x="460" y="137" text-anchor="middle" class="t t-s t-b">¿ya hay un pedido del canal</text>
+  <text x="460" y="151" text-anchor="middle" class="t t-s t-b">en_linea con esa referencia?</text>
+  <line x1="610" y1="140" x2="700" y2="140" class="ln" style="stroke-width:2;stroke:var(--warm)" marker-end="url(#g144-warm)"/>
+  <text x="640" y="132" text-anchor="middle" class="t t-s t-b k-warm">sí</text>
+  <rect x="700" y="112" width="230" height="56" rx="10" class="caja"/>
+  <text x="815.0" y="136.5" text-anchor="middle" class="t t-b">repetido: no se crea nada</text>
+  <text x="815.0" y="151.5" text-anchor="middle" class="t t-s t-m">primera defensa</text>
+  <line x1="460" y1="190" x2="460" y2="236" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g144-muted)"/>
+  <text x="472" y="216" text-anchor="start" class="t t-s t-b">no</text>
+  <polygon points="460,236.0 610.0,286 460,336.0 310.0,286" class="c-tra"/>
+  <text x="460" y="283" text-anchor="middle" class="t t-s t-b">¿existen todos los</text>
+  <text x="460" y="297" text-anchor="middle" class="t t-s t-b">productos?</text>
+  <line x1="610" y1="286" x2="700" y2="286" class="ln" style="stroke-width:2;stroke:var(--warm)" marker-end="url(#g144-warm)"/>
+  <text x="640" y="278" text-anchor="middle" class="t t-s t-b k-warm">no</text>
+  <rect x="700" y="252" width="230" height="68" rx="10" class="c-apl"/>
+  <text x="815.0" y="275.0" text-anchor="middle" class="t t-b">rechazado con su motivo</text>
+  <text x="815.0" y="290.0" text-anchor="middle" class="t t-s t-m">(WEB-70005 trae MUE-009)</text>
+  <text x="815.0" y="305.0" text-anchor="middle" class="t t-s t-m">a la lista de errores</text>
+  <line x1="460" y1="336" x2="460" y2="372" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g144-muted)"/>
+  <text x="472" y="358" text-anchor="start" class="t t-s t-b">sí</text>
+  <rect x="340" y="372" width="240" height="50" rx="10" class="c-tra"/>
+  <text x="460.0" y="393.5" text-anchor="middle" class="t t-b">se busca al cliente por su correo</text>
+  <text x="460.0" y="408.5" text-anchor="middle" class="t t-s t-m">si no está, se crea</text>
+  <line x1="460" y1="422" x2="460" y2="446" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g144-muted)"/>
+  <rect x="340" y="446" width="240" height="50" rx="10" class="c-red"/>
+  <text x="460.0" y="467.5" text-anchor="middle" class="t t-b">POST /api/resource/ventas.pedido</text>
+  <text x="460.0" y="482.5" text-anchor="middle" class="t t-s t-m">como svc_tienda</text>
+  <line x1="460" y1="496" x2="460" y2="534" class="ln" style="stroke-width:2;stroke:var(--muted)" marker-end="url(#g144-muted)"/>
+  <polygon points="460,534 610.0,584 460,634 310.0,584" class="c-tra"/>
+  <text x="460" y="581" text-anchor="middle" class="t t-s t-b">¿el ERP acepta? (canal +</text>
+  <text x="460" y="595" text-anchor="middle" class="t t-s t-b">referencia son únicos)</text>
+  <line x1="610" y1="584" x2="700" y2="584" class="ln" style="stroke-width:2;stroke:var(--warm)" marker-end="url(#g144-warm)"/>
+  <text x="640" y="576" text-anchor="middle" class="t t-s t-b k-warm">ya existe</text>
+  <rect x="700" y="552" width="230" height="64" rx="10" class="caja"/>
+  <text x="815.0" y="573" text-anchor="middle" class="t t-b">rechazo del ERP (422)</text>
+  <text x="815.0" y="588" text-anchor="middle" class="t t-s t-m">segunda defensa: otro</text>
+  <text x="815.0" y="603" text-anchor="middle" class="t t-s t-m">conector llegó primero</text>
+  <line x1="310" y1="584" x2="230" y2="584" class="ln" style="stroke-width:2;stroke:var(--c-enl)" marker-end="url(#g144-enl)"/>
+  <text x="272" y="576" text-anchor="middle" class="t t-s t-b">sí</text>
+  <rect x="20" y="556" width="210" height="56" rx="10" class="c-enl"/>
+  <text x="125.0" y="580.5" text-anchor="middle" class="t t-b">creado</text>
+  <text x="125.0" y="595.5" text-anchor="middle" class="t t-s t-m">queda en borrador</text>
+</svg></div><figcaption><b>El conector que no duplica.</b> Un diagrama de flujo con tres decisiones. Primera: ¿ya hay un pedido del canal <code>en_linea</code> con esa referencia? Si sí, se cuenta como repetido y no se crea nada. Segunda: ¿existen todos los productos? Si falta uno, el pedido se rechaza con su motivo y va a la lista de errores. Con todos los productos, un paso aparte busca al cliente por su correo y, si no está, lo crea. Tercera: ya enviado, el ERP vuelve a comprobar que la pareja canal y referencia sea única, porque dos conectores pueden correr a la vez; si ya existe, responde un rechazo. Si todo pasa, el pedido queda creado en borrador.</figcaption></figure><div class="prose"><p><i>Esta sección tiene código; si no programas, lee el primer párrafo de la práctica y salta al final.</i> El corazón del conector de la práctica cabe en una función. Pregunta primero, y solo crea si la respuesta es «no existe»:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">def crear_pedido(api, p):</span>
+<span class="ln">    ref = p["ref_externa"]</span>
+<span class="ln">    if api.listar("ventas.pedido", [["canal", "=", CANAL], ["ref_externa", "=", ref]], ["numero"]):</span>
+<span class="ln">        return "repetido", ref</span>
+<span class="ln">    ...                                # busca o crea al cliente, busca los productos</span>
+<span class="ln">    estado, cuerpo = api.crear("ventas.pedido", {"cliente_id": cliente_id, "canal": CANAL, "ref_externa": ref,</span>
+<span class="ln">                                                  "fecha": p["fecha"], "lineas": lineas})</span>
+<span class="ln">    if estado != 200:</span>
+<span class="ln">        return "rechazado", cuerpo.get("message", str(cuerpo))</span>
+<span class="ln">    return "creado", f"{cuerpo['data']['numero']}, total {cuerpo['data']['total']}"</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Son <b>dos defensas</b>, y las dos hacen falta. La pregunta previa ahorra el error y le da al conector una respuesta limpia. La restricción de unicidad del ERP (<code>_unicos = (("canal", "ref_externa"),)</code> en el modelo del pedido) protege cuando dos conectores corren a la vez y ambos preguntan antes de que el otro termine de crear.</p><p>Pero no todo lo que falla se arregla reintentando. Hay dos clases de falla y se tratan distinto:</p><ul><li><b>Falla de transporte</b> (la red, un servidor reiniciando, un 503, el código HTTP de «servicio no disponible por ahora»): vale la pena <b>reintentar</b>, con esperas que crecen (1 s, 2 s, 4 s…) y siempre con la misma llave. Es lo que hace la <b>cola de reintentos</b> del conector de factura electrónica del curso: lo que no pudo enviarse queda pendiente y se vuelve a intentar.</li><li><b>Falla de datos</b> (el producto no existe, la identificación es inválida): reintentar no ayuda, porque el mismo mensaje fallará igual. Va a la <b>cola de errores</b> (<i>error queue</i> o <i>dead-letter queue</i>, de «cartas muertas»): una lista que una persona revisa, con el motivo, para corregir el dato o hablar con el cliente. El pedido <code>WEB-70005</code> de la tienda trae el producto <code>MUE-009</code>, que no existe: el conector lo rechaza con su motivo y no lo reintenta.</li></ul><p>Una cola de errores sin dueño es un cajón donde los problemas esperan en silencio. Cada vecino debería tener a alguien nombrado que la mira, y un número de pedidos detenidos que aparece en una pantalla.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Un conector que no duplica y un aviso firmado</h3></div><p>Vas a correr el conector de pedidos de la tienda en línea contra la API de <code>erp-ejemplo</code>, dos veces seguidas, con un receptor de avisos firmados escuchando. Necesitas el proyecto con su entorno virtual y la base creada (<code>python -m erp.iniciar</code>). Abre tres terminales en la carpeta del proyecto, con el entorno virtual activado. En la primera deja corriendo la API; en la segunda, el receptor, que se registra solo como webhook de pedidos nuevos y escucha en el puerto 8426. Arráncalo <b>antes</b> de la primera corrida del conector: si no, no verás los avisos de esos pedidos (y si ya corriste el conector antes, empieza con una base nueva).</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>python -m api.servidor</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m cap14.receptor_webhook --registrar</code><button type="button" class="copiar">Copiar</button></div></div></div><p>En la tercera terminal corre el conector dos veces seguidas:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>python -m cap14.conector_pedidos</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m cap14.conector_pedidos</code><button type="button" class="copiar">Copiar</button></div></div></div><p>El conector lee <code>integraciones/archivos/pedidos_tienda.json</code> y actúa como el usuario técnico <code>svc_tienda</code>. Los pedidos quedan en borrador, a la espera de que una persona los confirme. Si ya corriste antes la práctica del EDI, los números de pedido empiezan donde terminó aquella. Por último, desde la tercera terminal, manda a mano un aviso con una firma inventada:</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>curl.exe -i -X POST -H "X-Firma: mala" -d "{}" http://127.0.0.1:8426/</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>curl -i -X POST -H "X-Firma: mala" -d "{}" http://127.0.0.1:8426/</code><button type="button" class="copiar">Copiar</button></div></div></div><p><b>Qué observar:</b> en la primera corrida, cinco pedidos «creado» con su número y total con IVA (el primero, <code>WEB-70001</code>, de 419.75) y uno «rechazado» (<code>WEB-70005</code>: «el producto MUE-009 no existe»). En la segunda corrida, los cinco aparecen como «repetido» y el resumen dice «Creados: 0. Ya existían: 5. Rechazados: 1». La referencia externa fue la llave: el conector la usó para reconocer un pedido ya creado. En la terminal del receptor, un renglón <code>aviso con firma válida: crear ventas.pedido [699]</code> por cada pedido creado (cinco en total: del 699 al 703 si antes hiciste la práctica del EDI, del 698 al 702 en una base recién creada) y ninguno nuevo en la segunda corrida, porque no se creó nada. Con la firma «mala», <code>curl</code> muestra <code>HTTP/1.0 401 Unauthorized</code> y el receptor imprime <code>aviso RECHAZADO: la firma no coincide</code>. Detén la API y el receptor con Ctrl+C.</p></div></section>
+<section><h2>Seguridad de la integración: usuarios técnicos, llaves y permisos mínimos</h2><div class="prose"><p>Cada integración es una puerta y la puerta debe tener su propia llave, que no es la de ninguna persona. Hay cuatro reglas que se repiten en cualquier ERP.</p><p><b>Un usuario técnico por integración.</b> En Muebles del Roble el conector de la tienda actúa como <code>svc_tienda</code>, no como Abigail. Así, el rastro de auditoría dice «el conector de la tienda creó este pedido» y no «Abigail lo creó a las tres de la mañana»; y si la clave del conector se filtra, se desactiva ese usuario sin tocar a nadie más.</p><p><b>Permisos mínimos.</b> <code>svc_tienda</code> puede leer el catálogo y los clientes, crear clientes y crear pedidos, y también <b>leer todos los pedidos</b>, porque lo necesita para buscar la referencia externa antes de crear. No ve facturas (la prueba de hace un rato da 403) y no puede cambiar ni borrar pedidos: si intenta confirmar uno, la API responde 403 con «el usuario 'svc_tienda' no tiene derecho a escribir en ventas.pedido». Leer todos los pedidos es más de lo necesario; una regla por registro con el dominio <code>[('canal','=','en_linea')]</code> para el grupo del conector lo limitaría a los pedidos de su canal (el proyecto no la trae; sería un buen ejercicio para Hernán). Un conector de la tienda que se pudiera usar para leer los asientos contables sería una fuga esperando a que alguien la encuentre. La regla es darle solo lo que necesita hoy y revisar cuando cambie lo que hace. Por eso el conector de la tienda solo crea pedidos <b>en borrador</b>: confirmarlos y entregarlos es decisión de una persona o de otra regla del ERP.</p><p><b>Llaves que se pueden rotar.</b> Una clave escrita dentro del programa del conector es una clave que no se puede cambiar sin editar el programa. Las claves van en la configuración o en un almacén de secretos, nunca en el código ni en el repositorio, y se cambian cada cierto tiempo y cada vez que alguien que las conocía deja la empresa. Las de <code>erp-ejemplo</code> están escritas en el código a propósito: son de ejemplo y todas inventadas.</p><p><b>Los avisos se firman.</b> Un webhook es una puerta que el ERP abre hacia afuera, y quien recibe no puede saber a simple vista si el aviso viene del ERP o de alguien que adivinó la dirección. La respuesta es la <b>firma HMAC</b> (<i>Hash-based Message Authentication Code</i>, código de autenticación de mensajes basado en una función hash): el ERP calcula, con un secreto que solo él y el receptor conocen, una huella del cuerpo del mensaje con la función <b>SHA-256</b> (<i>Secure Hash Algorithm</i>, algoritmo de hash seguro: una función que resume cualquier texto en 64 caracteres) y la manda en una cabecera (<code>X-Firma</code>). El receptor recalcula la huella y solo si coincide acepta el aviso.</p></div><figure class="fig fig-flujo" id="14-diagrama-5"><div class="lienzo"><svg viewBox="0 0 960 520" style="min-width:800px" role="img" aria-label="Secuencia de un webhook firmado entre tres participantes: el conector de la tienda, el ERP y un receptor externo. Uno: el conector hace POST de un pedido al ERP como el usuario técnico svc_tienda. Dos: el ERP valida permisos, guarda y confirma la transacción. Tres: el ERP arma un aviso corto con el evento, el modelo y los ids, lo firma con HMAC SHA-256 usando el secreto acordado y lo envía al receptor en la cabecera X-Firma. Cuatro: el receptor recalcula la firma con su copia del secreto y la compara. Cinco: si coincide responde 200, si no responde 401 y descarta el aviso. Seis: el receptor pide el documento completo al ERP por la API, porque el aviso solo dice que algo pasó.">
+  <defs><marker id="g145-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="g145-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="g145-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="g145-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker><marker id="g145-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="g145-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="g145-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+  <rect x="40" y="14" width="180" height="50" rx="10" class="c-tra"/>
+  <text x="130.0" y="35.5" text-anchor="middle" class="t t-b">Conector de la tienda</text>
+  <text x="130.0" y="50.5" text-anchor="middle" class="t t-s t-m">svc_tienda</text>
+  <rect x="390" y="14" width="180" height="50" rx="10" class="c-red"/>
+  <text x="480.0" y="35.5" text-anchor="middle" class="t t-b">ERP (API)</text>
+  <text x="480.0" y="50.5" text-anchor="middle" class="t t-s t-m">api.servidor</text>
+  <rect x="740" y="14" width="180" height="50" rx="10" class="c-enl"/>
+  <text x="830.0" y="35.5" text-anchor="middle" class="t t-b">Receptor externo</text>
+  <text x="830.0" y="50.5" text-anchor="middle" class="t t-s t-m">recibe avisos</text>
+  <line x1="130" y1="64" x2="130" y2="500" class="vida"/>
+  <line x1="480" y1="64" x2="480" y2="500" class="vida"/>
+  <line x1="830" y1="64" x2="830" y2="500" class="vida"/>
+  <line x1="130" y1="105" x2="480" y2="105" class="ln" style="stroke-width:2;stroke:var(--c-tra)" marker-end="url(#g145-tra)"/>
+  <text x="305.0" y="97" text-anchor="middle" class="t t-s t-b">① POST pedido WEB-70001</text>
+  <rect x="340" y="142" width="280" height="30" rx="8" class="c-red"/>
+  <text x="480" y="162" text-anchor="middle" class="t t-s t-b">② valida permisos, guarda, commit</text>
+  <line x1="480" y1="215" x2="830" y2="215" class="ln" style="stroke-width:2;stroke:var(--warm)" marker-end="url(#g145-warm)"/>
+  <text x="655.0" y="207" text-anchor="middle" class="t t-s t-b">③ POST aviso + X-Firma = HMAC(secreto, cuerpo)</text>
+  <rect x="690" y="252" width="280" height="30" rx="8" class="c-enl"/>
+  <text x="830" y="272" text-anchor="middle" class="t t-s t-b">④ recalcula la firma y compara</text>
+  <line x1="830" y1="325" x2="480" y2="325" class="ln" style="stroke-width:2;stroke:var(--c-enl)" marker-end="url(#g145-enl)"/>
+  <text x="655.0" y="317" text-anchor="middle" class="t t-s t-b">⑤ 200 si coincide · 401 si no</text>
+  <line x1="830" y1="380" x2="480" y2="380" class="ln" style="stroke-width:2;stroke:var(--c-enl)" marker-end="url(#g145-enl)"/>
+  <text x="655.0" y="372" text-anchor="middle" class="t t-s t-b">⑥ GET /api/resource/ventas.pedido/699</text>
+  <line x1="480" y1="435" x2="830" y2="435" class="ln" style="stroke-width:2;stroke:var(--c-red)" marker-end="url(#g145-red)"/>
+  <text x="655.0" y="427" text-anchor="middle" class="t t-s t-b">el documento completo (con permisos del receptor)</text>
+</svg></div><figcaption><b>Un webhook firmado.</b> Tres participantes: el conector de la tienda, el ERP y un receptor externo. ① El conector crea un pedido. ② El ERP valida los permisos, guarda y confirma la transacción. ③ El ERP arma un aviso corto, lo firma con el secreto y lo manda en <code>X-Firma</code>. ④ El receptor recalcula la firma con su copia del secreto y la compara. ⑤ Responde 200 si coincide y 401 si no. ⑥ Pide el documento completo por la API, con sus propios permisos.</figcaption></figure><div class="prose"><p><i>Esta sección tiene código; si no programas, lee el primer párrafo y salta al final.</i> El receptor de <code>erp-ejemplo</code> verifica la firma con una función de cuatro líneas. Usa <code>compare_digest</code>, que compara en tiempo constante para que un atacante no pueda adivinar la firma por cuánto tarda la respuesta:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">def firma_valida(cuerpo: bytes, firma: str, secreto: str = SECRETO) -&gt; bool:</span>
+<span class="ln">    esperada = hmac.new(secreto.encode(), cuerpo, hashlib.sha256).hexdigest()</span>
+<span class="ln">    return hmac.compare_digest(esperada, firma or "")</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Esa función es la que decidió «firma válida» o «RECHAZADO» en la práctica del conector.</p></div><div class="caso"><b>Un caso real</b><p>Un operador de <b>FTTH</b> (<i>Fiber To The Home</i>, fibra hasta el hogar) de la región conectó su tienda en línea al sistema de pedidos con un programa que reintentaba cada pedido que no recibía respuesta, sin llave de idempotencia. Durante una caída de red en plena promoción, muchos pedidos se duplicaron: el almacén los preparó y la facturación los facturó dos veces. Lo corrigió agregando el número de pedido de la tienda como referencia única del sistema y una lista de pedidos rechazados con alguien responsable de mirarla cada mañana; los duplicados dejaron de aparecer y las devoluciones de dinero, también.</p></div><div class="ml"><b>En la práctica</b><p>Los ERP del mercado ofrecen las mismas tres puertas con otros nombres. Odoo expone sus modelos por RPC y, desde la versión 19, por <code>/json/2</code>; ERPNext, por <code>/api/resource</code>; <b>SAP</b> (la empresa alemana de software) publica, en su ERP S/4HANA, interfaces de servicio y mensajes por <b>IDoc</b> (<i>Intermediate Document</i>, documento intermedio: el formato con que SAP intercambia documentos) y <b>OData</b> (<i>Open Data Protocol</i>, protocolo abierto de datos, un estilo de API sobre REST); Oracle y NetSuite, REST y <b>SOAP</b> (<i>Simple Object Access Protocol</i>, protocolo simple de acceso a objetos: un estándar de mensajes XML); Dynamics 365, OData. Para EDI, casi todos cuentan con una plataforma de integración o un socio que traduce los mensajes. <b>En otra empresa:</b> una distribuidora conecta su ERP a la plataforma de un transportista y a un marketplace; una clínica, a su laboratorio y a las aseguradoras con mensajes estándar de salud; el principio es el mismo: un dueño por dato, una llave por pedido, un usuario técnico por conector.</p></div><div class="prose"><p>Lo que te llevas: <b>una integración confiable define un dueño por dato y reintenta sin duplicar: la referencia externa es la llave de todo.</b></p></div><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué una tienda que reintenta un pedido sin respuesta puede crearlo dos veces aunque nadie se equivoque?</summary><p>Porque no puede saber si falló el envío o solo se perdió la respuesta: el ERP pudo guardar el pedido y la red cortarse antes de contestar. Sin una llave que identifique el pedido, reintentar equivale a crear uno nuevo.</p></details><details><summary>¿Qué dos defensas contra los pedidos duplicados tiene <code>erp-ejemplo</code> y para qué sirve cada una?</summary><p>Primero, el conector pregunta si ya existe un pedido del canal con esa referencia externa; segundo, el ERP tiene una restricción de unicidad sobre canal y referencia. La primera ahorra el error; la segunda protege cuando dos conectores corren a la vez.</p></details><details><summary>Un pedido llega con un producto que no existe. ¿Se reintenta o va a la cola de errores? ¿Por qué?</summary><p>Va a la cola de errores: es una falla de datos, y repetir el mismo mensaje fallará igual. Una persona debe corregir el producto o hablar con el cliente.</p></details><details><summary>¿Qué diferencia hay entre un 401 y un 403?</summary><p>El 401 dice que no se sabe quién eres (usuario o clave incorrectos); el 403, que se sabe quién eres pero no tienes derecho a lo que pides.</p></details><details><summary>¿Por qué se firma un webhook con un secreto compartido?</summary><p>Porque quien recibe no puede saber a simple vista si el aviso viene del ERP. El receptor recalcula la firma con el mismo secreto y solo acepta el aviso si coincide.</p></details><details><summary>En una sincronización CRM y ERP, ¿quién debe ser dueño del nombre comercial del cliente y quién de su identificación fiscal?</summary><p>El nombre comercial y el canal preferido son del CRM, que habla con la persona; la identificación fiscal y la condición de pago, del ERP, porque tienen consecuencias contables y legales.</p></details></div><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es OAuth 2.0 y en qué se diferencia de una llave de API que viaja en una cabecera?<small>Pista: busca «OAuth 2.0 client credentials grant».</small></li><li>¿Qué es una <b>colisión</b> de una función hash y por qué se dejó de confiar en SHA-1 para firmar?<small>Pista: busca «SHA-1 collision SHAttered».</small></li><li>¿Qué significa el código HTTP 429 y para qué sirve la cabecera <code>Retry-After</code>?<small>Pista: busca «HTTP 429 Too Many Requests Retry-After».</small></li><li>¿Qué es la captura de cambios de datos (<i>change data capture</i>, CDC) y en qué se diferencia de un webhook?<small>Pista: busca «change data capture vs webhooks».</small></li><li>¿Qué es Peppol y por qué algunos países lo usan en lugar de EDIFACT para las facturas entre empresas?<small>Pista: busca «Peppol network e-invoicing».</small></li></ol></div><div class="vids"><span>Para saber más</span><a class="vid" href="https://www.odoo.com/documentation/19.0/developer/reference/external_api.html" target="_blank" rel="noopener">API externa de Odoo 19 (documentación oficial, inglés) <small>referencia</small></a><a class="vid" href="https://www.odoo.com/documentation/20.0/developer/reference/external_api.html" target="_blank" rel="noopener">API externa de Odoo 20: retiro de los servicios RPC (inglés) <small>referencia</small></a><a class="vid" href="https://docs.frappe.io/framework/user/en/api/rest" target="_blank" rel="noopener">API REST de Frappe, el marco de ERPNext (inglés) <small>referencia</small></a><a class="vid" href="https://docs.frappe.io/framework/user/en/guides/integration/webhooks" target="_blank" rel="noopener">Webhooks en Frappe (inglés) <small>referencia</small></a><a class="vid" href="https://www.enterpriseintegrationpatterns.com/patterns/messaging/IdempotentReceiver.html" target="_blank" rel="noopener">Receptor idempotente, patrón de integración (inglés: Idempotent Receiver) <small>referencia</small></a><a class="vid" href="https://aaramirez.github.io/backend/16-idempotencia.html" target="_blank" rel="noopener">«Idempotencia», curso Backend y APIs <small>lectura</small></a><a class="vid" href="https://aaramirez.github.io/backend/17-asincronas-y-webhooks.html" target="_blank" rel="noopener">«Asíncronas y webhooks», curso Backend y APIs <small>lectura</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const R=document.querySelector('[id="14-lab-1"]');
+  const q=s=>R.querySelector(s);
+  const P=[['WEB-70001','Clienta 1',419.75],['WEB-70002','Decoraciones Arcoíris',441.60],['WEB-70003','Cliente 3',172.50],['WEB-70004','Clienta 4',155.25],['WEB-70005','Cliente 5',113.85],['WEB-70006','Clienta 6',621.00]];
+  const f2=n=>n.toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2});
+  let est,erp,reg,envios;
+  function reiniciar(){est=P.map(()=>'pendiente');erp=[];reg=[];envios=0;pintar('Elige la red y la defensa del ERP y envía el lote.');}
+  function crearEnERP(i,idem){
+    const ya=erp.some(e=>e.ref===P[i][0]);
+    if(ya&&idem){reg.push(P[i][0]+': el ERP ya tenía esa referencia, responde «ya existe» y no crea nada');return 'ya';}
+    erp.push({ref:P[i][0],cli:P[i][1],tot:P[i][2],dup:ya});
+    reg.push(P[i][0]+': el ERP crea el pedido'+(ya?' (¡otra vez!)':''));
+    return 'creado';
+  }
+  function enviar(indices,cortar){
+    const idem=q('#e14a-ide').value==='si';
+    indices.forEach(i=>{
+      if(i===4){reg.push(P[i][0]+': el ERP rechaza (422): el producto MUE-009 no existe');est[i]='rechazado';return;}
+      crearEnERP(i,idem);
+      if(cortar&&(i===2||i===3)){reg.push(P[i][0]+': la respuesta se perdió, la tienda no sabe si llegó');est[i]='sin';}
+      else{est[i]='ok';}
+    });
+  }
+  function msg(){
+    const dups=erp.filter(e=>e.dup),monto=dups.reduce((s,e)=>s+e.tot,0),sin=est.filter(e=>e==='sin').length;
+    let m;
+    if(!envios)m='Todavía no se envió nada.';
+    else if(sin)m='<b>'+sin+' pedido(s) sin respuesta.</b> La tienda no sabe si el ERP los guardó. Si espera sin hacer nada, el cliente puede quedarse sin pedido; si los reenvía, todo depende de que el ERP reconozca la referencia externa.';
+    else if(dups.length)m='<b class="warn">'+dups.length+' pedido(s) duplicado(s) por US$'+f2(monto)+'.</b> Sin una llave que identifique al pedido, reintentar es lo mismo que crear uno nuevo: el almacén prepararía dos veces lo mismo y la factura saldría doble.';
+    else if(erp.length)m='<b class="ok">Sin duplicados: '+erp.length+' pedidos creados.</b> El rechazado (WEB-70005) no se reintenta solo: va a la lista de errores para que una persona corrija el producto o hable con el cliente.';
+    else m='El ERP no creó nada.';
+    return m;
+  }
+  function pintar(m){
+    q('#e14a-tienda').innerHTML=P.map((p,i)=>{
+      const c={pendiente:'',ok:'ok',sin:'sin',rechazado:'mal'}[est[i]];
+      const t={pendiente:'por enviar',ok:'confirmado',sin:'sin respuesta',rechazado:'rechazado'}[est[i]];
+      return '<div class="e14a-fila '+c+'"><code>'+p[0]+'</code><span>'+p[1]+'</span><small>'+t+'</small></div>';
+    }).join('');
+    q('#e14a-erp').innerHTML=erp.length?erp.map(e=>'<div class="e14a-fila '+(e.dup?'dup':'ok')+'"><code>'+e.ref+'</code><span>'+e.cli+(e.dup?' · DUPLICADO':'')+'</span><small>US$'+f2(e.tot)+'</small></div>').join(''):'<div class="e14a-vacio">Todavía no hay pedidos.</div>';
+    q('#e14a-reg').innerHTML=reg.length?reg.map(r=>'<div>'+r+'</div>').join(''):'<div class="e14a-vacio">Sin mensajes.</div>';
+    q('#e14a-out').innerHTML='<span>'+(m||msg())+'</span>';
+  }
+  q('#e14a-env').addEventListener('click',()=>{
+    est=P.map(()=>'pendiente');erp=[];reg=[];envios=1;
+    enviar([0,1,2,3,4,5],q('#e14a-red').value==='corta');pintar();
+  });
+  q('#e14a-rei').addEventListener('click',()=>{
+    const idx=est.map((e,i)=>e==='sin'?i:-1).filter(i=>i>=0);
+    if(!idx.length){pintar('No hay nada que reintentar: ningún pedido quedó sin respuesta.');return;}
+    reg.push('— la red volvió: la tienda reenvía los que no confirmaron —');
+    envios++;enviar(idx,false);pintar();
+  });
+  q('#e14a-res').addEventListener('click',reiniciar);
+  R.querySelectorAll('select').forEach(s=>s.addEventListener('change',reiniciar));
+  reiniciar();
+})();
+</script>
+<script>
+(function(){
+  const R=document.querySelector('[id="14-lab-2"]');
+  const q=s=>R.querySelector(s);
+  const S=[
+    {s:"UNB+UNOC:3+9999000500001:14+9999000100001:14+261105:0930+EDI00418",sig:"Sobre del intercambio: quién envía, quién recibe y cuándo. El conector lo ignora.",dest:[]},
+    {s:"UNH+1+ORDERS:D:96A:UN",sig:"Cabecera del mensaje: tipo ORDERS, versión D, edición 96A. Si no es esa combinación, el conector rechaza el mensaje.",dest:[2],campo:null},
+    {s:"BGM+220+OC-CENTRO-2026-0418+9",sig:"Inicio del mensaje: 220 es «orden de compra» y el siguiente elemento es el número del pedido del cliente.",dest:[2],campo:['ref','OC-CENTRO-2026-0418 (canal edi)']},
+    {s:"DTM+137:20261105:102",sig:"Fecha. El calificador 137 es «fecha del documento»; 102 dice que el formato es AAAAMMDD.",dest:[1],campo:['fecha','2026-11-05']},
+    {s:"DTM+2:20261112:102",sig:"Fecha. El calificador 2 es «fecha de entrega pedida».",dest:[1],campo:['entrega','2026-11-12']},
+    {s:"NAD+BY+9999000500001::9",sig:"Parte del negocio. BY es el comprador y su identificación sirve para buscar al cliente en el ERP.",dest:[2],campo:['cliente','Almacenes Centro (identificación 9999000500001)']},
+    {s:"NAD+SU+9999000100001::9",sig:"Parte del negocio. SU es el proveedor: somos nosotros. El conector no lo usa.",dest:[]},
+    {s:"LIN+1++MUE-001:SRV",sig:"Línea 1. El código MUE-001 es el de nuestro producto (Silla Roble).",dest:[3],campo:['l1','MUE-001']},
+    {s:"QTY+21:30",sig:"Cantidad pedida (calificador 21): 30 unidades.",dest:[1],campo:['q1','30']},
+    {s:"PRI+AAA:85.00",sig:"Precio unitario acordado (AAA): 85,00 sin impuesto.",dest:[1],campo:['p1','85,00']},
+    {s:"LIN+2++MUE-003:SRV",sig:"Línea 2. MUE-003 es la Mesa de Centro Roble.",dest:[3],campo:['l2','MUE-003']},
+    {s:"QTY+21:12",sig:"Cantidad pedida: 12 unidades.",dest:[1],campo:['q2','12']},
+    {s:"PRI+AAA:150.00",sig:"Precio unitario acordado: 150,00.",dest:[1],campo:['p2','150,00']},
+    {s:"LIN+3++REV-001:SRV",sig:"Línea 3. REV-001 es un producto de reventa.",dest:[3],campo:['l3','REV-001']},
+    {s:"QTY+21:24",sig:"Cantidad pedida: 24 unidades.",dest:[1],campo:['q3','24']},
+    {s:"PRI+AAA:32.00",sig:"Precio unitario acordado: 32,00.",dest:[1],campo:['p3','32,00']},
+    {s:"UNS+S",sig:"Separa el detalle del resumen. El conector lo ignora.",dest:[]},
+    {s:"UNT+17+1",sig:"Cierre del mensaje: dice cuántos segmentos tiene (17: de UNH a UNT, contando los dos) y su número de referencia. Si falta, el conector responde «el mensaje está incompleto».",dest:[],unt:true},
+    {s:"UNZ+1+EDI00418",sig:"Cierre del intercambio. El conector lo ignora.",dest:[]}
+  ];
+  const CAMPOS=[['ref','Referencia externa'],['fecha','Fecha del pedido'],['entrega','Fecha de entrega pedida'],['cliente','Cliente'],['l1','Línea 1: producto'],['q1','Línea 1: cantidad'],['p1','Línea 1: precio'],['l2','Línea 2: producto'],['q2','Línea 2: cantidad'],['p2','Línea 2: precio'],['l3','Línea 3: producto'],['q3','Línea 3: cantidad'],['p3','Línea 3: precio']];
+  let vistos,sel,ult,imports;
+  function reiniciar(){vistos=new Set();sel=-1;ult=null;imports=0;q('#e14b-unt').checked=false;dibujar('Toca los segmentos uno por uno y mira cómo se arma el pedido. Cuando quieras, importa el mensaje.');}
+  function quitado(i){return !!(S[i]&&q("#e14b-unt").checked&&S[i].unt);}
+  function dibujar(m){
+    q('#e14b-segs').innerHTML=S.map((x,i)=>'<button type="button" class="e14b-seg'+(vistos.has(i)?' visto':'')+(i===sel?' sel':'')+'" data-i="'+i+'"'+(quitado(i)?' disabled':'')+'>'+x.s+"'</button>").join('');
+    q('#e14b-segs').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.i;sel=i;vistos.add(i);ult=S[i].campo?S[i].campo[0]:null;dibujar();}));
+    if(sel>=0){
+      const x=S[sel],els=x.s.split('+');
+      q('#e14b-el').innerHTML=els.map((e,k)=>'<span class="'+(x.dest.includes(k)?'dest':'')+'">'+e+'</span>').join('<b style="color:var(--muted)">+</b>');
+      q('#e14b-sig').textContent=x.sig+(x.campo?'':(x.dest.length?'':''));
+    }else{q('#e14b-el').innerHTML='';q('#e14b-sig').textContent='Aún no tocaste ningún segmento.';}
+    const val={};S.forEach((x,i)=>{if(vistos.has(i)&&x.campo)val[x.campo[0]]=x.campo[1];});
+    q('#e14b-ped').innerHTML=CAMPOS.map(c=>{const v=val[c[0]];return '<div class="e14b-f'+(v?'':' vacio')+(c[0]===ult?' nuevo':'')+'"><span>'+c[1]+'</span><span>'+(v||'—')+'</span></div>';}).join('');
+    q('#e14b-out').innerHTML='<span>'+(m||'Segmentos vistos: '+vistos.size+' de '+S.length+'.')+'</span>';
+  }
+  q('#e14b-todo').addEventListener('click',()=>{S.forEach((x,i)=>{if(!quitado(i))vistos.add(i);});sel=quitado(17)?-1:17;ult=null;dibujar('Con todos los segmentos leídos, el pedido tiene 3 líneas: base 5.118,00 y total con IVA del 15 % de 5.885,70.');});
+  q('#e14b-unt').addEventListener('change',()=>{if(quitado(sel)){sel=-1;}dibujar();});
+  q('#e14b-imp').addEventListener('click',()=>{
+    if(q('#e14b-unt').checked){dibujar('<b class="warn">ErrorEDI:</b> el mensaje está incompleto: faltan los segmentos UNH o UNT. No se crea nada: un mensaje cortado a la mitad no debe convertirse en pedido.');return;}
+    imports++;
+    dibujar(imports===1?'<b class="ok">Importación 1: creado.</b> Pedido del canal edi con la referencia OC-CENTRO-2026-0418, confirmado, base 5.118,00 y total 5.885,70.':'<b class="ok">Importación '+imports+': ya existía.</b> El conector buscó el canal edi con la referencia OC-CENTRO-2026-0418, la encontró y devolvió el mismo pedido. Sigue habiendo uno solo.');
+  });
+  q('#e14b-res').addEventListener('click',reiniciar);
+  reiniciar();
+})();
+</script>
+</body>
+</html>
