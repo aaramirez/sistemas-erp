@@ -1,0 +1,42 @@
+# ERP: el sistema que lleva la empresa
+
+> Qué es un ERP y cómo funciona por dentro: los datos maestros, los procesos de la venta al cobro, de la compra al pago, el inventario, la manufactura y la nómina, la contabilidad que nace sola de cada operación, la arquitectura de módulos, ORM y permisos, las integraciones, cómo se construye un módulo y cómo se elige, se implanta y se migra un ERP sin que fracase.
+
+Curso visual e interactivo de Alexander A. Ramírez M., con licencia CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/deed.es). Sitio: https://aaramirez.github.io/sistemas-erp/
+
+Cada página tiene su versión en Markdown (el mismo nombre con .md). El curso entero en un solo archivo: https://aaramirez.github.io/sistemas-erp/curso-completo.md
+
+## Tabla de contenido
+
+- [Tabla de contenido](https://aaramirez.github.io/sistemas-erp/temario.md)
+
+## Parte 1 · La idea del ERP
+
+- [01. De las hojas al sistema único](https://aaramirez.github.io/sistemas-erp/01-de-las-hojas-al-sistema-unico.md)
+- [02. Los datos maestros](https://aaramirez.github.io/sistemas-erp/02-datos-maestros.md)
+
+## Parte 2 · Los procesos de punta a punta
+
+- [03. De la venta al cobro](https://aaramirez.github.io/sistemas-erp/03-de-la-venta-al-cobro.md)
+- [04. De la compra al pago](https://aaramirez.github.io/sistemas-erp/04-de-la-compra-al-pago.md)
+- [05. Inventario y almacenes](https://aaramirez.github.io/sistemas-erp/05-inventario-y-almacenes.md)
+- [06. Manufactura y planificación](https://aaramirez.github.io/sistemas-erp/06-manufactura-y-planificacion.md)
+- [07. Proyectos y servicios](https://aaramirez.github.io/sistemas-erp/07-proyectos-y-servicios.md)
+- [08. Recursos humanos y nómina](https://aaramirez.github.io/sistemas-erp/08-recursos-humanos-y-nomina.md)
+
+## Parte 3 · Lo que el ERP genera solo
+
+- [09. Contabilidad e impuestos](https://aaramirez.github.io/sistemas-erp/09-contabilidad-e-impuestos.md)
+- [10. Reportes y analítica](https://aaramirez.github.io/sistemas-erp/10-reportes-y-analitica.md)
+
+## Parte 4 · El ERP por dentro
+
+- [11. Arquitectura de un ERP](https://aaramirez.github.io/sistemas-erp/11-arquitectura-de-un-erp.md)
+- [12. Construir un módulo](https://aaramirez.github.io/sistemas-erp/12-construir-un-modulo.md)
+- [13. Personalizar sin romper](https://aaramirez.github.io/sistemas-erp/13-personalizar-sin-romper.md)
+- [14. Integraciones](https://aaramirez.github.io/sistemas-erp/14-integraciones.md)
+
+## Parte 5 · Elegir, implantar y migrar
+
+- [15. Elegir un ERP](https://aaramirez.github.io/sistemas-erp/15-elegir-un-erp.md)
+- [16. Implantar y migrar](https://aaramirez.github.io/sistemas-erp/16-implantar-y-migrar.md)
